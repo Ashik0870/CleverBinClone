@@ -72,12 +72,14 @@ export default function QuestionBankCreate() {
     createTopic
   } = useQuestionBank();
   
+  const [selectedInstitute, setSelectedInstitute] = useState<number | null>(user?.instituteId || null);
   const [selectedSubject, setSelectedSubject] = useState<number | null>(null);
   const [selectedChapter, setSelectedChapter] = useState<number | null>(null);
   const [selectedTopic, setSelectedTopic] = useState<number | null>(null);
   const [showSubjectForm, setShowSubjectForm] = useState(false);
   const [showChapterForm, setShowChapterForm] = useState(false);
   const [showTopicForm, setShowTopicForm] = useState(false);
+  const [institutes, setInstitutes] = useState<any[]>([]);
 
   // Subject form
   const subjectForm = useForm<SubjectFormValues>({
@@ -107,11 +109,35 @@ export default function QuestionBankCreate() {
     },
   });
 
+  // Fetch institutes if user is SUPER_ADMIN
   useEffect(() => {
-    if (user?.instituteId) {
-      getSubjects(user.instituteId);
+    if (user?.role === 'SUPER_ADMIN') {
+      // Fetch all institutes
+      const fetchInstitutes = async () => {
+        try {
+          const response = await fetch('/api/institutes');
+          const data = await response.json();
+          setInstitutes(data.institutes || []);
+        } catch (error) {
+          console.error('Error fetching institutes:', error);
+          toast({
+            title: 'Error',
+            description: 'Failed to load institutes',
+            variant: 'destructive',
+          });
+        }
+      };
+      
+      fetchInstitutes();
     }
-  }, [user, getSubjects]);
+  }, [user, toast]);
+
+  // Fetch subjects when institute is selected
+  useEffect(() => {
+    if (selectedInstitute) {
+      getSubjects(selectedInstitute);
+    }
+  }, [selectedInstitute, getSubjects]);
 
   useEffect(() => {
     if (selectedSubject) {
@@ -141,11 +167,21 @@ export default function QuestionBankCreate() {
   };
 
   const handleCreateSubject = async (values: SubjectFormValues) => {
-    if (!user?.instituteId) return;
+    // Use selectedInstitute for SUPER_ADMIN, otherwise use user's instituteId
+    const instituteId = user?.role === 'SUPER_ADMIN' ? selectedInstitute : user?.instituteId;
+    
+    if (!instituteId) {
+      toast({
+        title: "Error",
+        description: "Please select an institute first",
+        variant: "destructive"
+      });
+      return;
+    }
     
     try {
       await createSubject({
-        instituteId: user.instituteId,
+        instituteId: instituteId,
         name: values.name,
         code: values.code,
       });
@@ -156,7 +192,7 @@ export default function QuestionBankCreate() {
       });
       
       // Refresh subjects list
-      await getSubjects(user.instituteId);
+      await getSubjects(instituteId);
       
       // Reset form and hide it
       subjectForm.reset();
@@ -244,6 +280,28 @@ export default function QuestionBankCreate() {
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+                  {/* Institute Selection for SUPER_ADMIN */}
+                  {user?.role === 'SUPER_ADMIN' && (
+                    <div className="md:col-span-3 mb-4">
+                      <label className="block text-sm font-medium text-neutral-700 mb-1">Institute</label>
+                      <Select value={selectedInstitute?.toString()} onValueChange={(value) => setSelectedInstitute(parseInt(value))}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select an institute" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {institutes.map((institute) => (
+                            <SelectItem key={institute.id} value={institute.id.toString()}>
+                              {institute.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {!selectedInstitute && (
+                        <p className="text-sm text-red-500 mt-1">You must select an institute to create questions</p>
+                      )}
+                    </div>
+                  )}
+                  
                   {/* Subject Selection */}
                   <div>
                     <div className="flex items-center justify-between mb-1">
@@ -454,11 +512,14 @@ export default function QuestionBankCreate() {
           </div>
 
           <div className="mt-6">
-            {!user?.instituteId ? (
+            {(!user?.instituteId && user?.role !== 'SUPER_ADMIN') || 
+             (user?.role === 'SUPER_ADMIN' && !selectedInstitute) ? (
               <Alert variant="destructive">
                 <AlertTitle>Error</AlertTitle>
                 <AlertDescription>
-                  You must be associated with an institute to create questions.
+                  {user?.role === 'SUPER_ADMIN' 
+                    ? "Please select an institute first"
+                    : "You must be associated with an institute to create questions"}
                 </AlertDescription>
               </Alert>
             ) : !selectedSubject ? (
@@ -476,8 +537,8 @@ export default function QuestionBankCreate() {
                 </CardHeader>
                 <CardContent>
                   <QuestionForm
-                    instituteId={user.instituteId}
-                    subjectId={selectedSubject}
+                    instituteId={user?.role === 'SUPER_ADMIN' ? selectedInstitute || 0 : (user?.instituteId || 0)}
+                    subjectId={selectedSubject || 0}
                     chapterId={selectedChapter || undefined}
                     topicId={selectedTopic || undefined}
                     onSuccess={() => {

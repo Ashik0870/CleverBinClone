@@ -899,12 +899,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      if (
-        user.role !== USER_ROLES.SUPER_ADMIN && 
-        user.instituteId !== subject.instituteId
-      ) {
+      // For users other than SUPER_ADMIN, verify institute match
+      if (user.role !== USER_ROLES.SUPER_ADMIN && user.instituteId !== subject.instituteId) {
         return res.status(403).json({
           message: "You don't have permission to create questions for this subject"
+        });
+      }
+      
+      // For SUPER_ADMIN, verify the questionData.instituteId matches the subject's instituteId
+      if (user.role === USER_ROLES.SUPER_ADMIN && questionData.instituteId !== subject.instituteId) {
+        return res.status(400).json({
+          message: "The selected institute doesn't match the institute of the selected subject"
         });
       }
       
