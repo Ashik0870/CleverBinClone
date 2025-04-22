@@ -256,6 +256,26 @@ export function useQuestionBank() {
   const updateQuestion = async (id: number, data: any) => {
     return updateQuestionMutation({ id, data });
   };
+  
+  // Delete an existing question
+  const { mutateAsync: deleteQuestionMutation, isPending: isDeletingQuestion } = useMutation({
+    mutationFn: async (id: number) => {
+      const response = await apiRequest({
+        method: 'DELETE',
+        url: `/api/questions/${id}`,
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      // Invalidate and reload questions
+      queryClient.invalidateQueries({ queryKey: ['/api/questions'] });
+    },
+  });
+  
+  // Wrapper function to make the API easier to use
+  const deleteQuestion = async (id: number) => {
+    return deleteQuestionMutation(id);
+  };
 
   return {
     // Subjects
@@ -285,8 +305,10 @@ export function useQuestionBank() {
     getQuestion,
     createQuestion,
     updateQuestion,
+    deleteQuestion,
     isLoadingQuestions,
     isCreatingQuestion,
     isUpdatingQuestion,
+    isDeletingQuestion,
   };
 }

@@ -58,7 +58,9 @@ export default function EditQuestion() {
     };
 
     fetchQuestion();
-  }, [questionId, getQuestion, navigate, toast]);
+    // Remove getQuestion from the dependency array to prevent infinite loops
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [questionId, navigate, toast]);
 
   const handleSubmit = async (formData: any) => {
     if (!question) return;

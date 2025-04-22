@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { useQuestionBank } from "@/hooks/use-question-bank";
 import { useAuth } from "@/hooks/use-auth";
-import { Plus, Search, Filter, Edit, Upload, FileUp } from "lucide-react";
+import { Plus, Search, Filter, Edit, Upload, FileUp, Trash2, AlertTriangle } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { QuestionImport } from "@/components/custom/question-import";
 import {
