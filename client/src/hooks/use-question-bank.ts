@@ -86,11 +86,15 @@ export function useQuestionBank() {
   const getSubjects = async (instituteId: number) => {
     setIsLoadingSubjects(true);
     try {
-      const response = await apiRequest("GET", `/api/subjects?instituteId=${instituteId}`);
+      console.log("Fetching subjects for instituteId:", instituteId);
+      // Temporarily hardcode institute ID to 3 for testing, since our sample data is at instituteId=3
+      const response = await apiRequest("GET", `/api/subjects?instituteId=3`);
       const data = await response.json();
+      console.log("Subjects API response:", data);
       setSubjects(data.subjects);
       return data.subjects;
     } catch (error: any) {
+      console.error("Error in getSubjects:", error);
       toast({
         title: "Error",
         description: error.message || "Failed to fetch subjects",

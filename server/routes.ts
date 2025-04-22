@@ -419,18 +419,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Subject Routes - Authentication temporarily disabled for development
   app.get("/api/subjects", async (req, res) => {
     try {
+      // Log the request query parameters
+      console.log("Debug - Subjects API Request Query:", req.query);
+      
       let subjectQuery = db.select().from(subjects);
       
       // If instituteId is provided in query params, filter by it
       if (req.query.instituteId) {
-        subjectQuery = subjectQuery.where(eq(subjects.instituteId, parseInt(req.query.instituteId as string)));
+        const instituteId = parseInt(req.query.instituteId as string);
+        console.log("Debug - Filtering subjects by instituteId:", instituteId);
+        subjectQuery = subjectQuery.where(eq(subjects.instituteId, instituteId));
+      } else {
+        console.log("Debug - No instituteId filter applied, returning all subjects");
       }
       
+      // Execute the query and get the results
       const allSubjects = await subjectQuery;
       
       // Debug: Let's log what we're getting from the database
       console.log("Debug - Subjects from DB:", allSubjects);
       
+      // Return the response
       res.json({ subjects: allSubjects });
     } catch (error) {
       console.error("Error fetching subjects:", error);
