@@ -78,21 +78,40 @@ export default function QuestionBankIndex() {
     fetchInstitutes();
   }, [user]);
 
+  // Keep track of whether subjects have been loaded for this institute
+  const [subjectsLoaded, setSubjectsLoaded] = useState(false);
+  
+  // Load subjects only when the institute is changed
   useEffect(() => {
-    // For super admin, use selected institute
-    if (user?.role === 'SUPER_ADMIN' && selectedInstitute) {
-      getSubjects(parseInt(selectedInstitute));
-    } 
-    // For institute users, use their institute ID
-    else if (user?.instituteId) {
-      getSubjects(user.instituteId);
-    }
-  }, [user, getSubjects, selectedInstitute]);
-
-  useEffect(() => {
-    const getFilteredQuestions = () => {
+    const loadSubjects = async () => {
       let instituteId = null;
+      // For super admin, use selected institute
+      if (user?.role === 'SUPER_ADMIN' && selectedInstitute) {
+        instituteId = parseInt(selectedInstitute);
+      } 
+      // For institute users, use their institute ID
+      else if (user?.instituteId) {
+        instituteId = user.instituteId;
+      }
       
+      if (instituteId) {
+        await getSubjects(instituteId);
+        setSubjectsLoaded(true);
+      }
+    };
+    
+    setSubjectsLoaded(false);
+    loadSubjects();
+    // Don't include getSubjects in the dependency array to prevent infinite loops
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, selectedInstitute]);
+
+  // Load questions only when a subject is selected
+  useEffect(() => {
+    const getFilteredQuestions = async () => {
+      if (!selectedSubject) return;
+      
+      let instituteId = null;
       // For super admin, use selected institute
       if (user?.role === 'SUPER_ADMIN' && selectedInstitute) {
         instituteId = parseInt(selectedInstitute);
@@ -104,26 +123,26 @@ export default function QuestionBankIndex() {
         return; // No institute ID available
       }
       
-      if (!instituteId || !selectedSubject) return;
-      
       const filters: any = {
         instituteId: instituteId,
         subjectId: parseInt(selectedSubject)
       };
       
-      if (selectedDifficulty) {
+      if (selectedDifficulty && selectedDifficulty !== 'all_difficulties') {
         filters.difficulty = selectedDifficulty;
       }
       
-      if (selectedType) {
+      if (selectedType && selectedType !== 'all_types') {
         filters.type = selectedType;
       }
       
-      getQuestions(filters);
+      await getQuestions(filters);
     };
     
     getFilteredQuestions();
-  }, [user, selectedInstitute, selectedSubject, selectedDifficulty, selectedType, getQuestions]);
+    // Don't include getQuestions in dependency array to prevent infinite loops
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.role, selectedInstitute, selectedSubject, selectedDifficulty, selectedType]);
 
   const handleInstituteChange = (value: string) => {
     setSelectedInstitute(value);

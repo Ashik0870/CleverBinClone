@@ -86,13 +86,13 @@ export function useQuestionBank() {
   const { user } = useAuth();
 
   const getSubjects = async (instituteId: number) => {
+    if (!instituteId) return [];
+    
     setIsLoadingSubjects(true);
     try {
-      console.log("Fetching subjects for instituteId:", instituteId);
       // Use the provided instituteId parameter
       const response = await apiRequest("GET", `/api/subjects?instituteId=${instituteId}`);
       const data = await response.json();
-      console.log("Subjects API response:", data);
       setSubjects(data.subjects);
       return data.subjects;
     } catch (error: any) {
@@ -154,6 +154,12 @@ export function useQuestionBank() {
     type?: keyof typeof QUESTION_TYPES;
     difficulty?: keyof typeof DIFFICULTY_LEVELS;
   }) => {
+    // Required parameters check
+    if (!filters.instituteId || !filters.subjectId) {
+      setQuestions([]);
+      return [];
+    }
+    
     setIsLoadingQuestions(true);
     try {
       let url = "/api/questions?";
