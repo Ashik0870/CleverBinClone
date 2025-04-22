@@ -1,0 +1,208 @@
+import express, { type Request, Response } from "express";
+import { Pool, neonConfig } from '@neondatabase/serverless';
+import ws from "ws";
+
+// Don't import anything from the regular app code
+// Create a completely standalone router
+
+// Configure neon with websockets
+neonConfig.webSocketConstructor = ws;
+
+// Create a totally separate connection pool
+const connectionString = process.env.DATABASE_URL;
+const pool = new Pool({ connectionString });
+
+// Create a dedicated router
+const router = express.Router();
+
+// Test connection endpoint
+router.get('/test-connection', async (req: Request, res: Response) => {
+  console.log("[DIRECT SQL] Test connection request");
+  
+  try {
+    const result = await pool.query("SELECT 1 as test");
+    console.log("[DIRECT SQL] Test connection successful:", result.rows[0]);
+    
+    return res.json({
+      success: true,
+      message: "Connection successful",
+      data: result.rows[0]
+    });
+  } catch (error) {
+    console.error("[DIRECT SQL] Test connection error:", error);
+    return res.status(500).json({
+      success: false,
+      message: error instanceof Error ? error.message : "Connection failed"
+    });
+  }
+});
+
+// Get all topics
+router.get('/topics', async (req: Request, res: Response) => {
+  console.log("[DIRECT SQL] Get all topics request");
+  
+  try {
+    const result = await pool.query("SELECT * FROM topics ORDER BY id");
+    console.log(`[DIRECT SQL] Found ${result.rowCount} topics`);
+    
+    // Format data to match client expectations
+    const formattedTopics = result.rows.map(row => ({
+      id: row.id,
+      chapterId: row.chapter_id,
+      name: row.name,
+      description: row.description,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at
+    }));
+    
+    return res.json({
+      success: true,
+      topics: formattedTopics
+    });
+  } catch (error) {
+    console.error("[DIRECT SQL] Get topics error:", error);
+    return res.status(500).json({
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to get topics"
+    });
+  }
+});
+
+// Update topic endpoint
+router.post('/update-topic', async (req: Request, res: Response) => {
+  console.log("[DIRECT SQL] Update topic request:", req.body);
+  
+  try {
+    const id = parseInt(req.body.id);
+    const chapterId = parseInt(req.body.chapterId);
+    const name = req.body.name;
+    const description = req.body.description || "";
+    const now = new Date();
+    
+    // Verify database connection
+    const connTest = await pool.query("SELECT 1");
+    console.log("[DIRECT SQL] Connection verified:", connTest.rows);
+    
+    // Find topic to update
+    const findResult = await pool.query(
+      "SELECT * FROM topics WHERE id = $1",
+      [id]
+    );
+    
+    if (findResult.rowCount === 0) {
+      console.log("[DIRECT SQL] Topic not found:", id);
+      return res.json({
+        success: false,
+        message: `Topic with ID ${id} not found`
+      });
+    }
+    
+    console.log("[DIRECT SQL] Found topic to update:", findResult.rows[0]);
+    
+    // Execute update query
+    const updateQuery = `
+      UPDATE topics 
+      SET chapter_id = $1, name = $2, description = $3, updated_at = $4
+      WHERE id = $5
+      RETURNING *
+    `;
+    
+    console.log("[DIRECT SQL] Executing update with params:", chapterId, name, description, now, id);
+    
+    const updateResult = await pool.query(
+      updateQuery,
+      [chapterId, name, description, now, id]
+    );
+    
+    console.log("[DIRECT SQL] Update result:", updateResult.rows[0]);
+    
+    if (updateResult.rowCount === 0) {
+      return res.json({
+        success: false,
+        message: "Update failed - no rows affected"
+      });
+    }
+    
+    // Format data for response
+    const updatedTopic = {
+      id: updateResult.rows[0].id,
+      chapterId: updateResult.rows[0].chapter_id,
+      name: updateResult.rows[0].name,
+      description: updateResult.rows[0].description,
+      createdAt: updateResult.rows[0].created_at,
+      updatedAt: updateResult.rows[0].updated_at
+    };
+    
+    return res.json({
+      success: true,
+      message: "Topic updated successfully",
+      topic: updatedTopic
+    });
+  
+  } catch (error) {
+    console.error("[DIRECT SQL] Error updating topic:", error);
+    return res.status(500).json({
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to update topic"
+    });
+  }
+});
+
+// Delete topic endpoint
+router.post('/delete-topic', async (req: Request, res: Response) => {
+  console.log("[DIRECT SQL] Delete topic request:", req.body);
+  
+  try {
+    const id = parseInt(req.body.id);
+    
+    // Verify database connection
+    const connTest = await pool.query("SELECT 1");
+    console.log("[DIRECT SQL] Connection verified:", connTest.rows);
+    
+    // Find topic to delete
+    const findResult = await pool.query(
+      "SELECT * FROM topics WHERE id = $1",
+      [id]
+    );
+    
+    if (findResult.rowCount === 0) {
+      console.log("[DIRECT SQL] Topic not found:", id);
+      return res.json({
+        success: false,
+        message: `Topic with ID ${id} not found`
+      });
+    }
+    
+    console.log("[DIRECT SQL] Found topic to delete:", findResult.rows[0]);
+    
+    // Execute delete query
+    const deleteResult = await pool.query(
+      "DELETE FROM topics WHERE id = $1 RETURNING id",
+      [id]
+    );
+    
+    console.log("[DIRECT SQL] Delete result:", deleteResult.rows);
+    
+    if (deleteResult.rowCount === 0) {
+      return res.json({
+        success: false,
+        message: "Delete failed - no rows affected"
+      });
+    }
+    
+    return res.json({
+      success: true,
+      message: "Topic deleted successfully"
+    });
+  
+  } catch (error) {
+    console.error("[DIRECT SQL] Error deleting topic:", error);
+    return res.status(500).json({
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to delete topic"
+    });
+  }
+});
+
+// Export the router for use in the main app
+export default router;
