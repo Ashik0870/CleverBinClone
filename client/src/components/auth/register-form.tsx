@@ -202,9 +202,9 @@ export function RegisterForm() {
         <div className="text-sm text-center mt-6">
           Already have an account?{" "}
           <Link href="/auth/login">
-            <a className="font-medium text-primary-600 hover:text-primary-500">
+            <span className="font-medium text-primary-600 hover:text-primary-500 cursor-pointer">
               Log in
-            </a>
+            </span>
           </Link>
         </div>
       </form>
