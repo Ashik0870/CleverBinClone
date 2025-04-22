@@ -180,6 +180,16 @@ export default function QuestionBankIndex() {
                     Manage Subjects
                   </span>
                 </Link>
+                <Link href="/question-bank/chapters">
+                  <span className="text-sm text-primary hover:text-primary/80 transition-colors">
+                    Manage Chapters
+                  </span>
+                </Link>
+                <Link href="/question-bank/topics">
+                  <span className="text-sm text-primary hover:text-primary/80 transition-colors">
+                    Manage Topics
+                  </span>
+                </Link>
               </div>
             </div>
             <Link href="/question-bank/create">

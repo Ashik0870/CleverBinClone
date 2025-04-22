@@ -339,6 +339,11 @@ export default function SubjectsPage() {
                                 <Trash2 className="h-4 w-4 mr-2" />
                                 Delete
                               </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem onClick={() => navigate(`/question-bank/chapters?subjectId=${subject.id}`)}>
+                                <Book className="h-4 w-4 mr-2" />
+                                Manage Chapters
+                              </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
                         </TableCell>
