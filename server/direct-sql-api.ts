@@ -289,5 +289,73 @@ router.post('/direct-questions', async (req: Request, res: Response) => {
   }
 });
 
+// Get questions endpoint - for development testing only
+router.get('/direct-questions', async (req: Request, res: Response) => {
+  console.log("[DIRECT SQL] Get questions request:", req.query);
+  
+  try {
+    // Build query with filters
+    let query = "SELECT * FROM questions WHERE 1=1";
+    const queryParams: any[] = [];
+    let paramIndex = 1;
+    
+    if (req.query.instituteId) {
+      query += ` AND institute_id = $${paramIndex++}`;
+      queryParams.push(req.query.instituteId);
+    }
+    
+    if (req.query.subjectId) {
+      query += ` AND subject_id = $${paramIndex++}`;
+      queryParams.push(req.query.subjectId);
+    }
+    
+    if (req.query.chapterId) {
+      query += ` AND chapter_id = $${paramIndex++}`;
+      queryParams.push(req.query.chapterId);
+    }
+    
+    if (req.query.topicId) {
+      query += ` AND topic_id = $${paramIndex++}`;
+      queryParams.push(req.query.topicId);
+    }
+    
+    query += " ORDER BY id DESC";
+    
+    // Execute query
+    const result = await pool.query(query, queryParams);
+    console.log(`[DIRECT SQL] Found ${result.rowCount} questions`);
+    
+    // Format data for response
+    const formattedQuestions = result.rows.map(row => ({
+      id: row.id,
+      instituteId: row.institute_id,
+      subjectId: row.subject_id,
+      chapterId: row.chapter_id,
+      topicId: row.topic_id,
+      createdBy: row.created_by,
+      type: row.type,
+      difficulty: row.difficulty,
+      marks: row.marks,
+      content: row.content,
+      options: row.options,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+      usageCount: row.usage_count
+    }));
+    
+    return res.json({
+      success: true,
+      questions: formattedQuestions
+    });
+  
+  } catch (error) {
+    console.error("[DIRECT SQL] Error getting questions:", error);
+    return res.status(500).json({
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to get questions"
+    });
+  }
+});
+
 // Export the router for use in the main app
 export default router;
