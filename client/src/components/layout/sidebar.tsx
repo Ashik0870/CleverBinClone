@@ -34,9 +34,9 @@ const SidebarItem = ({ name, path, icon, active }: SidebarItemProps) => {
 
   return (
     <Link href={path}>
-      <a
+      <span
         className={cn(
-          "group flex items-center px-2 py-2 text-sm font-medium rounded-md",
+          "group flex items-center px-2 py-2 text-sm font-medium rounded-md cursor-pointer",
           active
             ? "bg-neutral-700 text-white"
             : "text-neutral-300 hover:bg-neutral-700 hover:text-white"
@@ -44,7 +44,7 @@ const SidebarItem = ({ name, path, icon, active }: SidebarItemProps) => {
       >
         {icons[icon] || <div className="mr-3 h-6 w-6" />}
         {name}
-      </a>
+      </span>
     </Link>
   );
 };
