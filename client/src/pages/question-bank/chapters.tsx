@@ -126,7 +126,10 @@ export default function ChaptersPage() {
         
         // Fetch subjects - use instituteId if available, or use 1 as default for testing
         const instituteId = user?.instituteId || 1;
-        await getSubjects(instituteId);
+        console.log("Fetching subjects for institute ID:", instituteId);
+        
+        const fetchedSubjects = await getSubjects(instituteId);
+        console.log("Subjects fetched:", fetchedSubjects);
         
       } catch (error) {
         console.error("Error fetching subjects:", error);
@@ -140,10 +143,11 @@ export default function ChaptersPage() {
       }
     };
 
-    if (user) {
-      fetchData();
-    }
-  }, [user, getSubjects, toast]);
+    console.log("User state:", user);
+    
+    // For debugging - temporarily fetch subjects even if user is not logged in
+    fetchData();
+  }, [getSubjects, toast]);
 
   // Fetch chapters when a subject is selected
   useEffect(() => {
