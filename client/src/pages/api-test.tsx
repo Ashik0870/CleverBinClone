@@ -136,7 +136,11 @@ export default function ApiTest() {
 
   return (
     <div className="container mx-auto p-4">
-      <h1 className="text-2xl font-bold mb-6">API Testing Tool</h1>
+      <h1 className="text-2xl font-bold mb-2">API Testing Tool</h1>
+      <div className="bg-blue-50 border border-blue-200 text-blue-800 rounded-md p-4 mb-6">
+        <p className="text-sm mb-2"><strong>Note:</strong> This page is for testing purposes only.</p>
+        <p className="text-sm">Questions created here <strong>won't appear</strong> in the main Question Bank interface since they bypass the normal authentication flow. Use this page to verify your question formats work correctly.</p>
+      </div>
       
       <Tabs defaultValue="create">
         <TabsList className="mb-4">
@@ -185,8 +189,8 @@ export default function ApiTest() {
                           <SelectValue placeholder="Select type" />
                         </SelectTrigger>
                         <SelectContent>
-                          {Object.entries(QUESTION_TYPES).map(([key, label]) => (
-                            <SelectItem key={key} value={key}>{label}</SelectItem>
+                          {Object.entries(QUESTION_TYPES).map(([key]) => (
+                            <SelectItem key={key} value={key}>{QUESTION_TYPE_LABELS[key as keyof typeof QUESTION_TYPE_LABELS]}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
@@ -201,8 +205,8 @@ export default function ApiTest() {
                           <SelectValue placeholder="Select difficulty" />
                         </SelectTrigger>
                         <SelectContent>
-                          {Object.entries(DIFFICULTY_LEVELS).map(([key, label]) => (
-                            <SelectItem key={key} value={key}>{label}</SelectItem>
+                          {Object.entries(DIFFICULTY_LEVELS).map(([key]) => (
+                            <SelectItem key={key} value={key}>{DIFFICULTY_LABELS[key as keyof typeof DIFFICULTY_LABELS]}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
