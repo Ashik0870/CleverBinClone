@@ -29,6 +29,7 @@ function Router() {
       <Route path="/auth/register" component={Register} />
       <Route path="/question-bank" component={QuestionBankIndex} />
       <Route path="/question-bank/create" component={QuestionBankCreate} />
+      <Route path="/question-bank/edit/:id" component={EditQuestion} />
       <Route path="/question-bank/subjects" component={Subjects} />
       <Route path="/question-bank/chapters" component={Chapters} />
       <Route path="/question-bank/topics" component={Topics} />

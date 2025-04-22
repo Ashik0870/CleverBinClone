@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { useQuestionBank } from "@/hooks/use-question-bank";
 import { useAuth } from "@/hooks/use-auth";
-import { Plus, Search, Filter, Edit } from "lucide-react";
+import { Plus, Search, Filter, Edit, Upload, FileUp } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { Input } from "@/components/ui/input";
 import {
@@ -165,9 +165,39 @@ export default function QuestionBankIndex() {
   };
 
   const navigate = useLocation()[1];
+  
+  // State for bulk import modal
+  const [showImport, setShowImport] = useState(false);
 
   const handleEditQuestion = (questionId: number) => {
     navigate(`/question-bank/edit/${questionId}`);
+  };
+
+  const handleImportComplete = () => {
+    // Refresh questions
+    if (selectedSubject) {
+      const instituteId = user?.role === 'SUPER_ADMIN' && selectedInstitute 
+        ? parseInt(selectedInstitute) 
+        : user?.instituteId;
+      
+      if (instituteId) {
+        const filters: any = {
+          instituteId,
+          subjectId: parseInt(selectedSubject)
+        };
+        
+        if (selectedDifficulty && selectedDifficulty !== 'all_difficulties') {
+          filters.difficulty = selectedDifficulty;
+        }
+        
+        if (selectedType && selectedType !== 'all_types') {
+          filters.type = selectedType;
+        }
+        
+        getQuestions(filters);
+      }
+    }
+    setShowImport(false);
   };
 
   const columns: ColumnDef<any>[] = [
@@ -296,11 +326,21 @@ export default function QuestionBankIndex() {
                 </Link>
               </div>
             </div>
-            <Link href="/question-bank/create">
-              <Button>
-                <Plus className="mr-2 h-4 w-4" /> Add Question
+            <div className="flex items-center space-x-2">
+              <Button 
+                variant="outline" 
+                className="mr-2"
+                onClick={() => setShowImport(true)}
+                disabled={!selectedSubject}
+              >
+                <FileUp className="mr-2 h-4 w-4" /> Import Questions
               </Button>
-            </Link>
+              <Link href="/question-bank/create">
+                <Button>
+                  <Plus className="mr-2 h-4 w-4" /> Add Question
+                </Button>
+              </Link>
+            </div>
           </div>
 
           <div className="mt-6">
