@@ -275,9 +275,9 @@ export default function PaperGeneratorIndex() {
                                 </div>
                                 <div>
                                   <Link href={`/paper-generator/${paper.id}`}>
-                                    <a className="text-lg font-medium text-primary-600 hover:underline">
+                                    <span className="text-lg font-medium text-primary-600 hover:underline cursor-pointer">
                                       {paper.title}
-                                    </a>
+                                    </span>
                                   </Link>
                                   <div className="text-sm text-neutral-500 mt-1">
                                     {paper.totalMarks} marks • {paper.duration} minutes
