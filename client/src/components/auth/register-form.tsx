@@ -29,13 +29,7 @@ const formSchema = z.object({
     .min(8, "Password must be at least 8 characters")
     .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, "Password must contain at least one uppercase letter, one lowercase letter, and one number"),
   instituteId: z.number().optional(),
-  role: z.enum([
-    USER_ROLES.FACULTY, 
-    USER_ROLES.INSTITUTE_ADMIN, 
-    USER_ROLES.REVIEWER,
-    USER_ROLES.SUPER_ADMIN,
-    USER_ROLES.STUDENT
-  ])
+  role: z.enum(["FACULTY", "INSTITUTE_ADMIN", "REVIEWER", "SUPER_ADMIN", "STUDENT"] as const)
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -53,7 +47,7 @@ export function RegisterForm() {
       email: "",
       username: "",
       password: "",
-      role: USER_ROLES.FACULTY
+      role: "FACULTY"
     },
   });
 
@@ -176,9 +170,9 @@ export function RegisterForm() {
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  <SelectItem value={USER_ROLES.FACULTY}>Faculty</SelectItem>
-                  <SelectItem value={USER_ROLES.REVIEWER}>Reviewer</SelectItem>
-                  <SelectItem value={USER_ROLES.INSTITUTE_ADMIN}>Institute Admin</SelectItem>
+                  <SelectItem value="FACULTY">Faculty</SelectItem>
+                  <SelectItem value="REVIEWER">Reviewer</SelectItem>
+                  <SelectItem value="INSTITUTE_ADMIN">Institute Admin</SelectItem>
                 </SelectContent>
               </Select>
               <FormDescription>
