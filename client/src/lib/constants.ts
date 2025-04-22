@@ -30,15 +30,15 @@ export const QUESTION_TYPE_LABELS = {
 };
 
 export const DIFFICULTY_LEVELS = {
-  EASY: "easy",
-  MEDIUM: "medium",
-  HARD: "hard"
+  EASY: "EASY",
+  MEDIUM: "MEDIUM",
+  HARD: "HARD"
 } as const;
 
 export const DIFFICULTY_LABELS = {
-  easy: "Easy",
-  medium: "Medium",
-  hard: "Hard"
+  EASY: "Easy",
+  MEDIUM: "Medium",
+  HARD: "Hard"
 };
 
 export const PAPER_STATUS = {

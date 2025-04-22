@@ -149,7 +149,7 @@ export const questionPapers = pgTable("question_papers", {
     headerText?: string;
     footerText?: string;
     watermarkText?: string;
-    difficultyDistribution?: { easy: number; medium: number; hard: number };
+    difficultyDistribution?: { EASY: number; MEDIUM: number; HARD: number };
     typeDistribution?: Record<keyof typeof QUESTION_TYPES, number>;
     randomize?: boolean;
     showMarks?: boolean;
@@ -181,7 +181,7 @@ export const paperTemplates = pgTable("paper_templates", {
     headerText?: string;
     footerText?: string;
     watermarkText?: string;
-    difficultyDistribution?: { easy: number; medium: number; hard: number };
+    difficultyDistribution?: { EASY: number; MEDIUM: number; HARD: number };
     typeDistribution?: Record<keyof typeof QUESTION_TYPES, number>;
     instructions?: string;
     sections?: { name: string, marks: number, questionTypes: (keyof typeof QUESTION_TYPES)[] }[];
