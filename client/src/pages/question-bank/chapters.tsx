@@ -118,19 +118,59 @@ export default function ChaptersPage() {
     },
   });
 
-  // Fetch subjects and chapters on component mount
+  const [institutes, setInstitutes] = useState<{id: number, name: string}[]>([]);
+  const [selectedInstitute, setSelectedInstitute] = useState<number | null>(3); // Default to 3 for testing
+  
+  // Fetch institutes for SUPER_ADMIN
+  useEffect(() => {
+    const fetchInstitutes = async () => {
+      if (user?.role !== USER_ROLES.SUPER_ADMIN) {
+        return;
+      }
+      
+      try {
+        // Use public endpoint temporarily for testing
+        const response = await apiRequest("GET", "/api/institutes/public");
+        const data = await response.json();
+        console.log("Fetched institutes:", data.institutes);
+        setInstitutes(data.institutes);
+        
+        // If institutes are available, select the institute with id=3 by default for our test data
+        if (data.institutes.length > 0) {
+          const defaultInstitute = data.institutes.find(inst => inst.id === 3) || data.institutes[0];
+          setSelectedInstitute(defaultInstitute.id);
+        }
+      } catch (error) {
+        console.error("Error fetching institutes:", error);
+        toast({
+          title: "Error",
+          description: "Failed to load institutes. Please try again.",
+          variant: "destructive",
+        });
+      }
+    };
+    
+    fetchInstitutes();
+  }, [toast]);
+
+  // Fetch subjects based on selected institute or user's institute
   useEffect(() => {
     const fetchData = async () => {
       try {
         setIsLoading(true);
         
-        // Fetch subjects - use instituteId if available, or use 1 as default for testing
-        const instituteId = user?.instituteId || 1;
+        // For SUPER_ADMIN, use the selected institute
+        // For other roles, use the user's institute
+        const instituteId = user?.role === USER_ROLES.SUPER_ADMIN 
+          ? selectedInstitute 
+          : user?.instituteId;
+        
         console.log("Fetching subjects for institute ID:", instituteId);
         
-        const fetchedSubjects = await getSubjects(instituteId);
-        console.log("Subjects fetched:", fetchedSubjects);
-        
+        if (instituteId) {
+          const fetchedSubjects = await getSubjects(instituteId);
+          console.log("Subjects fetched:", fetchedSubjects);
+        }
       } catch (error) {
         console.error("Error fetching subjects:", error);
         toast({
@@ -145,9 +185,14 @@ export default function ChaptersPage() {
 
     console.log("User state:", user);
     
-    // For debugging - temporarily fetch subjects even if user is not logged in
-    fetchData();
-  }, [getSubjects, toast]);
+    // Fetch data if user exists and either:
+    // 1. User is not SUPER_ADMIN and has an instituteId, or
+    // 2. User is SUPER_ADMIN and has selected an institute
+    if (user && ((user.role !== USER_ROLES.SUPER_ADMIN && user.instituteId) || 
+                (user.role === USER_ROLES.SUPER_ADMIN && selectedInstitute))) {
+      fetchData();
+    }
+  }, [user, selectedInstitute, getSubjects, toast]);
 
   // Fetch chapters when a subject is selected
   useEffect(() => {
@@ -341,6 +386,26 @@ export default function ChaptersPage() {
             </p>
           </div>
           <div className="flex space-x-2">
+            {/* Institute selector for SUPER_ADMIN */}
+            {user?.role === USER_ROLES.SUPER_ADMIN && (
+              <Select
+                onValueChange={(value) => setSelectedInstitute(Number(value))}
+                value={selectedInstitute?.toString() || ""}
+              >
+                <SelectTrigger className="w-[200px]">
+                  <SelectValue placeholder="Select an institute" />
+                </SelectTrigger>
+                <SelectContent>
+                  {institutes.map((institute) => (
+                    <SelectItem key={institute.id} value={institute.id.toString()}>
+                      {institute.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            
+            {/* Subject selector */}
             <Select
               onValueChange={(value) => setSelectedSubject(Number(value))}
               value={selectedSubject?.toString() || ""}

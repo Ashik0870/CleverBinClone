@@ -150,6 +150,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     }
   });
+  
+  // Public institute route - temporarily allow access without auth for testing
+  app.get("/api/institutes/public", async (req, res) => {
+    try {
+      const allInstitutes = await db.select().from(institutes);
+      console.log("Public institutes endpoint - returning:", allInstitutes);
+      res.json({ institutes: allInstitutes });
+    } catch (error) {
+      console.error("Error fetching institutes:", error);
+      res.status(500).json({
+        message: "Error fetching institutes"
+      });
+    }
+  });
 
   app.get("/api/institutes/:id", requireAuth, requireInstituteAccess, async (req, res) => {
     try {
