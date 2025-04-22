@@ -1,0 +1,305 @@
+import { DashboardLayout } from "@/components/layout/dashboard-layout";
+import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
+import { useQuestionBank } from "@/hooks/use-question-bank";
+import { useAuth } from "@/hooks/use-auth";
+import { Plus, Search, Filter } from "lucide-react";
+import { Link } from "wouter";
+import { Input } from "@/components/ui/input";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { DataTable } from "@/components/ui/data-table";
+import { ColumnDef } from "@tanstack/react-table";
+import { 
+  DIFFICULTY_LABELS, 
+  DIFFICULTY_LEVELS, 
+  QUESTION_TYPE_LABELS, 
+  QUESTION_TYPES 
+} from "@/lib/constants";
+import { Badge } from "@/components/ui/badge";
+import { QuestionTypeRenderer } from "@/components/custom/question-type-renderer";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Separator } from "@/components/ui/separator";
+
+export default function QuestionBankIndex() {
+  const { user } = useAuth();
+  const { 
+    getSubjects, 
+    getQuestions, 
+    subjects, 
+    questions, 
+    isLoadingSubjects, 
+    isLoadingQuestions 
+  } = useQuestionBank();
+  
+  const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
+  const [selectedDifficulty, setSelectedDifficulty] = useState<string | null>(null);
+  const [selectedType, setSelectedType] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
+
+  useEffect(() => {
+    if (user?.instituteId) {
+      getSubjects(user.instituteId);
+    }
+  }, [user, getSubjects]);
+
+  useEffect(() => {
+    if (user?.instituteId && selectedSubject) {
+      const filters: any = {
+        instituteId: user.instituteId,
+        subjectId: parseInt(selectedSubject)
+      };
+      
+      if (selectedDifficulty) {
+        filters.difficulty = selectedDifficulty;
+      }
+      
+      if (selectedType) {
+        filters.type = selectedType;
+      }
+      
+      getQuestions(filters);
+    }
+  }, [user, selectedSubject, selectedDifficulty, selectedType, getQuestions]);
+
+  const handleSubjectChange = (value: string) => {
+    setSelectedSubject(value);
+  };
+
+  const handleDifficultyChange = (value: string) => {
+    setSelectedDifficulty(value);
+  };
+
+  const handleTypeChange = (value: string) => {
+    setSelectedType(value);
+  };
+
+  const columns: ColumnDef<any>[] = [
+    {
+      accessorKey: "content",
+      header: "Question",
+      cell: ({ row }) => {
+        const question = row.original;
+        return (
+          <Accordion type="single" collapsible className="w-full">
+            <AccordionItem value={`question-${question.id}`} className="border-none">
+              <AccordionTrigger className="py-0">
+                <div className="text-left">
+                  <div dangerouslySetInnerHTML={{ __html: question.content.substring(0, 100) + (question.content.length > 100 ? "..." : "") }} />
+                </div>
+              </AccordionTrigger>
+              <AccordionContent>
+                <div className="py-2">
+                  <QuestionTypeRenderer 
+                    question={question} 
+                    showMetadata={false}
+                    showSolution={true}
+                  />
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
+        );
+      },
+    },
+    {
+      accessorKey: "type",
+      header: "Type",
+      cell: ({ row }) => {
+        const type = row.getValue("type") as keyof typeof QUESTION_TYPE_LABELS;
+        return <span>{QUESTION_TYPE_LABELS[type]}</span>;
+      },
+    },
+    {
+      accessorKey: "difficulty",
+      header: "Difficulty",
+      cell: ({ row }) => {
+        const difficulty = row.getValue("difficulty") as keyof typeof DIFFICULTY_LABELS;
+        return (
+          <Badge variant={
+            difficulty === DIFFICULTY_LEVELS.EASY 
+              ? "success" 
+              : difficulty === DIFFICULTY_LEVELS.MEDIUM 
+                ? "warning" 
+                : "destructive"
+          }>
+            {DIFFICULTY_LABELS[difficulty]}
+          </Badge>
+        );
+      },
+    },
+    {
+      accessorKey: "marks",
+      header: "Marks",
+      cell: ({ row }) => {
+        return <span>{row.getValue("marks")}</span>;
+      },
+    },
+    {
+      accessorKey: "usageCount",
+      header: "Used",
+      cell: ({ row }) => {
+        return <span>{row.getValue("usageCount")} times</span>;
+      },
+    },
+  ];
+
+  const filteredQuestions = searchTerm.length > 0
+    ? questions.filter(q => 
+        q.content.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+    : questions;
+
+  return (
+    <DashboardLayout>
+      <div className="py-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
+          <div className="flex items-center justify-between">
+            <h1 className="text-2xl font-semibold text-neutral-900">Question Bank</h1>
+            <Link href="/question-bank/create">
+              <Button>
+                <Plus className="mr-2 h-4 w-4" /> Add Question
+              </Button>
+            </Link>
+          </div>
+
+          <div className="mt-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Question Filters</CardTitle>
+                <CardDescription>Filter questions by subject, difficulty, and type</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+                  <div>
+                    <label className="block text-sm font-medium text-neutral-700 mb-1">Subject</label>
+                    <Select onValueChange={handleSubjectChange}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a subject" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {subjects.map((subject) => (
+                          <SelectItem key={subject.id} value={subject.id.toString()}>
+                            {subject.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-neutral-700 mb-1">Difficulty</label>
+                    <Select onValueChange={handleDifficultyChange}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="All difficulties" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="">All difficulties</SelectItem>
+                        {Object.entries(DIFFICULTY_LABELS).map(([value, label]) => (
+                          <SelectItem key={value} value={value}>
+                            {label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-neutral-700 mb-1">Question Type</label>
+                    <Select onValueChange={handleTypeChange}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="All types" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="">All types</SelectItem>
+                        {Object.entries(QUESTION_TYPE_LABELS).map(([value, label]) => (
+                          <SelectItem key={value} value={value}>
+                            {label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-neutral-700 mb-1">Search</label>
+                    <div className="relative">
+                      <Input
+                        placeholder="Search questions..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="pr-10"
+                      />
+                      <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-neutral-400" />
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="mt-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Questions</CardTitle>
+                <CardDescription>
+                  {filteredQuestions.length} questions found
+                  {selectedSubject && subjects.find(s => s.id.toString() === selectedSubject)?.name && 
+                    ` in ${subjects.find(s => s.id.toString() === selectedSubject)?.name}`}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {!selectedSubject ? (
+                  <div className="text-center py-10 text-neutral-500">
+                    <Filter className="mx-auto h-12 w-12 text-neutral-400 mb-4" />
+                    <h3 className="text-lg font-medium mb-1">Select a Subject</h3>
+                    <p>Please select a subject to view questions</p>
+                  </div>
+                ) : isLoadingQuestions ? (
+                  <div className="flex justify-center items-center py-10">
+                    <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div>
+                  </div>
+                ) : filteredQuestions.length === 0 ? (
+                  <div className="text-center py-10 text-neutral-500">
+                    <Search className="mx-auto h-12 w-12 text-neutral-400 mb-4" />
+                    <h3 className="text-lg font-medium mb-1">No Questions Found</h3>
+                    <p>Try adjusting your filters or add new questions</p>
+                    <Link href="/question-bank/create">
+                      <Button className="mt-4">
+                        <Plus className="mr-2 h-4 w-4" /> Add Question
+                      </Button>
+                    </Link>
+                  </div>
+                ) : (
+                  <DataTable
+                    columns={columns}
+                    data={filteredQuestions}
+                    searchColumn="content"
+                    searchPlaceholder="Search questions..."
+                  />
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+    </DashboardLayout>
+  );
+}

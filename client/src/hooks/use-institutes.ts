@@ -1,0 +1,151 @@
+import { useState } from "react";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "./use-toast";
+import { queryClient } from "@/lib/queryClient";
+
+export interface Institute {
+  id: number;
+  name: string;
+  code: string;
+  logoUrl?: string;
+  subdomain: string;
+  address?: string;
+  contactEmail: string;
+  contactPhone?: string;
+  createdAt: string;
+  updatedAt: string;
+  settings?: {
+    headerText?: string;
+    footerText?: string;
+    primaryColor?: string;
+    secondaryColor?: string;
+    watermarkText?: string;
+    examNameTemplate?: string;
+  };
+}
+
+export interface CreateInstituteData {
+  name: string;
+  code: string;
+  logoUrl?: string;
+  subdomain: string;
+  address?: string;
+  contactEmail: string;
+  contactPhone?: string;
+  settings?: {
+    headerText?: string;
+    footerText?: string;
+    primaryColor?: string;
+    secondaryColor?: string;
+    watermarkText?: string;
+    examNameTemplate?: string;
+  };
+}
+
+export function useInstitutes() {
+  const [isLoading, setIsLoading] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [institutes, setInstitutes] = useState<Institute[]>([]);
+  const { toast } = useToast();
+
+  const getInstitutes = async () => {
+    setIsLoading(true);
+    try {
+      const response = await apiRequest("GET", "/api/institutes");
+      const data = await response.json();
+      setInstitutes(data.institutes);
+      return data.institutes;
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to fetch institutes",
+        variant: "destructive",
+      });
+      return [];
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const getInstitute = async (id: number) => {
+    setIsLoading(true);
+    try {
+      const response = await apiRequest("GET", `/api/institutes/${id}`);
+      const data = await response.json();
+      return data.institute;
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to fetch institute",
+        variant: "destructive",
+      });
+      return null;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const createInstitute = async (instituteData: CreateInstituteData) => {
+    setIsCreating(true);
+    try {
+      const response = await apiRequest("POST", "/api/institutes", instituteData);
+      const data = await response.json();
+      
+      // Invalidate institutes query cache
+      queryClient.invalidateQueries({ queryKey: ['/api/institutes'] });
+      
+      return data.institute;
+    } catch (error: any) {
+      const errorMessage = error.message || "Failed to create institute";
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+      throw new Error(errorMessage);
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  const updateInstitute = async (code: string, instituteData: Partial<CreateInstituteData>) => {
+    setIsUpdating(true);
+    try {
+      const institute = institutes.find(i => i.code === code);
+      if (!institute) {
+        throw new Error("Institute not found");
+      }
+      
+      const response = await apiRequest("PUT", `/api/institutes/${institute.id}`, instituteData);
+      const data = await response.json();
+      
+      // Invalidate institute query cache
+      queryClient.invalidateQueries({ queryKey: ['/api/institutes'] });
+      queryClient.invalidateQueries({ queryKey: [`/api/institutes/${institute.id}`] });
+      
+      return data.institute;
+    } catch (error: any) {
+      const errorMessage = error.message || "Failed to update institute";
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+      throw new Error(errorMessage);
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  return {
+    institutes,
+    isLoading,
+    isCreating,
+    isUpdating,
+    getInstitutes,
+    getInstitute,
+    createInstitute,
+    updateInstitute,
+  };
+}

@@ -1,0 +1,1752 @@
+import type { Express, Request, Response } from "express";
+import { createServer, type Server } from "http";
+import { db } from "./db";
+import { 
+  activities, chapters, insertActivitySchema, insertChapterSchema, insertInstituteSchema, 
+  insertPaperQuestionSchema, insertPaperTemplateSchema, insertQuestionPaperSchema, 
+  insertQuestionSchema, insertSubjectSchema, insertTopicSchema, insertUserSchema, 
+  institutes, paperQuestions, paperTemplates, questionPapers, questions, subjects, 
+  topics, USER_ROLES, users, PAPER_STATUS
+} from "@shared/schema";
+import { and, desc, eq, inArray } from "drizzle-orm";
+import { configureAuth, hashPassword, requireAuth, requireInstituteAccess, requireRole } from "./auth";
+import passport from "passport";
+import { z } from "zod";
+import puppeteer from "puppeteer";
+import fs from "fs";
+import path from "path";
+import { nanoid } from "nanoid";
+
+// Helper function to log activity
+async function logActivity(userId: number, instituteId: number, action: string, details?: any) {
+  try {
+    await db.insert(activities).values({
+      userId,
+      instituteId,
+      action,
+      details
+    });
+  } catch (error) {
+    console.error("Error logging activity:", error);
+  }
+}
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  const httpServer = createServer(app);
+  
+  // Configure authentication
+  configureAuth(app);
+
+  // Authentication Routes
+  app.post("/api/auth/login", (req, res, next) => {
+    passport.authenticate("local", (err, user, info) => {
+      if (err) {
+        return next(err);
+      }
+      if (!user) {
+        return res.status(401).json({ message: info.message || "Authentication failed" });
+      }
+      req.logIn(user, async (err) => {
+        if (err) {
+          return next(err);
+        }
+        
+        // Remove password before sending user data
+        const { password, ...userWithoutPassword } = user;
+        
+        return res.json({
+          message: "Login successful",
+          user: userWithoutPassword
+        });
+      });
+    })(req, res, next);
+  });
+
+  app.post("/api/auth/register", async (req, res) => {
+    try {
+      const userData = insertUserSchema.parse(req.body);
+      
+      // Check if user with email or username already exists
+      const existingUsers = await db
+        .select()
+        .from(users)
+        .where(
+          inArray(users.username, [userData.username]) ||
+          inArray(users.email, [userData.email])
+        );
+      
+      if (existingUsers.length > 0) {
+        return res.status(400).json({
+          message: "User with that username or email already exists"
+        });
+      }
+      
+      // Hash password
+      const hashedPassword = await hashPassword(userData.password);
+      
+      // Insert user
+      const [newUser] = await db
+        .insert(users)
+        .values({
+          ...userData,
+          password: hashedPassword
+        })
+        .returning();
+      
+      // Log activity
+      if (newUser.instituteId) {
+        await logActivity(
+          newUser.id,
+          newUser.instituteId,
+          "User Registration",
+          { name: newUser.name, role: newUser.role }
+        );
+      }
+      
+      // Remove password from response
+      const { password, ...userWithoutPassword } = newUser;
+      
+      res.status(201).json({
+        message: "User registered successfully",
+        user: userWithoutPassword
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({
+          message: "Invalid user data",
+          errors: error.errors
+        });
+      }
+      res.status(500).json({
+        message: "Error registering user"
+      });
+    }
+  });
+
+  app.get("/api/auth/logout", (req, res) => {
+    req.logout((err) => {
+      if (err) {
+        return res.status(500).json({ message: "Error during logout" });
+      }
+      res.json({ message: "Logged out successfully" });
+    });
+  });
+
+  app.get("/api/auth/user", requireAuth, (req, res) => {
+    const user = req.user as any;
+    // Remove password before sending
+    const { password, ...userWithoutPassword } = user;
+    res.json({ user: userWithoutPassword });
+  });
+
+  // Institute Routes
+  app.get("/api/institutes", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN]), async (req, res) => {
+    try {
+      const allInstitutes = await db.select().from(institutes);
+      res.json({ institutes: allInstitutes });
+    } catch (error) {
+      res.status(500).json({
+        message: "Error fetching institutes"
+      });
+    }
+  });
+
+  app.get("/api/institutes/:id", requireAuth, requireInstituteAccess, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const [institute] = await db.select().from(institutes).where(eq(institutes.id, id));
+      
+      if (!institute) {
+        return res.status(404).json({
+          message: "Institute not found"
+        });
+      }
+      
+      res.json({ institute });
+    } catch (error) {
+      res.status(500).json({
+        message: "Error fetching institute"
+      });
+    }
+  });
+
+  app.post("/api/institutes", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN]), async (req, res) => {
+    try {
+      const user = req.user as any;
+      const instituteData = insertInstituteSchema.parse(req.body);
+      
+      // Check if subdomain is already taken
+      const [existingInstitute] = await db
+        .select()
+        .from(institutes)
+        .where(eq(institutes.subdomain, instituteData.subdomain));
+      
+      if (existingInstitute) {
+        return res.status(400).json({
+          message: "Subdomain is already taken"
+        });
+      }
+      
+      // Insert institute
+      const [newInstitute] = await db
+        .insert(institutes)
+        .values(instituteData)
+        .returning();
+      
+      // Log activity
+      await logActivity(
+        user.id,
+        newInstitute.id,
+        "Institute Created",
+        { name: newInstitute.name }
+      );
+      
+      res.status(201).json({
+        message: "Institute created successfully",
+        institute: newInstitute
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({
+          message: "Invalid institute data",
+          errors: error.errors
+        });
+      }
+      res.status(500).json({
+        message: "Error creating institute"
+      });
+    }
+  });
+
+  app.put("/api/institutes/:id", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN]), requireInstituteAccess, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const id = parseInt(req.params.id);
+      const instituteData = insertInstituteSchema.parse(req.body);
+      
+      // Update institute
+      const [updatedInstitute] = await db
+        .update(institutes)
+        .set({
+          ...instituteData,
+          updatedAt: new Date()
+        })
+        .where(eq(institutes.id, id))
+        .returning();
+      
+      if (!updatedInstitute) {
+        return res.status(404).json({
+          message: "Institute not found"
+        });
+      }
+      
+      // Log activity
+      await logActivity(
+        user.id,
+        updatedInstitute.id,
+        "Institute Updated",
+        { name: updatedInstitute.name }
+      );
+      
+      res.json({
+        message: "Institute updated successfully",
+        institute: updatedInstitute
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({
+          message: "Invalid institute data",
+          errors: error.errors
+        });
+      }
+      res.status(500).json({
+        message: "Error updating institute"
+      });
+    }
+  });
+
+  // User Routes
+  app.get("/api/users", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN]), async (req, res) => {
+    try {
+      const user = req.user as any;
+      let userQuery = db.select({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        username: users.username,
+        role: users.role,
+        instituteId: users.instituteId,
+        isActive: users.isActive,
+        createdAt: users.createdAt,
+        lastLoginAt: users.lastLoginAt
+      }).from(users);
+      
+      // Filter by institute if not super admin
+      if (user.role !== USER_ROLES.SUPER_ADMIN && user.instituteId) {
+        userQuery = userQuery.where(eq(users.instituteId, user.instituteId));
+      }
+      
+      const allUsers = await userQuery;
+      res.json({ users: allUsers });
+    } catch (error) {
+      res.status(500).json({
+        message: "Error fetching users"
+      });
+    }
+  });
+
+  app.post("/api/users", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN]), async (req, res) => {
+    try {
+      const currentUser = req.user as any;
+      const userData = insertUserSchema.parse(req.body);
+      
+      // Check if current user has permission to create users for the institute
+      if (
+        currentUser.role !== USER_ROLES.SUPER_ADMIN && 
+        (currentUser.instituteId !== userData.instituteId)
+      ) {
+        return res.status(403).json({
+          message: "You don't have permission to create users for this institute"
+        });
+      }
+      
+      // Check if user with email or username already exists
+      const existingUsers = await db
+        .select()
+        .from(users)
+        .where(
+          inArray(users.username, [userData.username]) ||
+          inArray(users.email, [userData.email])
+        );
+      
+      if (existingUsers.length > 0) {
+        return res.status(400).json({
+          message: "User with that username or email already exists"
+        });
+      }
+      
+      // Hash password
+      const hashedPassword = await hashPassword(userData.password);
+      
+      // Insert user
+      const [newUser] = await db
+        .insert(users)
+        .values({
+          ...userData,
+          password: hashedPassword
+        })
+        .returning();
+      
+      // Log activity
+      await logActivity(
+        currentUser.id,
+        newUser.instituteId || currentUser.instituteId,
+        "User Created",
+        { name: newUser.name, role: newUser.role }
+      );
+      
+      // Remove password from response
+      const { password, ...userWithoutPassword } = newUser;
+      
+      res.status(201).json({
+        message: "User created successfully",
+        user: userWithoutPassword
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({
+          message: "Invalid user data",
+          errors: error.errors
+        });
+      }
+      res.status(500).json({
+        message: "Error creating user"
+      });
+    }
+  });
+
+  // Subject Routes
+  app.get("/api/subjects", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as any;
+      let subjectQuery = db.select().from(subjects);
+      
+      // Filter by institute if not super admin
+      if (user.role !== USER_ROLES.SUPER_ADMIN && user.instituteId) {
+        subjectQuery = subjectQuery.where(eq(subjects.instituteId, user.instituteId));
+      } else if (req.query.instituteId) {
+        // Allow super admins to filter by instituteId
+        subjectQuery = subjectQuery.where(eq(subjects.instituteId, parseInt(req.query.instituteId as string)));
+      }
+      
+      const allSubjects = await subjectQuery;
+      res.json({ subjects: allSubjects });
+    } catch (error) {
+      res.status(500).json({
+        message: "Error fetching subjects"
+      });
+    }
+  });
+
+  app.post("/api/subjects", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN]), async (req, res) => {
+    try {
+      const user = req.user as any;
+      const subjectData = insertSubjectSchema.parse(req.body);
+      
+      // Check if current user has permission to create subjects for the institute
+      if (
+        user.role !== USER_ROLES.SUPER_ADMIN && 
+        (user.instituteId !== subjectData.instituteId)
+      ) {
+        return res.status(403).json({
+          message: "You don't have permission to create subjects for this institute"
+        });
+      }
+      
+      // Insert subject
+      const [newSubject] = await db
+        .insert(subjects)
+        .values(subjectData)
+        .returning();
+      
+      // Log activity
+      await logActivity(
+        user.id,
+        newSubject.instituteId,
+        "Subject Created",
+        { name: newSubject.name, code: newSubject.code }
+      );
+      
+      res.status(201).json({
+        message: "Subject created successfully",
+        subject: newSubject
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({
+          message: "Invalid subject data",
+          errors: error.errors
+        });
+      }
+      res.status(500).json({
+        message: "Error creating subject"
+      });
+    }
+  });
+
+  // Chapter Routes
+  app.get("/api/chapters", requireAuth, async (req, res) => {
+    try {
+      let chapterQuery = db.select().from(chapters);
+      
+      // Filter by subject if provided
+      if (req.query.subjectId) {
+        chapterQuery = chapterQuery.where(eq(chapters.subjectId, parseInt(req.query.subjectId as string)));
+      }
+      
+      const allChapters = await chapterQuery;
+      res.json({ chapters: allChapters });
+    } catch (error) {
+      res.status(500).json({
+        message: "Error fetching chapters"
+      });
+    }
+  });
+
+  app.post("/api/chapters", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY]), async (req, res) => {
+    try {
+      const user = req.user as any;
+      const chapterData = insertChapterSchema.parse(req.body);
+      
+      // Verify the subject exists and user has access to it
+      const [subject] = await db
+        .select()
+        .from(subjects)
+        .where(eq(subjects.id, chapterData.subjectId));
+      
+      if (!subject) {
+        return res.status(404).json({
+          message: "Subject not found"
+        });
+      }
+      
+      if (
+        user.role !== USER_ROLES.SUPER_ADMIN && 
+        user.instituteId !== subject.instituteId
+      ) {
+        return res.status(403).json({
+          message: "You don't have permission to create chapters for this subject"
+        });
+      }
+      
+      // Insert chapter
+      const [newChapter] = await db
+        .insert(chapters)
+        .values(chapterData)
+        .returning();
+      
+      // Log activity
+      await logActivity(
+        user.id,
+        subject.instituteId,
+        "Chapter Created",
+        { name: newChapter.name, subjectId: newChapter.subjectId }
+      );
+      
+      res.status(201).json({
+        message: "Chapter created successfully",
+        chapter: newChapter
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({
+          message: "Invalid chapter data",
+          errors: error.errors
+        });
+      }
+      res.status(500).json({
+        message: "Error creating chapter"
+      });
+    }
+  });
+
+  // Topic Routes
+  app.get("/api/topics", requireAuth, async (req, res) => {
+    try {
+      let topicQuery = db.select().from(topics);
+      
+      // Filter by chapter if provided
+      if (req.query.chapterId) {
+        topicQuery = topicQuery.where(eq(topics.chapterId, parseInt(req.query.chapterId as string)));
+      }
+      
+      const allTopics = await topicQuery;
+      res.json({ topics: allTopics });
+    } catch (error) {
+      res.status(500).json({
+        message: "Error fetching topics"
+      });
+    }
+  });
+
+  app.post("/api/topics", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY]), async (req, res) => {
+    try {
+      const user = req.user as any;
+      const topicData = insertTopicSchema.parse(req.body);
+      
+      // Verify the chapter exists and user has access to it
+      const [chapter] = await db
+        .select()
+        .from(chapters)
+        .join(subjects, eq(subjects.id, chapters.subjectId))
+        .where(eq(chapters.id, topicData.chapterId));
+      
+      if (!chapter) {
+        return res.status(404).json({
+          message: "Chapter not found"
+        });
+      }
+      
+      if (
+        user.role !== USER_ROLES.SUPER_ADMIN && 
+        user.instituteId !== chapter.instituteId
+      ) {
+        return res.status(403).json({
+          message: "You don't have permission to create topics for this chapter"
+        });
+      }
+      
+      // Insert topic
+      const [newTopic] = await db
+        .insert(topics)
+        .values(topicData)
+        .returning();
+      
+      // Log activity
+      await logActivity(
+        user.id,
+        chapter.instituteId,
+        "Topic Created",
+        { name: newTopic.name, chapterId: newTopic.chapterId }
+      );
+      
+      res.status(201).json({
+        message: "Topic created successfully",
+        topic: newTopic
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({
+          message: "Invalid topic data",
+          errors: error.errors
+        });
+      }
+      res.status(500).json({
+        message: "Error creating topic"
+      });
+    }
+  });
+
+  // Question Routes
+  app.get("/api/questions", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as any;
+      let questionQuery = db.select().from(questions);
+      
+      // Apply filters
+      if (user.role !== USER_ROLES.SUPER_ADMIN && user.instituteId) {
+        questionQuery = questionQuery.where(eq(questions.instituteId, user.instituteId));
+      } else if (req.query.instituteId) {
+        questionQuery = questionQuery.where(eq(questions.instituteId, parseInt(req.query.instituteId as string)));
+      }
+      
+      if (req.query.subjectId) {
+        questionQuery = questionQuery.where(eq(questions.subjectId, parseInt(req.query.subjectId as string)));
+      }
+      
+      if (req.query.chapterId) {
+        questionQuery = questionQuery.where(eq(questions.chapterId, parseInt(req.query.chapterId as string)));
+      }
+      
+      if (req.query.topicId) {
+        questionQuery = questionQuery.where(eq(questions.topicId, parseInt(req.query.topicId as string)));
+      }
+      
+      if (req.query.difficulty) {
+        questionQuery = questionQuery.where(eq(questions.difficulty, req.query.difficulty as string));
+      }
+      
+      if (req.query.type) {
+        questionQuery = questionQuery.where(eq(questions.type, req.query.type as string));
+      }
+      
+      const allQuestions = await questionQuery;
+      res.json({ questions: allQuestions });
+    } catch (error) {
+      res.status(500).json({
+        message: "Error fetching questions"
+      });
+    }
+  });
+
+  app.post("/api/questions", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY]), async (req, res) => {
+    try {
+      const user = req.user as any;
+      const questionData = insertQuestionSchema.parse(req.body);
+      
+      // Set createdBy to current user
+      questionData.createdBy = user.id;
+      
+      // Verify the subject exists and user has access to it
+      const [subject] = await db
+        .select()
+        .from(subjects)
+        .where(eq(subjects.id, questionData.subjectId));
+      
+      if (!subject) {
+        return res.status(404).json({
+          message: "Subject not found"
+        });
+      }
+      
+      if (
+        user.role !== USER_ROLES.SUPER_ADMIN && 
+        user.instituteId !== subject.instituteId
+      ) {
+        return res.status(403).json({
+          message: "You don't have permission to create questions for this subject"
+        });
+      }
+      
+      // Force instituteId to match the subject's instituteId for consistency
+      questionData.instituteId = subject.instituteId;
+      
+      // Insert question
+      const [newQuestion] = await db
+        .insert(questions)
+        .values(questionData)
+        .returning();
+      
+      // Log activity
+      await logActivity(
+        user.id,
+        subject.instituteId,
+        "Question Created",
+        { type: newQuestion.type, subjectId: newQuestion.subjectId }
+      );
+      
+      res.status(201).json({
+        message: "Question created successfully",
+        question: newQuestion
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({
+          message: "Invalid question data",
+          errors: error.errors
+        });
+      }
+      res.status(500).json({
+        message: "Error creating question"
+      });
+    }
+  });
+
+  // Paper Template Routes
+  app.get("/api/paper-templates", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as any;
+      let templateQuery = db.select().from(paperTemplates);
+      
+      // Filter by institute if not super admin
+      if (user.role !== USER_ROLES.SUPER_ADMIN && user.instituteId) {
+        templateQuery = templateQuery.where(eq(paperTemplates.instituteId, user.instituteId));
+      } else if (req.query.instituteId) {
+        templateQuery = templateQuery.where(eq(paperTemplates.instituteId, parseInt(req.query.instituteId as string)));
+      }
+      
+      const allTemplates = await templateQuery;
+      res.json({ templates: allTemplates });
+    } catch (error) {
+      res.status(500).json({
+        message: "Error fetching paper templates"
+      });
+    }
+  });
+
+  app.post("/api/paper-templates", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY]), async (req, res) => {
+    try {
+      const user = req.user as any;
+      const templateData = insertPaperTemplateSchema.parse(req.body);
+      
+      // Set createdBy to current user
+      templateData.createdBy = user.id;
+      
+      // Check if current user has permission for the institute
+      if (
+        user.role !== USER_ROLES.SUPER_ADMIN && 
+        user.instituteId !== templateData.instituteId
+      ) {
+        return res.status(403).json({
+          message: "You don't have permission to create templates for this institute"
+        });
+      }
+      
+      // Insert template
+      const [newTemplate] = await db
+        .insert(paperTemplates)
+        .values(templateData)
+        .returning();
+      
+      // Log activity
+      await logActivity(
+        user.id,
+        newTemplate.instituteId,
+        "Paper Template Created",
+        { name: newTemplate.name }
+      );
+      
+      res.status(201).json({
+        message: "Paper template created successfully",
+        template: newTemplate
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({
+          message: "Invalid template data",
+          errors: error.errors
+        });
+      }
+      res.status(500).json({
+        message: "Error creating paper template"
+      });
+    }
+  });
+
+  // Question Paper Routes
+  app.get("/api/question-papers", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as any;
+      let paperQuery = db.select().from(questionPapers);
+      
+      // Filter by institute if not super admin
+      if (user.role !== USER_ROLES.SUPER_ADMIN && user.instituteId) {
+        paperQuery = paperQuery.where(eq(questionPapers.instituteId, user.instituteId));
+      } else if (req.query.instituteId) {
+        paperQuery = paperQuery.where(eq(questionPapers.instituteId, parseInt(req.query.instituteId as string)));
+      }
+      
+      // Filter by subject if provided
+      if (req.query.subjectId) {
+        paperQuery = paperQuery.where(eq(questionPapers.subjectId, parseInt(req.query.subjectId as string)));
+      }
+      
+      // Filter by status if provided
+      if (req.query.status) {
+        paperQuery = paperQuery.where(eq(questionPapers.status, req.query.status as string));
+      }
+      
+      // Order by creation date (most recent first)
+      paperQuery = paperQuery.orderBy(desc(questionPapers.createdAt));
+      
+      const allPapers = await paperQuery;
+      res.json({ papers: allPapers });
+    } catch (error) {
+      res.status(500).json({
+        message: "Error fetching question papers"
+      });
+    }
+  });
+
+  app.get("/api/question-papers/:id", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const id = parseInt(req.params.id);
+      
+      // Get the paper
+      const [paper] = await db
+        .select()
+        .from(questionPapers)
+        .where(eq(questionPapers.id, id));
+      
+      if (!paper) {
+        return res.status(404).json({
+          message: "Question paper not found"
+        });
+      }
+      
+      // Check if user has access to the paper
+      if (
+        user.role !== USER_ROLES.SUPER_ADMIN && 
+        user.instituteId !== paper.instituteId
+      ) {
+        return res.status(403).json({
+          message: "You don't have permission to view this question paper"
+        });
+      }
+      
+      // Get the paper questions
+      const paperQuestionsResult = await db
+        .select()
+        .from(paperQuestions)
+        .where(eq(paperQuestions.paperId, id));
+      
+      // Get the question details for each paper question
+      const questionIds = paperQuestionsResult.map(pq => pq.questionId);
+      const questionsList = await db
+        .select()
+        .from(questions)
+        .where(inArray(questions.id, questionIds));
+      
+      // Map questions to paper questions
+      const questionsMap = new Map(questionsList.map(q => [q.id, q]));
+      const paperQuestionsWithDetails = paperQuestionsResult.map(pq => ({
+        ...pq,
+        question: questionsMap.get(pq.questionId)
+      }));
+      
+      res.json({
+        paper,
+        paperQuestions: paperQuestionsWithDetails
+      });
+    } catch (error) {
+      res.status(500).json({
+        message: "Error fetching question paper"
+      });
+    }
+  });
+
+  app.post("/api/question-papers", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY]), async (req, res) => {
+    try {
+      const user = req.user as any;
+      const paperData = insertQuestionPaperSchema.parse(req.body);
+      const { questions: paperQuestionsList, ...questionPaperData } = req.body;
+      
+      // Set createdBy to current user
+      questionPaperData.createdBy = user.id;
+      
+      // Check if current user has permission for the institute
+      if (
+        user.role !== USER_ROLES.SUPER_ADMIN && 
+        user.instituteId !== questionPaperData.instituteId
+      ) {
+        return res.status(403).json({
+          message: "You don't have permission to create papers for this institute"
+        });
+      }
+      
+      // Insert question paper
+      const [newPaper] = await db
+        .insert(questionPapers)
+        .values(questionPaperData)
+        .returning();
+      
+      // Add questions to the paper
+      if (paperQuestionsList && Array.isArray(paperQuestionsList)) {
+        for (let i = 0; i < paperQuestionsList.length; i++) {
+          const pq = paperQuestionsList[i];
+          const paperQuestionData = insertPaperQuestionSchema.parse({
+            paperId: newPaper.id,
+            questionId: pq.questionId,
+            sectionName: pq.sectionName,
+            questionNumber: pq.questionNumber || i + 1,
+            marks: pq.marks
+          });
+          
+          await db.insert(paperQuestions).values(paperQuestionData);
+          
+          // Increment question usage count
+          await db
+            .update(questions)
+            .set({ usageCount: sql`${questions.usageCount} + 1` })
+            .where(eq(questions.id, pq.questionId));
+        }
+      }
+      
+      // Log activity
+      await logActivity(
+        user.id,
+        newPaper.instituteId,
+        "Question Paper Created",
+        { title: newPaper.title }
+      );
+      
+      res.status(201).json({
+        message: "Question paper created successfully",
+        paper: newPaper
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({
+          message: "Invalid paper data",
+          errors: error.errors
+        });
+      }
+      res.status(500).json({
+        message: "Error creating question paper"
+      });
+    }
+  });
+
+  // Paper Review Routes
+  app.put("/api/question-papers/:id/status", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.REVIEWER]), async (req, res) => {
+    try {
+      const user = req.user as any;
+      const id = parseInt(req.params.id);
+      const { status } = req.body;
+      
+      if (!Object.values(PAPER_STATUS).includes(status)) {
+        return res.status(400).json({
+          message: "Invalid status value"
+        });
+      }
+      
+      // Get the paper
+      const [paper] = await db
+        .select()
+        .from(questionPapers)
+        .where(eq(questionPapers.id, id));
+      
+      if (!paper) {
+        return res.status(404).json({
+          message: "Question paper not found"
+        });
+      }
+      
+      // Check if user has access to the paper
+      if (
+        user.role !== USER_ROLES.SUPER_ADMIN && 
+        user.instituteId !== paper.instituteId
+      ) {
+        return res.status(403).json({
+          message: "You don't have permission to update this question paper"
+        });
+      }
+      
+      // Update paper status
+      const [updatedPaper] = await db
+        .update(questionPapers)
+        .set({
+          status,
+          reviewedBy: user.id,
+          updatedAt: new Date()
+        })
+        .where(eq(questionPapers.id, id))
+        .returning();
+      
+      // Log activity
+      await logActivity(
+        user.id,
+        paper.instituteId,
+        "Question Paper Status Updated",
+        { title: paper.title, status }
+      );
+      
+      res.json({
+        message: "Question paper status updated successfully",
+        paper: updatedPaper
+      });
+    } catch (error) {
+      res.status(500).json({
+        message: "Error updating question paper status"
+      });
+    }
+  });
+
+  // Generate PDF
+  app.post("/api/question-papers/:id/generate-pdf", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY, USER_ROLES.REVIEWER]), async (req, res) => {
+    try {
+      const user = req.user as any;
+      const id = parseInt(req.params.id);
+      const { type } = req.body; // 'paper', 'answer_key', 'solution'
+      
+      // Get the paper
+      const [paper] = await db
+        .select()
+        .from(questionPapers)
+        .where(eq(questionPapers.id, id));
+      
+      if (!paper) {
+        return res.status(404).json({
+          message: "Question paper not found"
+        });
+      }
+      
+      // Check if user has access to the paper
+      if (
+        user.role !== USER_ROLES.SUPER_ADMIN && 
+        user.instituteId !== paper.instituteId
+      ) {
+        return res.status(403).json({
+          message: "You don't have permission to generate PDF for this question paper"
+        });
+      }
+      
+      // Get the institute for branding
+      const [institute] = await db
+        .select()
+        .from(institutes)
+        .where(eq(institutes.id, paper.instituteId));
+      
+      // Get the paper questions with question details
+      const paperQuestionsResult = await db
+        .select()
+        .from(paperQuestions)
+        .where(eq(paperQuestions.paperId, id))
+        .orderBy(paperQuestions.questionNumber);
+      
+      const questionIds = paperQuestionsResult.map(pq => pq.questionId);
+      const questionsList = await db
+        .select()
+        .from(questions)
+        .where(inArray(questions.id, questionIds));
+      
+      // Map questions to paper questions
+      const questionsMap = new Map(questionsList.map(q => [q.id, q]));
+      const paperQuestionsWithDetails = paperQuestionsResult.map(pq => ({
+        ...pq,
+        question: questionsMap.get(pq.questionId)
+      }));
+      
+      // Get subject information if available
+      let subjectName = "";
+      if (paper.subjectId) {
+        const [subject] = await db
+          .select()
+          .from(subjects)
+          .where(eq(subjects.id, paper.subjectId));
+        
+        if (subject) {
+          subjectName = subject.name;
+        }
+      }
+      
+      // Generate HTML for the PDF
+      const htmlContent = generatePaperHTML(paper, institute, paperQuestionsWithDetails, subjectName, type);
+      
+      // Create a temporary file for the PDF
+      const outputDir = path.resolve("./temp-pdfs");
+      if (!fs.existsSync(outputDir)) {
+        fs.mkdirSync(outputDir, { recursive: true });
+      }
+      
+      const outputPath = path.join(outputDir, `${type}_${nanoid()}.pdf`);
+      
+      // Launch puppeteer to generate PDF
+      const browser = await puppeteer.launch({
+        args: ['--no-sandbox', '--disable-setuid-sandbox'],
+        headless: true
+      });
+      const page = await browser.newPage();
+      await page.setContent(htmlContent);
+      await page.pdf({
+        path: outputPath,
+        format: 'A4',
+        margin: {
+          top: '20mm',
+          right: '20mm',
+          bottom: '20mm',
+          left: '20mm'
+        }
+      });
+      await browser.close();
+      
+      // Update the paper with the PDF URL
+      const pdfUrlField = type === 'answer_key' 
+        ? 'answerKeyPdfUrl' 
+        : type === 'solution' 
+          ? 'solutionPdfUrl'
+          : 'paperPdfUrl';
+      
+      // In a real-world application, we would upload this to S3 or similar
+      // For this example, we'll just set a placeholder URL
+      const pdfUrl = `/api/pdfs/${path.basename(outputPath)}`;
+      
+      await db
+        .update(questionPapers)
+        .set({
+          [pdfUrlField]: pdfUrl,
+          updatedAt: new Date()
+        })
+        .where(eq(questionPapers.id, id));
+      
+      // Log activity
+      await logActivity(
+        user.id,
+        paper.instituteId,
+        "PDF Generated",
+        { title: paper.title, type }
+      );
+      
+      // Send the file
+      res.download(outputPath, `${paper.title}_${type}.pdf`, (err) => {
+        if (err) {
+          console.error("Error sending file:", err);
+        }
+        
+        // Delete the file after sending
+        try {
+          fs.unlinkSync(outputPath);
+        } catch (e) {
+          console.error("Error deleting temporary file:", e);
+        }
+      });
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+      res.status(500).json({
+        message: "Error generating PDF"
+      });
+    }
+  });
+
+  // Analytics Routes
+  app.get("/api/analytics/dashboard", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const instituteId = user.role === USER_ROLES.SUPER_ADMIN && req.query.instituteId
+        ? parseInt(req.query.instituteId as string)
+        : user.instituteId;
+      
+      if (!instituteId) {
+        return res.status(400).json({
+          message: "Institute ID is required"
+        });
+      }
+      
+      // Get total papers count
+      const [{ count: totalPapers }] = await db
+        .select({ count: sql`count(*)` })
+        .from(questionPapers)
+        .where(eq(questionPapers.instituteId, instituteId));
+      
+      // Get total questions count
+      const [{ count: totalQuestions }] = await db
+        .select({ count: sql`count(*)` })
+        .from(questions)
+        .where(eq(questions.instituteId, instituteId));
+      
+      // Get faculty count
+      const [{ count: totalFaculty }] = await db
+        .select({ count: sql`count(*)` })
+        .from(users)
+        .where(
+          and(
+            eq(users.instituteId, instituteId),
+            inArray(users.role, [USER_ROLES.FACULTY, USER_ROLES.REVIEWER])
+          )
+        );
+      
+      // Get recent papers
+      const recentPapers = await db
+        .select()
+        .from(questionPapers)
+        .where(eq(questionPapers.instituteId, instituteId))
+        .orderBy(desc(questionPapers.createdAt))
+        .limit(5);
+      
+      // Get recent activities
+      const recentActivities = await db
+        .select({
+          id: activities.id,
+          userId: activities.userId,
+          action: activities.action,
+          details: activities.details,
+          timestamp: activities.timestamp,
+          userName: users.name
+        })
+        .from(activities)
+        .leftJoin(users, eq(activities.userId, users.id))
+        .where(eq(activities.instituteId, instituteId))
+        .orderBy(desc(activities.timestamp))
+        .limit(10);
+      
+      // Get papers by subject
+      const papersBySubject = await db
+        .select({
+          subjectId: questionPapers.subjectId,
+          subjectName: subjects.name,
+          count: sql`count(*)`
+        })
+        .from(questionPapers)
+        .leftJoin(subjects, eq(questionPapers.subjectId, subjects.id))
+        .where(eq(questionPapers.instituteId, instituteId))
+        .groupBy(questionPapers.subjectId, subjects.name);
+      
+      // Get papers generated this month
+      const startOfMonth = new Date();
+      startOfMonth.setDate(1);
+      startOfMonth.setHours(0, 0, 0, 0);
+      
+      const [{ count: papersThisMonth }] = await db
+        .select({ count: sql`count(*)` })
+        .from(questionPapers)
+        .where(
+          and(
+            eq(questionPapers.instituteId, instituteId),
+            sql`${questionPapers.createdAt} >= ${startOfMonth}`
+          )
+        );
+      
+      // Calculate percentage increase in papers this month
+      const startOfLastMonth = new Date(startOfMonth);
+      startOfLastMonth.setMonth(startOfLastMonth.getMonth() - 1);
+      
+      const [{ count: papersLastMonth }] = await db
+        .select({ count: sql`count(*)` })
+        .from(questionPapers)
+        .where(
+          and(
+            eq(questionPapers.instituteId, instituteId),
+            sql`${questionPapers.createdAt} >= ${startOfLastMonth}`,
+            sql`${questionPapers.createdAt} < ${startOfMonth}`
+          )
+        );
+      
+      const percentageIncrease = papersLastMonth > 0
+        ? Math.round(((papersThisMonth - papersLastMonth) / papersLastMonth) * 100)
+        : papersThisMonth > 0 ? 100 : 0;
+      
+      res.json({
+        stats: {
+          totalPapers: parseInt(totalPapers as any),
+          totalQuestions: parseInt(totalQuestions as any),
+          totalFaculty: parseInt(totalFaculty as any),
+          papersThisMonth: parseInt(papersThisMonth as any),
+          percentageIncrease
+        },
+        recentPapers,
+        recentActivities,
+        papersBySubject,
+      });
+    } catch (error) {
+      console.error("Analytics error:", error);
+      res.status(500).json({
+        message: "Error fetching analytics data"
+      });
+    }
+  });
+
+  // Get activities for a specific user or institute
+  app.get("/api/activities", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN]), async (req, res) => {
+    try {
+      const user = req.user as any;
+      let activityQuery = db
+        .select({
+          id: activities.id,
+          userId: activities.userId,
+          action: activities.action,
+          details: activities.details,
+          timestamp: activities.timestamp,
+          userName: users.name
+        })
+        .from(activities)
+        .leftJoin(users, eq(activities.userId, users.id));
+      
+      // Filter by institute if not super admin
+      if (user.role !== USER_ROLES.SUPER_ADMIN && user.instituteId) {
+        activityQuery = activityQuery.where(eq(activities.instituteId, user.instituteId));
+      } else if (req.query.instituteId) {
+        activityQuery = activityQuery.where(eq(activities.instituteId, parseInt(req.query.instituteId as string)));
+      }
+      
+      // Filter by user if provided
+      if (req.query.userId) {
+        activityQuery = activityQuery.where(eq(activities.userId, parseInt(req.query.userId as string)));
+      }
+      
+      // Order by timestamp (most recent first)
+      activityQuery = activityQuery.orderBy(desc(activities.timestamp));
+      
+      // Add pagination
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 20;
+      const offset = (page - 1) * limit;
+      
+      activityQuery = activityQuery.limit(limit).offset(offset);
+      
+      const allActivities = await activityQuery;
+      
+      // Get total count for pagination
+      let countQuery = db
+        .select({ count: sql`count(*)` })
+        .from(activities);
+      
+      if (user.role !== USER_ROLES.SUPER_ADMIN && user.instituteId) {
+        countQuery = countQuery.where(eq(activities.instituteId, user.instituteId));
+      } else if (req.query.instituteId) {
+        countQuery = countQuery.where(eq(activities.instituteId, parseInt(req.query.instituteId as string)));
+      }
+      
+      if (req.query.userId) {
+        countQuery = countQuery.where(eq(activities.userId, parseInt(req.query.userId as string)));
+      }
+      
+      const [{ count: totalCount }] = await countQuery;
+      
+      res.json({
+        activities: allActivities,
+        pagination: {
+          page,
+          limit,
+          totalCount: parseInt(totalCount as any),
+          totalPages: Math.ceil(parseInt(totalCount as any) / limit)
+        }
+      });
+    } catch (error) {
+      res.status(500).json({
+        message: "Error fetching activities"
+      });
+    }
+  });
+
+  return httpServer;
+}
+
+// Helper function to generate HTML for paper PDFs
+function generatePaperHTML(paper, institute, paperQuestions, subjectName, type) {
+  // Extract settings for the paper
+  const settings = paper.settings || {};
+  const headerText = settings.headerText || institute.name;
+  const footerText = settings.footerText || "© All rights reserved";
+  const watermarkText = settings.watermarkText || "";
+  
+  // Create sections from paper questions
+  const sections = {};
+  paperQuestions.forEach(pq => {
+    const sectionName = pq.sectionName || "Default Section";
+    if (!sections[sectionName]) {
+      sections[sectionName] = [];
+    }
+    sections[sectionName].push(pq);
+  });
+  
+  const sectionKeys = Object.keys(sections);
+  
+  // Generate HTML based on type
+  let title = paper.title;
+  let contentHTML = '';
+  
+  if (type === 'paper') {
+    // For question paper, hide answers
+    sectionKeys.forEach(section => {
+      contentHTML += `<div class="section">
+        <h3>${section}</h3>
+        <ol>`;
+      
+      sections[section].forEach(pq => {
+        const question = pq.question;
+        contentHTML += `
+          <li class="question">
+            <div class="question-content">${question.content}</div>`;
+        
+        // Add options for MCQ
+        if (question.type.startsWith('mcq')) {
+          contentHTML += `<div class="options">`;
+          const options = question.options.choices || [];
+          options.forEach((option, idx) => {
+            const optionLabel = String.fromCharCode(65 + idx); // A, B, C, D...
+            contentHTML += `
+              <div class="option">
+                <span class="option-label">${optionLabel}.</span>
+                <span class="option-text">${option.text}</span>
+              </div>`;
+          });
+          contentHTML += `</div>`;
+        }
+        
+        // Add match items for match the following
+        if (question.type === 'match_following') {
+          contentHTML += `<div class="match-items">
+            <div class="match-column">
+              <div class="match-header">Column A</div>`;
+          
+          const matchItems = question.options.matchItems || [];
+          matchItems.forEach((item, idx) => {
+            contentHTML += `
+              <div class="match-item">
+                <span class="match-label">${idx + 1}.</span>
+                <span class="match-text">${item.left}</span>
+              </div>`;
+          });
+          
+          contentHTML += `</div>
+            <div class="match-column">
+              <div class="match-header">Column B</div>`;
+          
+          matchItems.forEach((item, idx) => {
+            contentHTML += `
+              <div class="match-item">
+                <span class="match-label">${String.fromCharCode(65 + idx)}.</span>
+                <span class="match-text">${item.right}</span>
+              </div>`;
+          });
+          
+          contentHTML += `</div></div>`;
+        }
+        
+        // Add blank for fill in the blanks
+        if (question.type === 'fill_blanks') {
+          // No special formatting needed, blanks should be in the content
+        }
+        
+        // Add marks
+        contentHTML += `<div class="marks">[${pq.marks} marks]</div>
+          </li>`;
+      });
+      
+      contentHTML += `</ol></div>`;
+    });
+  } else if (type === 'answer_key') {
+    // For answer key, show just the answers
+    title += " - Answer Key";
+    
+    sectionKeys.forEach(section => {
+      contentHTML += `<div class="section">
+        <h3>${section}</h3>
+        <ol>`;
+      
+      sections[section].forEach(pq => {
+        const question = pq.question;
+        contentHTML += `
+          <li class="question">
+            <div class="question-number">Q${pq.questionNumber}.</div>`;
+        
+        // Add answers based on question type
+        if (question.type === 'mcq_single') {
+          const correctOption = (question.options.choices || []).find(c => c.isCorrect);
+          if (correctOption) {
+            const idx = (question.options.choices || []).findIndex(c => c.isCorrect);
+            const optionLabel = String.fromCharCode(65 + idx); // A, B, C, D...
+            contentHTML += `<div class="answer">Answer: ${optionLabel}</div>`;
+          }
+        } else if (question.type === 'mcq_multiple') {
+          const correctOptions = (question.options.choices || [])
+            .filter(c => c.isCorrect)
+            .map((_, idx) => String.fromCharCode(65 + idx))
+            .join(", ");
+          contentHTML += `<div class="answer">Answer: ${correctOptions}</div>`;
+        } else if (question.type === 'match_following') {
+          contentHTML += `<div class="answer">Answers: `;
+          const matchItems = question.options.matchItems || [];
+          const mappings = matchItems.map((_, idx) => `${idx + 1} - ${String.fromCharCode(65 + idx)}`).join(", ");
+          contentHTML += mappings;
+          contentHTML += `</div>`;
+        } else if (question.type === 'short_answer' || question.type === 'long_answer' || question.type === 'fill_blanks') {
+          const answer = question.options.correctAnswers?.[0] || "";
+          contentHTML += `<div class="answer">Answer: ${answer}</div>`;
+        } else if (question.type === 'assertion_reason') {
+          const answer = question.options.correctAnswers?.[0] || "";
+          contentHTML += `<div class="answer">Answer: ${answer}</div>`;
+        }
+        
+        contentHTML += `<div class="marks">[${pq.marks} marks]</div>
+          </li>`;
+      });
+      
+      contentHTML += `</ol></div>`;
+    });
+  } else if (type === 'solution') {
+    // For solution, show detailed solutions
+    title += " - Solutions";
+    
+    sectionKeys.forEach(section => {
+      contentHTML += `<div class="section">
+        <h3>${section}</h3>
+        <ol>`;
+      
+      sections[section].forEach(pq => {
+        const question = pq.question;
+        contentHTML += `
+          <li class="question">
+            <div class="question-content">${question.content}</div>`;
+        
+        // Add options for MCQ
+        if (question.type.startsWith('mcq')) {
+          contentHTML += `<div class="options">`;
+          const options = question.options.choices || [];
+          options.forEach((option, idx) => {
+            const optionLabel = String.fromCharCode(65 + idx); // A, B, C, D...
+            const isCorrect = option.isCorrect ? ' correct-option' : '';
+            contentHTML += `
+              <div class="option${isCorrect}">
+                <span class="option-label">${optionLabel}.</span>
+                <span class="option-text">${option.text}</span>
+                ${option.isCorrect ? '<span class="correct-mark">✓</span>' : ''}
+              </div>`;
+          });
+          contentHTML += `</div>`;
+        }
+        
+        // Add solution
+        const solution = question.options.solution || "";
+        if (solution) {
+          contentHTML += `<div class="solution">
+            <div class="solution-label">Solution:</div>
+            <div class="solution-content">${solution}</div>
+          </div>`;
+        }
+        
+        contentHTML += `<div class="marks">[${pq.marks} marks]</div>
+          </li>`;
+      });
+      
+      contentHTML += `</ol></div>`;
+    });
+  }
+  
+  // Complete HTML document
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="UTF-8">
+      <title>${title}</title>
+      <style>
+        body {
+          font-family: Arial, sans-serif;
+          margin: 0;
+          padding: 20px;
+          position: relative;
+        }
+        
+        .watermark {
+          position: fixed;
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%) rotate(-45deg);
+          font-size: 72px;
+          color: rgba(200, 200, 200, 0.2);
+          z-index: -1;
+          white-space: nowrap;
+        }
+        
+        .header {
+          text-align: center;
+          margin-bottom: 20px;
+          border-bottom: 1px solid #ccc;
+          padding-bottom: 10px;
+        }
+        
+        .header img {
+          max-height: 80px;
+        }
+        
+        .header h1 {
+          margin: 10px 0;
+          font-size: 24px;
+        }
+        
+        .header h2 {
+          margin: 5px 0;
+          font-size: 18px;
+          font-weight: normal;
+        }
+        
+        .paper-info {
+          margin-bottom: 20px;
+          display: flex;
+          justify-content: space-between;
+        }
+        
+        .paper-info-item {
+          margin-bottom: 5px;
+        }
+        
+        .instructions {
+          margin-bottom: 20px;
+          padding: 10px;
+          background-color: #f9f9f9;
+          border: 1px solid #eee;
+        }
+        
+        .section {
+          margin-bottom: 20px;
+        }
+        
+        .section h3 {
+          font-size: 18px;
+          margin-bottom: 10px;
+          border-bottom: 1px solid #eee;
+          padding-bottom: 5px;
+        }
+        
+        .question {
+          margin-bottom: 15px;
+          page-break-inside: avoid;
+        }
+        
+        .question-content {
+          margin-bottom: 10px;
+        }
+        
+        .options {
+          margin-left: 20px;
+          margin-bottom: 10px;
+        }
+        
+        .option {
+          margin-bottom: 5px;
+        }
+        
+        .correct-option {
+          font-weight: bold;
+          color: #008800;
+        }
+        
+        .correct-mark {
+          color: #008800;
+          margin-left: 5px;
+        }
+        
+        .match-items {
+          display: flex;
+          justify-content: space-between;
+          margin-bottom: 10px;
+        }
+        
+        .match-column {
+          width: 45%;
+        }
+        
+        .match-header {
+          font-weight: bold;
+          margin-bottom: 5px;
+          text-align: center;
+        }
+        
+        .match-item {
+          margin-bottom: 5px;
+        }
+        
+        .answer {
+          font-weight: bold;
+          margin-top: 5px;
+        }
+        
+        .solution {
+          margin-top: 10px;
+          padding: 5px;
+          background-color: #f9f9f9;
+        }
+        
+        .solution-label {
+          font-weight: bold;
+          margin-bottom: 5px;
+        }
+        
+        .marks {
+          text-align: right;
+          font-style: italic;
+          color: #666;
+        }
+        
+        .footer {
+          margin-top: 30px;
+          text-align: center;
+          font-size: 12px;
+          color: #666;
+          border-top: 1px solid #ccc;
+          padding-top: 10px;
+        }
+        
+        @media print {
+          body {
+            padding: 0;
+          }
+          
+          .page-break {
+            page-break-after: always;
+          }
+        }
+      </style>
+    </head>
+    <body>
+      ${watermarkText ? `<div class="watermark">${watermarkText}</div>` : ''}
+      
+      <div class="header">
+        ${institute.logoUrl ? `<img src="${institute.logoUrl}" alt="${institute.name} Logo">` : ''}
+        <h1>${institute.name}</h1>
+        <h2>${headerText}</h2>
+      </div>
+      
+      <div class="paper-title">
+        <h2>${title}</h2>
+        ${subjectName ? `<h3>Subject: ${subjectName}</h3>` : ''}
+      </div>
+      
+      <div class="paper-info">
+        <div class="paper-info-left">
+          <div class="paper-info-item">
+            <strong>Date:</strong> ${paper.examDate ? new Date(paper.examDate).toLocaleDateString() : 'TBD'}
+          </div>
+          <div class="paper-info-item">
+            <strong>Total Marks:</strong> ${paper.totalMarks}
+          </div>
+        </div>
+        <div class="paper-info-right">
+          <div class="paper-info-item">
+            <strong>Duration:</strong> ${paper.duration} minutes
+          </div>
+        </div>
+      </div>
+      
+      ${paper.instructions ? `
+        <div class="instructions">
+          <strong>Instructions:</strong>
+          <div>${paper.instructions}</div>
+        </div>
+      ` : ''}
+      
+      ${contentHTML}
+      
+      <div class="footer">
+        ${footerText}
+      </div>
+    </body>
+    </html>
+  `;
+}
+
+// Add the missing sql import
+import { sql } from "drizzle-orm";
+

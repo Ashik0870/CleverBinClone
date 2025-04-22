@@ -1,0 +1,296 @@
+import { useState } from "react";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "./use-toast";
+import { queryClient } from "@/lib/queryClient";
+import { DIFFICULTY_LEVELS, QUESTION_TYPES } from "@/lib/constants";
+
+export interface Subject {
+  id: number;
+  instituteId: number;
+  name: string;
+  code: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Chapter {
+  id: number;
+  subjectId: number;
+  name: string;
+  code: string;
+  description?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Topic {
+  id: number;
+  chapterId: number;
+  name: string;
+  description?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Question {
+  id: number;
+  instituteId: number;
+  subjectId: number;
+  chapterId?: number;
+  topicId?: number;
+  createdBy: number;
+  type: keyof typeof QUESTION_TYPES;
+  difficulty: keyof typeof DIFFICULTY_LEVELS;
+  marks: number;
+  content: string;
+  options: {
+    choices?: { id: string; text: string; isCorrect: boolean }[];
+    matchItems?: { left: string; right: string }[];
+    correctAnswers?: string[];
+    solution?: string;
+  };
+  createdAt: string;
+  updatedAt: string;
+  usageCount: number;
+}
+
+export interface CreateQuestionData {
+  instituteId: number;
+  subjectId: number;
+  chapterId?: number;
+  topicId?: number;
+  type: keyof typeof QUESTION_TYPES;
+  difficulty: keyof typeof DIFFICULTY_LEVELS;
+  marks: number;
+  content: string;
+  options: {
+    choices?: { id: string; text: string; isCorrect: boolean }[];
+    matchItems?: { left: string; right: string }[];
+    correctAnswers?: string[];
+    solution?: string;
+  };
+}
+
+export function useQuestionBank() {
+  const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [chapters, setChapters] = useState<Chapter[]>([]);
+  const [topics, setTopics] = useState<Topic[]>([]);
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [isLoadingSubjects, setIsLoadingSubjects] = useState(false);
+  const [isLoadingChapters, setIsLoadingChapters] = useState(false);
+  const [isLoadingTopics, setIsLoadingTopics] = useState(false);
+  const [isLoadingQuestions, setIsLoadingQuestions] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
+  const { toast } = useToast();
+
+  const getSubjects = async (instituteId: number) => {
+    setIsLoadingSubjects(true);
+    try {
+      const response = await apiRequest("GET", `/api/subjects?instituteId=${instituteId}`);
+      const data = await response.json();
+      setSubjects(data.subjects);
+      return data.subjects;
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to fetch subjects",
+        variant: "destructive",
+      });
+      return [];
+    } finally {
+      setIsLoadingSubjects(false);
+    }
+  };
+
+  const getChapters = async (subjectId: number) => {
+    setIsLoadingChapters(true);
+    try {
+      const response = await apiRequest("GET", `/api/chapters?subjectId=${subjectId}`);
+      const data = await response.json();
+      setChapters(data.chapters);
+      return data.chapters;
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to fetch chapters",
+        variant: "destructive",
+      });
+      return [];
+    } finally {
+      setIsLoadingChapters(false);
+    }
+  };
+
+  const getTopics = async (chapterId: number) => {
+    setIsLoadingTopics(true);
+    try {
+      const response = await apiRequest("GET", `/api/topics?chapterId=${chapterId}`);
+      const data = await response.json();
+      setTopics(data.topics);
+      return data.topics;
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to fetch topics",
+        variant: "destructive",
+      });
+      return [];
+    } finally {
+      setIsLoadingTopics(false);
+    }
+  };
+
+  const getQuestions = async (filters: {
+    instituteId?: number;
+    subjectId?: number;
+    chapterId?: number;
+    topicId?: number;
+    type?: keyof typeof QUESTION_TYPES;
+    difficulty?: keyof typeof DIFFICULTY_LEVELS;
+  }) => {
+    setIsLoadingQuestions(true);
+    try {
+      let url = "/api/questions?";
+      const queryParams = new URLSearchParams();
+      
+      if (filters.instituteId) queryParams.append("instituteId", filters.instituteId.toString());
+      if (filters.subjectId) queryParams.append("subjectId", filters.subjectId.toString());
+      if (filters.chapterId) queryParams.append("chapterId", filters.chapterId.toString());
+      if (filters.topicId) queryParams.append("topicId", filters.topicId.toString());
+      if (filters.type) queryParams.append("type", filters.type);
+      if (filters.difficulty) queryParams.append("difficulty", filters.difficulty);
+      
+      url += queryParams.toString();
+      
+      const response = await apiRequest("GET", url);
+      const data = await response.json();
+      setQuestions(data.questions);
+      return data.questions;
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to fetch questions",
+        variant: "destructive",
+      });
+      return [];
+    } finally {
+      setIsLoadingQuestions(false);
+    }
+  };
+
+  const createQuestion = async (questionData: CreateQuestionData) => {
+    setIsCreating(true);
+    try {
+      const response = await apiRequest("POST", "/api/questions", questionData);
+      const data = await response.json();
+      
+      // Invalidate questions query cache
+      queryClient.invalidateQueries({ queryKey: ['/api/questions'] });
+      
+      return data.question;
+    } catch (error: any) {
+      const errorMessage = error.message || "Failed to create question";
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+      throw new Error(errorMessage);
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  const createSubject = async (subjectData: { 
+    instituteId: number; 
+    name: string; 
+    code: string;
+  }) => {
+    try {
+      const response = await apiRequest("POST", "/api/subjects", subjectData);
+      const data = await response.json();
+      
+      // Invalidate subjects query cache
+      queryClient.invalidateQueries({ queryKey: ['/api/subjects'] });
+      
+      return data.subject;
+    } catch (error: any) {
+      const errorMessage = error.message || "Failed to create subject";
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+      throw new Error(errorMessage);
+    }
+  };
+
+  const createChapter = async (chapterData: { 
+    subjectId: number; 
+    name: string; 
+    code: string;
+    description?: string;
+  }) => {
+    try {
+      const response = await apiRequest("POST", "/api/chapters", chapterData);
+      const data = await response.json();
+      
+      // Invalidate chapters query cache
+      queryClient.invalidateQueries({ queryKey: ['/api/chapters'] });
+      
+      return data.chapter;
+    } catch (error: any) {
+      const errorMessage = error.message || "Failed to create chapter";
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+      throw new Error(errorMessage);
+    }
+  };
+
+  const createTopic = async (topicData: { 
+    chapterId: number; 
+    name: string;
+    description?: string;
+  }) => {
+    try {
+      const response = await apiRequest("POST", "/api/topics", topicData);
+      const data = await response.json();
+      
+      // Invalidate topics query cache
+      queryClient.invalidateQueries({ queryKey: ['/api/topics'] });
+      
+      return data.topic;
+    } catch (error: any) {
+      const errorMessage = error.message || "Failed to create topic";
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+      throw new Error(errorMessage);
+    }
+  };
+
+  return {
+    subjects,
+    chapters,
+    topics,
+    questions,
+    isLoadingSubjects,
+    isLoadingChapters,
+    isLoadingTopics,
+    isLoadingQuestions,
+    isCreating,
+    getSubjects,
+    getChapters,
+    getTopics,
+    getQuestions,
+    createQuestion,
+    createSubject,
+    createChapter,
+    createTopic,
+  };
+}

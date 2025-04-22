@@ -1,0 +1,495 @@
+import { DashboardLayout } from "@/components/layout/dashboard-layout";
+import { useAuth } from "@/hooks/use-auth";
+import { useQuestionBank } from "@/hooks/use-question-bank";
+import { useEffect, useState } from "react";
+import { QuestionForm } from "@/components/custom/question-form";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChevronLeft } from "lucide-react";
+import { Link } from "wouter";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { useToast } from "@/hooks/use-toast";
+
+// Define schemas for subject creation
+const subjectSchema = z.object({
+  name: z.string().min(2, "Name must be at least 2 characters"),
+  code: z.string().min(2, "Code must be at least 2 characters")
+    .max(10, "Code must be at most 10 characters")
+    .regex(/^[A-Z0-9]+$/, "Code must contain only uppercase letters and numbers"),
+});
+
+// Define schemas for chapter creation
+const chapterSchema = z.object({
+  name: z.string().min(2, "Name must be at least 2 characters"),
+  code: z.string().min(1, "Code is required")
+    .max(10, "Code must be at most 10 characters")
+    .regex(/^[A-Z0-9]+$/, "Code must contain only uppercase letters and numbers"),
+  description: z.string().optional(),
+});
+
+// Define schemas for topic creation
+const topicSchema = z.object({
+  name: z.string().min(2, "Name must be at least 2 characters"),
+  description: z.string().optional(),
+});
+
+type SubjectFormValues = z.infer<typeof subjectSchema>;
+type ChapterFormValues = z.infer<typeof chapterSchema>;
+type TopicFormValues = z.infer<typeof topicSchema>;
+
+export default function QuestionBankCreate() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const { 
+    getSubjects, 
+    getChapters, 
+    getTopics, 
+    subjects, 
+    chapters, 
+    topics,
+    createSubject,
+    createChapter,
+    createTopic
+  } = useQuestionBank();
+  
+  const [selectedSubject, setSelectedSubject] = useState<number | null>(null);
+  const [selectedChapter, setSelectedChapter] = useState<number | null>(null);
+  const [selectedTopic, setSelectedTopic] = useState<number | null>(null);
+  const [showSubjectForm, setShowSubjectForm] = useState(false);
+  const [showChapterForm, setShowChapterForm] = useState(false);
+  const [showTopicForm, setShowTopicForm] = useState(false);
+
+  // Subject form
+  const subjectForm = useForm<SubjectFormValues>({
+    resolver: zodResolver(subjectSchema),
+    defaultValues: {
+      name: "",
+      code: "",
+    },
+  });
+
+  // Chapter form
+  const chapterForm = useForm<ChapterFormValues>({
+    resolver: zodResolver(chapterSchema),
+    defaultValues: {
+      name: "",
+      code: "",
+      description: "",
+    },
+  });
+
+  // Topic form
+  const topicForm = useForm<TopicFormValues>({
+    resolver: zodResolver(topicSchema),
+    defaultValues: {
+      name: "",
+      description: "",
+    },
+  });
+
+  useEffect(() => {
+    if (user?.instituteId) {
+      getSubjects(user.instituteId);
+    }
+  }, [user, getSubjects]);
+
+  useEffect(() => {
+    if (selectedSubject) {
+      getChapters(selectedSubject);
+    }
+  }, [selectedSubject, getChapters]);
+
+  useEffect(() => {
+    if (selectedChapter) {
+      getTopics(selectedChapter);
+    }
+  }, [selectedChapter, getTopics]);
+
+  const handleSubjectChange = (value: string) => {
+    setSelectedSubject(parseInt(value));
+    setSelectedChapter(null);
+    setSelectedTopic(null);
+  };
+
+  const handleChapterChange = (value: string) => {
+    setSelectedChapter(parseInt(value));
+    setSelectedTopic(null);
+  };
+
+  const handleTopicChange = (value: string) => {
+    setSelectedTopic(parseInt(value));
+  };
+
+  const handleCreateSubject = async (values: SubjectFormValues) => {
+    if (!user?.instituteId) return;
+    
+    try {
+      await createSubject({
+        instituteId: user.instituteId,
+        name: values.name,
+        code: values.code,
+      });
+      
+      toast({
+        title: "Success",
+        description: "Subject created successfully",
+      });
+      
+      // Refresh subjects list
+      await getSubjects(user.instituteId);
+      
+      // Reset form and hide it
+      subjectForm.reset();
+      setShowSubjectForm(false);
+    } catch (error) {
+      console.error("Error creating subject:", error);
+    }
+  };
+
+  const handleCreateChapter = async (values: ChapterFormValues) => {
+    if (!selectedSubject) return;
+    
+    try {
+      await createChapter({
+        subjectId: selectedSubject,
+        name: values.name,
+        code: values.code,
+        description: values.description,
+      });
+      
+      toast({
+        title: "Success",
+        description: "Chapter created successfully",
+      });
+      
+      // Refresh chapters list
+      await getChapters(selectedSubject);
+      
+      // Reset form and hide it
+      chapterForm.reset();
+      setShowChapterForm(false);
+    } catch (error) {
+      console.error("Error creating chapter:", error);
+    }
+  };
+
+  const handleCreateTopic = async (values: TopicFormValues) => {
+    if (!selectedChapter) return;
+    
+    try {
+      await createTopic({
+        chapterId: selectedChapter,
+        name: values.name,
+        description: values.description,
+      });
+      
+      toast({
+        title: "Success",
+        description: "Topic created successfully",
+      });
+      
+      // Refresh topics list
+      await getTopics(selectedChapter);
+      
+      // Reset form and hide it
+      topicForm.reset();
+      setShowTopicForm(false);
+    } catch (error) {
+      console.error("Error creating topic:", error);
+    }
+  };
+
+  return (
+    <DashboardLayout>
+      <div className="py-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
+          <div className="mb-6">
+            <Link href="/question-bank">
+              <a className="flex items-center text-primary-600 hover:text-primary-700">
+                <ChevronLeft className="h-4 w-4 mr-1" />
+                Back to Question Bank
+              </a>
+            </Link>
+          </div>
+          
+          <div className="flex items-center justify-between">
+            <h1 className="text-2xl font-semibold text-neutral-900">Create New Question</h1>
+          </div>
+
+          <div className="mt-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Question Classification</CardTitle>
+                <CardDescription>Select or create the subject, chapter, and topic for your question</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+                  {/* Subject Selection */}
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-sm font-medium text-neutral-700">Subject</label>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setShowSubjectForm(!showSubjectForm)}
+                        className="h-6 text-xs"
+                      >
+                        {showSubjectForm ? "Cancel" : "New Subject"}
+                      </Button>
+                    </div>
+                    
+                    {showSubjectForm ? (
+                      <Form {...subjectForm}>
+                        <form onSubmit={subjectForm.handleSubmit(handleCreateSubject)} className="space-y-3">
+                          <FormField
+                            control={subjectForm.control}
+                            name="name"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormControl>
+                                  <Input placeholder="Subject Name" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={subjectForm.control}
+                            name="code"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormControl>
+                                  <Input placeholder="Subject Code (e.g., PHY01)" {...field} />
+                                </FormControl>
+                                <FormDescription>
+                                  Uppercase letters and numbers only
+                                </FormDescription>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <Button type="submit" size="sm">Create Subject</Button>
+                        </form>
+                      </Form>
+                    ) : (
+                      <Select value={selectedSubject?.toString()} onValueChange={handleSubjectChange}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a subject" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {subjects.map((subject) => (
+                            <SelectItem key={subject.id} value={subject.id.toString()}>
+                              {subject.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  </div>
+
+                  {/* Chapter Selection */}
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-sm font-medium text-neutral-700">Chapter</label>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setShowChapterForm(!showChapterForm)}
+                        className="h-6 text-xs"
+                        disabled={!selectedSubject}
+                      >
+                        {showChapterForm ? "Cancel" : "New Chapter"}
+                      </Button>
+                    </div>
+                    
+                    {showChapterForm ? (
+                      <Form {...chapterForm}>
+                        <form onSubmit={chapterForm.handleSubmit(handleCreateChapter)} className="space-y-3">
+                          <FormField
+                            control={chapterForm.control}
+                            name="name"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormControl>
+                                  <Input placeholder="Chapter Name" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={chapterForm.control}
+                            name="code"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormControl>
+                                  <Input placeholder="Chapter Code (e.g., CH01)" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={chapterForm.control}
+                            name="description"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormControl>
+                                  <Input placeholder="Description (optional)" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <Button type="submit" size="sm">Create Chapter</Button>
+                        </form>
+                      </Form>
+                    ) : (
+                      <Select
+                        value={selectedChapter?.toString()}
+                        onValueChange={handleChapterChange}
+                        disabled={!selectedSubject}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder={selectedSubject ? "Select a chapter" : "First select a subject"} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {chapters.map((chapter) => (
+                            <SelectItem key={chapter.id} value={chapter.id.toString()}>
+                              {chapter.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  </div>
+
+                  {/* Topic Selection */}
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-sm font-medium text-neutral-700">Topic (Optional)</label>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setShowTopicForm(!showTopicForm)}
+                        className="h-6 text-xs"
+                        disabled={!selectedChapter}
+                      >
+                        {showTopicForm ? "Cancel" : "New Topic"}
+                      </Button>
+                    </div>
+                    
+                    {showTopicForm ? (
+                      <Form {...topicForm}>
+                        <form onSubmit={topicForm.handleSubmit(handleCreateTopic)} className="space-y-3">
+                          <FormField
+                            control={topicForm.control}
+                            name="name"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormControl>
+                                  <Input placeholder="Topic Name" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={topicForm.control}
+                            name="description"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormControl>
+                                  <Input placeholder="Description (optional)" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <Button type="submit" size="sm">Create Topic</Button>
+                        </form>
+                      </Form>
+                    ) : (
+                      <Select
+                        value={selectedTopic?.toString()}
+                        onValueChange={handleTopicChange}
+                        disabled={!selectedChapter}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder={selectedChapter ? "Select a topic (optional)" : "First select a chapter"} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {topics.map((topic) => (
+                            <SelectItem key={topic.id} value={topic.id.toString()}>
+                              {topic.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="mt-6">
+            {!user?.instituteId ? (
+              <Alert variant="destructive">
+                <AlertTitle>Error</AlertTitle>
+                <AlertDescription>
+                  You must be associated with an institute to create questions.
+                </AlertDescription>
+              </Alert>
+            ) : !selectedSubject ? (
+              <Alert>
+                <AlertTitle>Select a Subject</AlertTitle>
+                <AlertDescription>
+                  Please select or create a subject before adding a question.
+                </AlertDescription>
+              </Alert>
+            ) : (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Question Details</CardTitle>
+                  <CardDescription>Fill in the details for your new question</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <QuestionForm
+                    instituteId={user.instituteId}
+                    subjectId={selectedSubject}
+                    chapterId={selectedChapter || undefined}
+                    topicId={selectedTopic || undefined}
+                    onSuccess={() => {
+                      // Keep the selected filters but reset the form
+                    }}
+                  />
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </div>
+      </div>
+    </DashboardLayout>
+  );
+}

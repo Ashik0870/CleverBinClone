@@ -1,0 +1,50 @@
+import { Route, Switch } from "wouter";
+import { Toaster } from "@/components/ui/toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import NotFound from "@/pages/not-found";
+import Login from "./pages/auth/login";
+import Register from "./pages/auth/register";
+import Dashboard from "./pages/dashboard";
+import QuestionBankIndex from "./pages/question-bank/index";
+import QuestionBankCreate from "./pages/question-bank/create";
+import PaperGeneratorIndex from "./pages/paper-generator/index";
+import PaperGeneratorCreate from "./pages/paper-generator/create";
+import TemplatesIndex from "./pages/templates/index";
+import AnalyticsIndex from "./pages/analytics/index";
+import UsersAdministration from "./pages/administration/users";
+import InstitutesAdministration from "./pages/administration/institutes";
+import SettingsAdministration from "./pages/administration/settings";
+import { AuthProvider } from "./hooks/use-auth";
+
+function Router() {
+  return (
+    <Switch>
+      <Route path="/" component={Dashboard} />
+      <Route path="/auth/login" component={Login} />
+      <Route path="/auth/register" component={Register} />
+      <Route path="/question-bank" component={QuestionBankIndex} />
+      <Route path="/question-bank/create" component={QuestionBankCreate} />
+      <Route path="/paper-generator" component={PaperGeneratorIndex} />
+      <Route path="/paper-generator/create" component={PaperGeneratorCreate} />
+      <Route path="/templates" component={TemplatesIndex} />
+      <Route path="/analytics" component={AnalyticsIndex} />
+      <Route path="/administration/users" component={UsersAdministration} />
+      <Route path="/administration/institutes" component={InstitutesAdministration} />
+      <Route path="/administration/settings" component={SettingsAdministration} />
+      <Route component={NotFound} />
+    </Switch>
+  );
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <TooltipProvider>
+        <Toaster />
+        <Router />
+      </TooltipProvider>
+    </AuthProvider>
+  );
+}
+
+export default App;
