@@ -346,7 +346,7 @@ export default function SubjectsPage() {
                     ))
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={currentUser?.role === USER_ROLES.SUPER_ADMIN ? 4 : 3} className="text-center">
+                      <TableCell colSpan={user?.role === USER_ROLES.SUPER_ADMIN ? 4 : 3} className="text-center">
                         No subjects found
                       </TableCell>
                     </TableRow>
@@ -365,7 +365,7 @@ export default function SubjectsPage() {
               form.reset({
                 name: "",
                 code: "",
-                instituteId: currentUser?.instituteId || 0,
+                instituteId: user?.instituteId || 0,
               });
             }
             setIsAddDialogOpen(open);
@@ -380,7 +380,7 @@ export default function SubjectsPage() {
             </DialogHeader>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(handleAddSubject)} className="space-y-4">
-                {currentUser?.role === USER_ROLES.SUPER_ADMIN && (
+                {user?.role === USER_ROLES.SUPER_ADMIN && (
                   <FormField
                     control={form.control}
                     name="instituteId"
@@ -454,7 +454,7 @@ export default function SubjectsPage() {
               form.reset({
                 name: "",
                 code: "",
-                instituteId: currentUser?.instituteId || 0,
+                instituteId: user?.instituteId || 0,
               });
               setSelectedSubject(null);
             }
@@ -470,7 +470,7 @@ export default function SubjectsPage() {
             </DialogHeader>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(handleEditSubject)} className="space-y-4">
-                {currentUser?.role === USER_ROLES.SUPER_ADMIN && (
+                {user?.role === USER_ROLES.SUPER_ADMIN && (
                   <FormField
                     control={form.control}
                     name="instituteId"
