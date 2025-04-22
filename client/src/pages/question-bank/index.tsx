@@ -49,21 +49,65 @@ export default function QuestionBankIndex() {
     isLoadingQuestions 
   } = useQuestionBank();
   
+  // Add states for institutes
+  const [institutes, setInstitutes] = useState<any[]>([]);
+  const [isLoadingInstitutes, setIsLoadingInstitutes] = useState(false);
+  const [selectedInstitute, setSelectedInstitute] = useState<string | null>(null);
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
   const [selectedDifficulty, setSelectedDifficulty] = useState<string | null>(null);
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
 
+  // Fetch institutes for super admin users
   useEffect(() => {
-    if (user?.instituteId) {
-      getSubjects(user.instituteId);
-    }
-  }, [user, getSubjects]);
+    const fetchInstitutes = async () => {
+      if (user?.role === 'SUPER_ADMIN') {
+        setIsLoadingInstitutes(true);
+        try {
+          const response = await fetch('/api/institutes');
+          const data = await response.json();
+          setInstitutes(data.institutes || []);
+        } catch (error) {
+          console.error('Error fetching institutes:', error);
+        } finally {
+          setIsLoadingInstitutes(false);
+        }
+      }
+    };
+    
+    fetchInstitutes();
+  }, [user]);
 
   useEffect(() => {
-    if (user?.instituteId && selectedSubject) {
+    // For super admin, use selected institute
+    if (user?.role === 'SUPER_ADMIN' && selectedInstitute) {
+      getSubjects(parseInt(selectedInstitute));
+    } 
+    // For institute users, use their institute ID
+    else if (user?.instituteId) {
+      getSubjects(user.instituteId);
+    }
+  }, [user, getSubjects, selectedInstitute]);
+
+  useEffect(() => {
+    const getFilteredQuestions = () => {
+      let instituteId = null;
+      
+      // For super admin, use selected institute
+      if (user?.role === 'SUPER_ADMIN' && selectedInstitute) {
+        instituteId = parseInt(selectedInstitute);
+      } 
+      // For institute users, use their institute ID
+      else if (user?.instituteId) {
+        instituteId = user.instituteId;
+      } else {
+        return; // No institute ID available
+      }
+      
+      if (!instituteId || !selectedSubject) return;
+      
       const filters: any = {
-        instituteId: user.instituteId,
+        instituteId: instituteId,
         subjectId: parseInt(selectedSubject)
       };
       
@@ -76,8 +120,10 @@ export default function QuestionBankIndex() {
       }
       
       getQuestions(filters);
-    }
-  }, [user, selectedSubject, selectedDifficulty, selectedType, getQuestions]);
+    };
+    
+    getFilteredQuestions();
+  }, [user, selectedInstitute, selectedSubject, selectedDifficulty, selectedType, getQuestions]);
 
   const handleSubjectChange = (value: string) => {
     setSelectedSubject(value);
