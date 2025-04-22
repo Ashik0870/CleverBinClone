@@ -3,8 +3,8 @@ import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { useQuestionBank } from "@/hooks/use-question-bank";
 import { useAuth } from "@/hooks/use-auth";
-import { Plus, Search, Filter } from "lucide-react";
-import { Link } from "wouter";
+import { Plus, Search, Filter, Edit } from "lucide-react";
+import { Link, useLocation } from "wouter";
 import { Input } from "@/components/ui/input";
 import {
   Card,
@@ -164,6 +164,12 @@ export default function QuestionBankIndex() {
     setSelectedType(value);
   };
 
+  const navigate = useLocation()[1];
+
+  const handleEditQuestion = (questionId: number) => {
+    navigate(`/question-bank/edit/${questionId}`);
+  };
+
   const columns: ColumnDef<any>[] = [
     {
       accessorKey: "content",
@@ -235,6 +241,26 @@ export default function QuestionBankIndex() {
       header: "Used",
       cell: ({ row }) => {
         return <span>{row.getValue("usageCount")} times</span>;
+      },
+    },
+    {
+      id: "actions",
+      header: "Actions",
+      cell: ({ row }) => {
+        const question = row.original;
+        return (
+          <div className="flex space-x-2">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => handleEditQuestion(question.id)}
+              className="h-8 w-8 p-0"
+            >
+              <Edit className="h-4 w-4" />
+              <span className="sr-only">Edit</span>
+            </Button>
+          </div>
+        );
       },
     },
   ];

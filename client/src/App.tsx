@@ -7,6 +7,7 @@ import Register from "./pages/auth/register";
 import Dashboard from "./pages/dashboard";
 import QuestionBankIndex from "./pages/question-bank/index";
 import QuestionBankCreate from "./pages/question-bank/create";
+import EditQuestion from "./pages/question-bank/edit/[id]";
 import Subjects from "./pages/question-bank/subjects";
 import Chapters from "./pages/question-bank/chapters";
 import Topics from "./pages/question-bank/topics";
