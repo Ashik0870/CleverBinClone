@@ -98,7 +98,7 @@ export function QuestionForm({
   initialData, 
   onSuccess 
 }: QuestionFormProps) {
-  const { createQuestion, deleteQuestion, isCreating } = useQuestionBank();
+  const { createQuestion, updateQuestion, deleteQuestion, isCreating } = useQuestionBank();
   const { toast } = useToast();
   const [questionType, setQuestionType] = useState(initialData?.type || QUESTION_TYPES.MCQ_SINGLE);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -182,7 +182,13 @@ export function QuestionForm({
       // Determine if we're creating or updating
       const isUpdate = !!initialData?.id;
       
-      await createQuestion(values);
+      // Use the appropriate function based on whether we're updating or creating
+      if (isUpdate && initialData?.id) {
+        await updateQuestion(initialData.id, values);
+      } else {
+        await createQuestion(values);
+      }
+      
       toast({
         title: "Success",
         description: isUpdate ? "Question updated successfully" : "Question created successfully",
