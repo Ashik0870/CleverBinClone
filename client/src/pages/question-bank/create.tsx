@@ -115,7 +115,8 @@ export default function QuestionBankCreate() {
       // Fetch all institutes
       const fetchInstitutes = async () => {
         try {
-          const response = await fetch('/api/institutes');
+          // Use the public institutes endpoint that doesn't require authentication
+          const response = await fetch('/api/institutes/public');
           const data = await response.json();
           setInstitutes(data.institutes || []);
         } catch (error) {
