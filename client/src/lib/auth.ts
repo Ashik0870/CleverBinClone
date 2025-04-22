@@ -6,7 +6,7 @@ export interface User {
   name: string;
   email: string;
   username: string;
-  role: "FACULTY" | "INSTITUTE_ADMIN" | "REVIEWER" | "SUPER_ADMIN" | "STUDENT";
+  role: typeof USER_ROLES[keyof typeof USER_ROLES];
   instituteId?: number;
   isActive: boolean;
   createdAt: string;
@@ -25,7 +25,7 @@ export interface RegisterData {
   username: string;
   password: string;
   instituteId?: number;
-  role: "FACULTY" | "INSTITUTE_ADMIN" | "REVIEWER" | "SUPER_ADMIN" | "STUDENT";
+  role: typeof USER_ROLES[keyof typeof USER_ROLES];
 }
 
 export interface RegisterResponse {
@@ -59,7 +59,10 @@ export async function getCurrentUser(): Promise<User | null> {
   }
 }
 
-export function hasPermission(user: User | null, requiredRoles: Array<"SUPER_ADMIN" | "INSTITUTE_ADMIN" | "FACULTY" | "REVIEWER" | "STUDENT">): boolean {
+export function hasPermission(
+  user: User | null, 
+  requiredRoles: Array<typeof USER_ROLES[keyof typeof USER_ROLES]>
+): boolean {
   if (!user) return false;
   return requiredRoles.includes(user.role);
 }

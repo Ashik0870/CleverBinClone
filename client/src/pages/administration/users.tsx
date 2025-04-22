@@ -60,7 +60,11 @@ export const userSchema = z.object({
     message: "Password must be at least 6 characters.",
   }),
   instituteId: z.number().optional(),
-  role: z.string(),
+  role: z.string().refine((val) => {
+    return Object.values(USER_ROLES).includes(val as any);
+  }, {
+    message: "Invalid role",
+  }),
   isActive: z.boolean().default(true),
 });
 
