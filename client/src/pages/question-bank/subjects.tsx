@@ -264,7 +264,8 @@ export default function SubjectsPage() {
 
   return (
     <DashboardLayout>
-      <div className="container mx-auto py-6">
+      <div className="py-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
         <div className="flex justify-between items-center mb-6">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Subject Management</h1>
@@ -568,6 +569,7 @@ export default function SubjectsPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
     </DashboardLayout>
   );

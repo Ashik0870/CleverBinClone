@@ -355,7 +355,8 @@ export default function TopicsPage() {
 
   return (
     <DashboardLayout>
-      <div className="container mx-auto py-6">
+      <div className="py-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
         <div className="mb-6">
           <Link href="/question-bank/chapters">
             <div className="flex items-center text-primary hover:text-primary/80 cursor-pointer">
@@ -712,6 +713,7 @@ export default function TopicsPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
     </DashboardLayout>
   );
