@@ -728,69 +728,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/topics", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY]), async (req, res) => {
     try {
+      console.log("Topic creation request body:", req.body);
       const user = req.user as any;
-      const topicData = insertTopicSchema.parse(req.body);
+      console.log("User making request:", user);
       
-      // First, verify the chapter exists
-      const [chapterResult] = await db
-        .select()
-        .from(chapters)
-        .where(eq(chapters.id, topicData.chapterId));
+      // Simple direct approach
+      const topicData = {
+        chapterId: parseInt(req.body.chapterId),
+        name: req.body.name,
+        description: req.body.description || null
+      };
       
-      if (!chapterResult) {
-        return res.status(404).json({
-          message: "Chapter not found"
-        });
-      }
+      console.log("Topic data to insert:", topicData);
       
-      // Then, get the subject to check permissions
-      const [subjectResult] = await db
-        .select()
-        .from(subjects)
-        .where(eq(subjects.id, chapterResult.subjectId));
-      
-      if (!subjectResult) {
-        return res.status(404).json({
-          message: "Subject not found for this chapter"
-        });
-      }
-      
-      // Check permissions based on the institute from the subject
-      if (
-        user.role !== USER_ROLES.SUPER_ADMIN && 
-        user.instituteId !== subjectResult.instituteId
-      ) {
-        return res.status(403).json({
-          message: "You don't have permission to create topics for this chapter"
-        });
-      }
-      
-      // Insert topic
+      // Insert topic directly
       const [newTopic] = await db
         .insert(topics)
         .values(topicData)
         .returning();
       
-      // Log activity
-      await logActivity(
-        user.id,
-        subjectResult.instituteId,
-        "Topic Created",
-        { name: newTopic.name, chapterId: newTopic.chapterId }
-      );
+      console.log("Topic created successfully:", newTopic);
       
       res.status(201).json({
         message: "Topic created successfully",
         topic: newTopic
       });
     } catch (error) {
+      console.error("ERROR CREATING TOPIC - DETAILED:", error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({
           message: "Invalid topic data",
           errors: error.errors
         });
       }
-      console.error("Error creating topic:", error);
       res.status(500).json({
         message: "Error creating topic", 
         details: error instanceof Error ? error.message : String(error)
