@@ -27,20 +27,24 @@ export function useQuestionBank() {
   });
 
   const getSubjects = async (instituteId: number) => {
-    return queryClient.fetchQuery({
-      queryKey: ['/api/subjects', { instituteId }],
-      queryFn: async () => {
-        const response = await apiRequest(`/api/subjects?instituteId=${instituteId}`);
-        const data = await response.json();
-        console.log("API Response:", data);
-        return data;
-      },
-      staleTime: 10 * 60 * 1000, // 10 minutes
-    }).then((data: any) => {
-      console.log("Setting subjects:", data.subjects);
-      setSubjects(data.subjects || []);
-      return data.subjects || [];
-    });
+    console.log("Getting subjects for institute ID:", instituteId);
+    try {
+      // Use direct SQL API for testing
+      const response = await fetch(`/direct-sql-api/direct-subjects?instituteId=${instituteId}`);
+      const data = await response.json();
+      console.log("Direct API Response:", data);
+      
+      if (data.success && data.subjects) {
+        setSubjects(data.subjects);
+        return data.subjects;
+      } else {
+        console.error("Failed to get subjects:", data);
+        return [];
+      }
+    } catch (error) {
+      console.error("Error fetching subjects:", error);
+      return [];
+    }
   };
 
   // Create a new subject
@@ -181,17 +185,24 @@ export function useQuestionBank() {
     if (filters.type) queryParams.append('type', filters.type);
     if (filters.difficulty) queryParams.append('difficulty', filters.difficulty);
     
-    return queryClient.fetchQuery({
-      queryKey: ['/api/questions', filters],
-      queryFn: async () => {
-        const response = await apiRequest(`/api/questions?${queryParams.toString()}`);
-        return response.json();
-      },
-      staleTime: 5 * 60 * 1000, // 5 minutes
-    }).then((data: any) => {
-      setQuestions(data.questions || []);
-      return data.questions || [];
-    });
+    console.log("Getting questions with filters:", filters);
+    try {
+      // Use direct SQL API for testing
+      const response = await fetch(`/direct-sql-api/direct-questions?${queryParams.toString()}`);
+      const data = await response.json();
+      console.log("Direct API Response for questions:", data);
+      
+      if (data.success && data.questions) {
+        setQuestions(data.questions);
+        return data.questions;
+      } else {
+        console.error("Failed to get questions:", data);
+        return [];
+      }
+    } catch (error) {
+      console.error("Error fetching questions:", error);
+      return [];
+    }
   };
 
   // Get a single question by ID
