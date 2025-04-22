@@ -109,7 +109,10 @@ export default function TopicsPage() {
     topics, 
     getSubjects, 
     getChapters, 
-    getTopics 
+    getTopics,
+    createTopic,
+    updateTopic,
+    deleteTopic
   } = useQuestionBank();
   
   const [isLoading, setIsLoading] = useState(true);

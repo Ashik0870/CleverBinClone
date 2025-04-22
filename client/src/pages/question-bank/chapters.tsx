@@ -97,7 +97,7 @@ export default function ChaptersPage() {
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const { user } = useAuth();
-  const { subjects, getSubjects } = useQuestionBank();
+  const { subjects, getSubjects, getChapters, createChapter, updateChapter, deleteChapter } = useQuestionBank();
   
   const [chapters, setChapters] = useState<Chapter[]>([]);
   const [isLoading, setIsLoading] = useState(true);
