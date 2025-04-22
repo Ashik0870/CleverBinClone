@@ -218,7 +218,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/institutes/:id", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN]), requireInstituteAccess, async (req, res) => {
+  app.patch("/api/institutes/:id", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN]), requireInstituteAccess, async (req, res) => {
     try {
       const user = req.user as any;
       const id = parseInt(req.params.id);
@@ -261,6 +261,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       res.status(500).json({
         message: "Error updating institute"
+      });
+    }
+  });
+
+  app.delete("/api/institutes/:id", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN]), async (req, res) => {
+    try {
+      const user = req.user as any;
+      const id = parseInt(req.params.id);
+      
+      // Check if institute exists
+      const [institute] = await db.select().from(institutes).where(eq(institutes.id, id));
+      
+      if (!institute) {
+        return res.status(404).json({
+          message: "Institute not found"
+        });
+      }
+      
+      // Check if institute has any users
+      const instituteUsers = await db.select().from(users).where(eq(users.instituteId, id));
+      
+      if (instituteUsers.length > 0) {
+        return res.status(400).json({
+          message: "Cannot delete institute with active users. Please reassign or delete users first."
+        });
+      }
+      
+      // Delete institute
+      await db.delete(institutes).where(eq(institutes.id, id));
+      
+      // Log activity
+      await logActivity(
+        user.id,
+        user.instituteId || 0, // Use super admin's institute or 0
+        "Institute Deleted",
+        { name: institute.name, id }
+      );
+      
+      res.json({
+        message: "Institute deleted successfully"
+      });
+    } catch (error) {
+      console.error("Error deleting institute:", error);
+      res.status(500).json({
+        message: "Error deleting institute"
       });
     }
   });
