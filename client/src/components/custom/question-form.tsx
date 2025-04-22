@@ -36,6 +36,7 @@ const matchItemSchema = z.object({
 
 // Main form schema
 const formSchema = z.object({
+  id: z.number().optional(), // For existing questions
   instituteId: z.number(),
   subjectId: z.number(),
   chapterId: z.number().optional(),
@@ -97,9 +98,10 @@ export function QuestionForm({
   initialData, 
   onSuccess 
 }: QuestionFormProps) {
-  const { createQuestion, isCreating } = useQuestionBank();
+  const { createQuestion, deleteQuestion, isCreating } = useQuestionBank();
   const { toast } = useToast();
   const [questionType, setQuestionType] = useState(initialData?.type || QUESTION_TYPES.MCQ_SINGLE);
+  const [isDeleting, setIsDeleting] = useState(false);
   
   const form = useForm<QuestionFormValues>({
     resolver: zodResolver(formSchema),
@@ -496,9 +498,35 @@ export function QuestionForm({
           </CardContent>
         </Card>
 
-        <div className="flex justify-end">
+        <div className="flex justify-between">
+          {initialData?.id && (
+            <Button 
+              type="button" 
+              variant="destructive" 
+              disabled={isDeleting}
+              onClick={async () => {
+                if (confirm("Are you sure you want to delete this question?")) {
+                  try {
+                    setIsDeleting(true);
+                    await deleteQuestion(initialData.id);
+                    toast({
+                      title: "Success",
+                      description: "Question deleted successfully",
+                    });
+                    if (onSuccess) onSuccess();
+                  } catch (error) {
+                    console.error("Failed to delete question:", error);
+                  } finally {
+                    setIsDeleting(false);
+                  }
+                }
+              }}
+            >
+              {isDeleting ? "Deleting..." : "Delete Question"}
+            </Button>
+          )}
           <Button type="submit" disabled={isCreating}>
-            {isCreating ? "Creating..." : "Create Question"}
+            {isCreating ? "Creating..." : initialData?.id ? "Update Question" : "Create Question"}
           </Button>
         </div>
       </form>

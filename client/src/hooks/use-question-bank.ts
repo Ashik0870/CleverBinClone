@@ -410,6 +410,42 @@ export function useQuestionBank() {
     }
   };
 
+  // Delete question function
+  const deleteQuestion = async (questionId: number) => {
+    try {
+      console.log("Attempting to delete question with ID:", questionId);
+      
+      // Using fetch directly similar to how we handle topic deletion
+      const response = await fetch(`/api/questions/${questionId}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include'
+      });
+      
+      if (!response.ok) {
+        const text = await response.text();
+        console.error(`Failed to delete question: ${response.status} ${text}`);
+        throw new Error(`Failed to delete question: ${response.status}`);
+      }
+      
+      // Invalidate questions query cache
+      queryClient.invalidateQueries({ queryKey: ['/api/questions'] });
+      
+      return true;
+    } catch (error: any) {
+      console.error("Error deleting question:", error);
+      const errorMessage = error.message || "Failed to delete question";
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+      throw new Error(errorMessage);
+    }
+  };
+
   return {
     subjects,
     chapters,
@@ -425,6 +461,7 @@ export function useQuestionBank() {
     getTopics,
     getQuestions,
     createQuestion,
+    deleteQuestion,
     createSubject,
     createChapter,
     updateChapter,
