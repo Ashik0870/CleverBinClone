@@ -61,25 +61,27 @@ export default function QuestionBankCreate() {
   const { user } = useAuth();
   const { toast } = useToast();
   const { 
-    getSubjects, 
-    getChapters, 
-    getTopics, 
-    subjects, 
-    chapters, 
-    topics,
     createSubject,
     createChapter,
     createTopic
   } = useQuestionBank();
   
+  // Local states
+  const [subjects, setSubjects] = useState<any[]>([]);
+  const [chapters, setChapters] = useState<any[]>([]);
+  const [topics, setTopics] = useState<any[]>([]);
+  const [institutes, setInstitutes] = useState<any[]>([]);
+  
+  // Selection state
   const [selectedInstitute, setSelectedInstitute] = useState<number | null>(user?.instituteId || null);
   const [selectedSubject, setSelectedSubject] = useState<number | null>(null);
   const [selectedChapter, setSelectedChapter] = useState<number | null>(null);
   const [selectedTopic, setSelectedTopic] = useState<number | null>(null);
+  
+  // Form visibility state
   const [showSubjectForm, setShowSubjectForm] = useState(false);
   const [showChapterForm, setShowChapterForm] = useState(false);
   const [showTopicForm, setShowTopicForm] = useState(false);
-  const [institutes, setInstitutes] = useState<any[]>([]);
 
   // Subject form
   const subjectForm = useForm<SubjectFormValues>({
@@ -133,24 +135,71 @@ export default function QuestionBankCreate() {
     }
   }, [user, toast]);
 
-  // Fetch subjects when institute is selected
+  // Fetch subjects when institute is selected (only once)
   useEffect(() => {
     if (selectedInstitute) {
-      getSubjects(selectedInstitute);
+      // Fetch subjects directly to avoid infinite loops
+      const fetchSubjects = async () => {
+        try {
+          // Direct fetch instead of using getSubjects to avoid infinite loop
+          const response = await fetch(`/api/subjects?instituteId=${selectedInstitute}`);
+          const data = await response.json();
+          // Directly update the local state
+          if (data && data.subjects) {
+            setSubjects(data.subjects);
+          }
+        } catch (error) {
+          console.error("Error fetching subjects:", error);
+        }
+      };
+      
+      fetchSubjects();
     }
-  }, [selectedInstitute, getSubjects]);
+  }, [selectedInstitute]);
 
+  // Fetch chapters directly to avoid infinite loops
   useEffect(() => {
     if (selectedSubject) {
-      getChapters(selectedSubject);
+      const fetchChapters = async () => {
+        try {
+          const response = await fetch(`/api/chapters?subjectId=${selectedSubject}`);
+          const data = await response.json();
+          if (data && data.chapters) {
+            setChapters(data.chapters);
+          }
+        } catch (error) {
+          console.error("Error fetching chapters:", error);
+        }
+      };
+      
+      fetchChapters();
+    } else {
+      // Clear chapters when no subject is selected
+      setChapters([]);
     }
-  }, [selectedSubject, getChapters]);
+  }, [selectedSubject]);
 
+  // Fetch topics directly to avoid infinite loops
   useEffect(() => {
     if (selectedChapter) {
-      getTopics(selectedChapter);
+      const fetchTopics = async () => {
+        try {
+          const response = await fetch(`/api/topics?chapterId=${selectedChapter}`);
+          const data = await response.json();
+          if (data && data.topics) {
+            setTopics(data.topics);
+          }
+        } catch (error) {
+          console.error("Error fetching topics:", error);
+        }
+      };
+      
+      fetchTopics();
+    } else {
+      // Clear topics when no chapter is selected
+      setTopics([]);
     }
-  }, [selectedChapter, getTopics]);
+  }, [selectedChapter]);
 
   const handleSubjectChange = (value: string) => {
     setSelectedSubject(parseInt(value));
@@ -192,8 +241,12 @@ export default function QuestionBankCreate() {
         description: "Subject created successfully",
       });
       
-      // Refresh subjects list
-      await getSubjects(instituteId);
+      // Manually refresh subjects list
+      const response = await fetch(`/api/subjects?instituteId=${instituteId}`);
+      const data = await response.json();
+      if (data && data.subjects) {
+        setSubjects(data.subjects);
+      }
       
       // Reset form and hide it
       subjectForm.reset();
@@ -219,8 +272,12 @@ export default function QuestionBankCreate() {
         description: "Chapter created successfully",
       });
       
-      // Refresh chapters list
-      await getChapters(selectedSubject);
+      // Manually refresh chapters list
+      const response = await fetch(`/api/chapters?subjectId=${selectedSubject}`);
+      const data = await response.json();
+      if (data && data.chapters) {
+        setChapters(data.chapters);
+      }
       
       // Reset form and hide it
       chapterForm.reset();
@@ -245,8 +302,12 @@ export default function QuestionBankCreate() {
         description: "Topic created successfully",
       });
       
-      // Refresh topics list
-      await getTopics(selectedChapter);
+      // Manually refresh topics list
+      const response = await fetch(`/api/topics?chapterId=${selectedChapter}`);
+      const data = await response.json();
+      if (data && data.topics) {
+        setTopics(data.topics);
+      }
       
       // Reset form and hide it
       topicForm.reset();
@@ -495,7 +556,7 @@ export default function QuestionBankCreate() {
                         disabled={!selectedChapter}
                       >
                         <SelectTrigger>
-                          <SelectValue placeholder={selectedChapter ? "Select a topic (optional)" : "First select a chapter"} />
+                          <SelectValue placeholder={selectedChapter ? "Select a topic" : "First select a chapter"} />
                         </SelectTrigger>
                         <SelectContent>
                           {topics.map((topic) => (
@@ -510,45 +571,23 @@ export default function QuestionBankCreate() {
                 </div>
               </CardContent>
             </Card>
-          </div>
 
-          <div className="mt-6">
-            {(!user?.instituteId && user?.role !== 'SUPER_ADMIN') || 
-             (user?.role === 'SUPER_ADMIN' && !selectedInstitute) ? (
-              <Alert variant="destructive">
-                <AlertTitle>Error</AlertTitle>
-                <AlertDescription>
-                  {user?.role === 'SUPER_ADMIN' 
-                    ? "Please select an institute first"
-                    : "You must be associated with an institute to create questions"}
-                </AlertDescription>
-              </Alert>
-            ) : !selectedSubject ? (
-              <Alert>
-                <AlertTitle>Select a Subject</AlertTitle>
-                <AlertDescription>
-                  Please select or create a subject before adding a question.
-                </AlertDescription>
-              </Alert>
-            ) : (
+            <div className="mt-6">
               <Card>
                 <CardHeader>
                   <CardTitle>Question Details</CardTitle>
-                  <CardDescription>Fill in the details for your new question</CardDescription>
+                  <CardDescription>Create your question</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <QuestionForm
-                    instituteId={user?.role === 'SUPER_ADMIN' ? selectedInstitute || 0 : (user?.instituteId || 0)}
-                    subjectId={selectedSubject || 0}
-                    chapterId={selectedChapter || undefined}
-                    topicId={selectedTopic || undefined}
-                    onSuccess={() => {
-                      // Keep the selected filters but reset the form
-                    }}
+                    instituteId={user?.role === 'SUPER_ADMIN' ? selectedInstitute : user?.instituteId}
+                    subjectId={selectedSubject}
+                    chapterId={selectedChapter}
+                    topicId={selectedTopic}
                   />
                 </CardContent>
               </Card>
-            )}
+            </div>
           </div>
         </div>
       </div>
