@@ -334,10 +334,26 @@ export function useQuestionBank() {
     }
   ) => {
     try {
-      // Using POST for update instead of PATCH to avoid content-type issues
-      const response = await apiRequest("POST", `/api/update-topic/${topicId}`, topicData);
-      const data = await response.json();
+      console.log("Attempting to update topic with ID:", topicId);
+      console.log("Update topic data:", topicData);
       
+      // Let's try a completely different approach - using fetch directly
+      const response = await fetch(`/api/update-topic/${topicId}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(topicData),
+        credentials: 'include'
+      });
+      
+      if (!response.ok) {
+        const text = await response.text();
+        console.error(`Failed to update topic: ${response.status} ${text}`);
+        throw new Error(`Failed to update topic: ${response.status}`);
+      }
+      
+      const data = await response.json();
       console.log("Update topic response:", data);
       
       // Invalidate topics query cache
@@ -358,10 +374,24 @@ export function useQuestionBank() {
 
   const deleteTopic = async (topicId: number) => {
     try {
-      // Using POST for deleting too instead of DELETE
-      const response = await apiRequest("POST", `/api/delete-topic/${topicId}`);
-      const data = await response.json();
+      console.log("Attempting to delete topic with ID:", topicId);
       
+      // Let's try fetch directly here too
+      const response = await fetch(`/api/delete-topic/${topicId}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include'
+      });
+      
+      if (!response.ok) {
+        const text = await response.text();
+        console.error(`Failed to delete topic: ${response.status} ${text}`);
+        throw new Error(`Failed to delete topic: ${response.status}`);
+      }
+      
+      const data = await response.json();
       console.log("Delete topic response:", data);
       
       // Invalidate topics query cache
