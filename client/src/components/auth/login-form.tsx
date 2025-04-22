@@ -106,9 +106,9 @@ export function LoginForm() {
         <div className="flex items-center justify-between">
           <div className="text-sm">
             <Link href="/auth/reset-password">
-              <a className="font-medium text-primary-600 hover:text-primary-500">
+              <div className="font-medium text-primary-600 hover:text-primary-500 cursor-pointer">
                 Forgot your password?
-              </a>
+              </div>
             </Link>
           </div>
         </div>
@@ -126,9 +126,9 @@ export function LoginForm() {
         <div className="text-sm text-center mt-6">
           Don't have an account?{" "}
           <Link href="/auth/register">
-            <a className="font-medium text-primary-600 hover:text-primary-500">
+            <span className="font-medium text-primary-600 hover:text-primary-500 cursor-pointer">
               Register
-            </a>
+            </span>
           </Link>
         </div>
       </form>

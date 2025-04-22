@@ -9,7 +9,7 @@ interface Paper {
   title: string;
   totalMarks: number;
   duration: number;
-  status: keyof typeof PAPER_STATUS;
+  status: string;
   createdAt: string;
   subjectName?: string;
 }
@@ -47,13 +47,12 @@ export function PaperList({ papers, isLoading, viewAllLink }: PaperListProps) {
     );
   }
 
-  const getBadgeVariant = (status: keyof typeof PAPER_STATUS) => {
-    const color = PAPER_STATUS_COLORS[status];
+  const getBadgeVariant = (status: string) => {
+    const color = PAPER_STATUS_COLORS[status as keyof typeof PAPER_STATUS_COLORS];
     switch (color) {
-      case 'green': return 'success';
-      case 'yellow': return 'warning';
+      case 'green': return 'default'; // Using default for success
       case 'red': return 'destructive';
-      case 'blue': return 'default';
+      case 'blue': return 'secondary';
       default: return 'outline';
     }
   };
@@ -63,7 +62,7 @@ export function PaperList({ papers, isLoading, viewAllLink }: PaperListProps) {
       {papers.map((paper) => (
         <li key={paper.id}>
           <Link href={`/paper-generator/${paper.id}`}>
-            <a className="block hover:bg-neutral-50">
+            <div className="block hover:bg-neutral-50 cursor-pointer">
               <div className="px-6 py-4 flex items-center">
                 <div className="min-w-0 flex-1 flex items-center">
                   <div className="flex-shrink-0">
@@ -87,12 +86,12 @@ export function PaperList({ papers, isLoading, viewAllLink }: PaperListProps) {
                 </div>
                 <div className="ml-6 flex-shrink-0 flex items-center space-x-4">
                   <Badge variant={getBadgeVariant(paper.status)}>
-                    {PAPER_STATUS_LABELS[paper.status]}
+                    {PAPER_STATUS_LABELS[paper.status as keyof typeof PAPER_STATUS_LABELS]}
                   </Badge>
                   <ChevronRight className="h-5 w-5 text-neutral-400" />
                 </div>
               </div>
-            </a>
+            </div>
           </Link>
         </li>
       ))}
@@ -100,9 +99,9 @@ export function PaperList({ papers, isLoading, viewAllLink }: PaperListProps) {
       {viewAllLink && (
         <div className="bg-neutral-50 px-6 py-3 flex justify-center">
           <Link href={viewAllLink}>
-            <a className="inline-flex items-center px-4 py-2 border border-neutral-300 text-sm leading-5 font-medium rounded-md text-neutral-700 bg-white hover:text-neutral-500 focus:outline-none focus:shadow-outline-blue focus:border-blue-300 active:text-neutral-800 active:bg-neutral-50 transition duration-150 ease-in-out">
+            <div className="inline-flex items-center px-4 py-2 border border-neutral-300 text-sm leading-5 font-medium rounded-md text-neutral-700 bg-white hover:text-neutral-500 focus:outline-none focus:shadow-outline-blue focus:border-blue-300 active:text-neutral-800 active:bg-neutral-50 transition duration-150 ease-in-out cursor-pointer">
               View all papers
-            </a>
+            </div>
           </Link>
         </div>
       )}
