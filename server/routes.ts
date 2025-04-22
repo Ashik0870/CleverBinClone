@@ -1589,145 +1589,157 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Add direct database operations for topic CRUD to bypass middleware issues
+  // Direct SQL endpoints for topic management (completely bypassing Drizzle and middleware)
   app.post("/api/direct-topic-update", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY]), async (req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    
     try {
       const id = parseInt(req.body.id);
-      const updateData = {
-        chapterId: req.body.chapterId,
-        name: req.body.name,
-        description: req.body.description,
-        updatedAt: new Date()
-      };
+      const chapterId = parseInt(req.body.chapterId);
+      const name = req.body.name;
+      const description = req.body.description || "";
+      const now = new Date();
       
-      console.log("Direct topic update for ID:", id, "with data:", updateData);
+      console.log(`[DIRECT SQL] Topic update request for ID: ${id}`);
+      console.log(`[DIRECT SQL] New data: chapter_id=${chapterId}, name=${name}, description=${description}`);
       
-      // Using the pool directly from db.ts to ensure transaction completes
+      // Directly use the connection pool
       const { pool } = await import('./db');
       
-      // Start a transaction to ensure update completes
-      const client = await pool.connect();
+      // Check if topic exists first
+      const checkResult = await pool.query('SELECT id FROM topics WHERE id = $1', [id]);
       
-      try {
-        await client.query('BEGIN');
-        
-        // Using parameterized query for safety and clarity
-        const result = await client.query(
-          `UPDATE topics 
-           SET chapter_id = $1, name = $2, description = $3, updated_at = $4
-           WHERE id = $5
-           RETURNING *`,
-          [updateData.chapterId, updateData.name, updateData.description, updateData.updatedAt, id]
-        );
-        
-        // Get the updated topic
-        const updatedTopic = result.rows[0];
-        
-        // Commit the transaction
-        await client.query('COMMIT');
-        
-        console.log("Database update complete. Updated topic:", updatedTopic);
-        
-        // Log activity
-        if (req.user) {
+      if (checkResult.rowCount === 0) {
+        console.log(`[DIRECT SQL] Topic with ID ${id} not found`);
+        return res.status(404).json({ 
+          success: false, 
+          message: `Topic with ID ${id} not found`
+        });
+      }
+      
+      // Use raw SQL to update topic
+      const updateQuery = `
+        UPDATE topics 
+        SET chapter_id = $1, name = $2, description = $3, updated_at = $4
+        WHERE id = $5
+        RETURNING id, chapter_id as "chapterId", name, description, created_at as "createdAt", updated_at as "updatedAt"
+      `;
+      
+      console.log(`[DIRECT SQL] Executing query: ${updateQuery}`);
+      console.log(`[DIRECT SQL] With parameters: [${chapterId}, ${name}, ${description}, ${now}, ${id}]`);
+      
+      const result = await pool.query(updateQuery, [chapterId, name, description, now, id]);
+      
+      if (result.rowCount === 0) {
+        console.log(`[DIRECT SQL] Update failed - no rows affected`);
+        return res.status(404).json({ 
+          success: false, 
+          message: "Update failed - no rows affected"
+        });
+      }
+      
+      const updatedTopic = result.rows[0];
+      console.log(`[DIRECT SQL] Update successful: ${JSON.stringify(updatedTopic)}`);
+      
+      // Log the activity
+      if (req.user) {
+        try {
           await logActivity(
             req.user.id,
             req.user.instituteId || 0,
             "Updated topic",
-            { topicId: id, topicName: updateData.name }
+            { topicId: id, topicName: name }
           );
+        } catch (logError) {
+          console.error(`[DIRECT SQL] Error logging activity: ${logError}`);
+          // Continue even if logging fails
         }
-        
-        // Send JSON response with Content-Type explicitly set
-        res.setHeader('Content-Type', 'application/json');
-        res.json({ topic: updatedTopic, success: true });
-      } catch (err) {
-        // Rollback the transaction if there's an error
-        await client.query('ROLLBACK');
-        console.error("Transaction error:", err);
-        throw err;
-      } finally {
-        // Release the client back to the pool
-        client.release();
       }
-    } catch (error) {
-      console.error("Error in direct topic update:", error);
-      const errorMessage = error instanceof Error ? error.message : "Failed to update topic";
       
-      // Send JSON error response with Content-Type explicitly set
-      res.setHeader('Content-Type', 'application/json');
-      res.status(400).json({ message: errorMessage, success: false });
+      // Return success response
+      return res.json({ 
+        success: true, 
+        topic: updatedTopic,
+        message: "Topic updated successfully"
+      });
+      
+    } catch (error) {
+      console.error(`[DIRECT SQL] Error updating topic: ${error}`);
+      return res.status(500).json({ 
+        success: false, 
+        message: error instanceof Error ? error.message : "Failed to update topic"
+      });
     }
   });
   
   app.post("/api/direct-topic-delete", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY]), async (req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    
     try {
       const id = parseInt(req.body.id);
       
-      console.log("Direct topic delete for ID:", id);
+      console.log(`[DIRECT SQL] Topic delete request for ID: ${id}`);
       
-      // Using the pool directly from db.ts to ensure transaction completes
+      // Directly use the connection pool
       const { pool } = await import('./db');
       
-      // Start a transaction to ensure delete completes
-      const client = await pool.connect();
+      // Get topic before deleting to log the activity
+      const checkResult = await pool.query('SELECT * FROM topics WHERE id = $1', [id]);
       
-      try {
-        await client.query('BEGIN');
-        
-        // Get topic before deleting to log the activity
-        const existingTopicResult = await client.query(
-          `SELECT * FROM topics WHERE id = $1`,
-          [id]
-        );
-        
-        if (existingTopicResult.rows.length === 0) {
-          await client.query('ROLLBACK');
-          return res.status(404).json({ message: "Topic not found" });
-        }
-        
-        const existingTopic = existingTopicResult.rows[0];
-        
-        // Using parameterized query for deleting
-        await client.query(
-          `DELETE FROM topics WHERE id = $1`,
-          [id]
-        );
-        
-        // Commit the transaction
-        await client.query('COMMIT');
-        
-        console.log("Database delete complete. Deleted topic ID:", id);
-        
-        // Log activity
-        if (req.user) {
+      if (checkResult.rowCount === 0) {
+        console.log(`[DIRECT SQL] Topic with ID ${id} not found for deletion`);
+        return res.status(404).json({ 
+          success: false, 
+          message: `Topic with ID ${id} not found`
+        });
+      }
+      
+      const topicToDelete = checkResult.rows[0];
+      console.log(`[DIRECT SQL] Found topic to delete: ${JSON.stringify(topicToDelete)}`);
+      
+      // Execute the delete operation
+      const deleteQuery = 'DELETE FROM topics WHERE id = $1 RETURNING id';
+      console.log(`[DIRECT SQL] Executing query: ${deleteQuery} with ID: ${id}`);
+      
+      const result = await pool.query(deleteQuery, [id]);
+      
+      if (result.rowCount === 0) {
+        console.log(`[DIRECT SQL] Delete failed - no rows affected`);
+        return res.status(404).json({ 
+          success: false, 
+          message: "Delete failed - no rows affected"
+        });
+      }
+      
+      console.log(`[DIRECT SQL] Successfully deleted topic with ID: ${id}`);
+      
+      // Log the activity
+      if (req.user) {
+        try {
           await logActivity(
             req.user.id,
             req.user.instituteId || 0,
             "Deleted topic",
-            { topicId: id, topicName: existingTopic.name }
+            { topicId: id, topicName: topicToDelete.name }
           );
+        } catch (logError) {
+          console.error(`[DIRECT SQL] Error logging activity: ${logError}`);
+          // Continue even if logging fails
         }
-        
-        // Send JSON response with Content-Type explicitly set
-        res.setHeader('Content-Type', 'application/json');
-        res.json({ success: true, message: "Topic deleted successfully" });
-      } catch (err) {
-        // Rollback the transaction if there's an error
-        await client.query('ROLLBACK');
-        console.error("Transaction error:", err);
-        throw err;
-      } finally {
-        // Release the client back to the pool
-        client.release();
       }
-    } catch (error) {
-      console.error("Error in direct topic delete:", error);
-      const errorMessage = error instanceof Error ? error.message : "Failed to delete topic";
       
-      // Send JSON error response with Content-Type explicitly set
-      res.setHeader('Content-Type', 'application/json');
-      res.status(400).json({ message: errorMessage, success: false });
+      // Return success response
+      return res.json({ 
+        success: true, 
+        message: "Topic deleted successfully"
+      });
+      
+    } catch (error) {
+      console.error(`[DIRECT SQL] Error deleting topic: ${error}`);
+      return res.status(500).json({ 
+        success: false, 
+        message: error instanceof Error ? error.message : "Failed to delete topic"
+      });
     }
   });
 
