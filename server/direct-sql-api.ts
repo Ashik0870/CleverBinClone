@@ -204,5 +204,90 @@ router.post('/delete-topic', async (req: Request, res: Response) => {
   }
 });
 
+// Create question endpoint - for development testing only
+router.post('/direct-questions', async (req: Request, res: Response) => {
+  console.log("[DIRECT SQL] Create question request:", req.body);
+  
+  try {
+    const { instituteId, subjectId, chapterId, topicId, type, difficulty, marks, content, options } = req.body;
+    
+    // Default createdBy to 1 (system user) for testing
+    const createdBy = 1;
+    const now = new Date();
+    
+    // Verify database connection
+    const connTest = await pool.query("SELECT 1");
+    console.log("[DIRECT SQL] Connection verified:", connTest.rows);
+    
+    // Execute insert query
+    const insertQuery = `
+      INSERT INTO questions (
+        institute_id, subject_id, chapter_id, topic_id, created_by, 
+        type, difficulty, marks, content, options, 
+        created_at, updated_at, usage_count
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+      RETURNING *
+    `;
+    
+    const insertResult = await pool.query(
+      insertQuery,
+      [
+        instituteId, 
+        subjectId, 
+        chapterId || null, 
+        topicId || null, 
+        createdBy,
+        type, 
+        difficulty, 
+        marks, 
+        content, 
+        JSON.stringify(options), 
+        now, 
+        now, 
+        0
+      ]
+    );
+    
+    if (insertResult.rowCount === 0) {
+      return res.json({
+        success: false,
+        message: "Creation failed - no rows affected"
+      });
+    }
+    
+    // Format data for response
+    const newQuestion = {
+      id: insertResult.rows[0].id,
+      instituteId: insertResult.rows[0].institute_id,
+      subjectId: insertResult.rows[0].subject_id,
+      chapterId: insertResult.rows[0].chapter_id,
+      topicId: insertResult.rows[0].topic_id,
+      createdBy: insertResult.rows[0].created_by,
+      type: insertResult.rows[0].type,
+      difficulty: insertResult.rows[0].difficulty,
+      marks: insertResult.rows[0].marks,
+      content: insertResult.rows[0].content,
+      options: insertResult.rows[0].options,
+      createdAt: insertResult.rows[0].created_at,
+      updatedAt: insertResult.rows[0].updated_at,
+      usageCount: insertResult.rows[0].usage_count
+    };
+    
+    return res.json({
+      success: true,
+      message: "Question created successfully",
+      question: newQuestion
+    });
+  
+  } catch (error) {
+    console.error("[DIRECT SQL] Error creating question:", error);
+    return res.status(500).json({
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to create question"
+    });
+  }
+});
+
 // Export the router for use in the main app
 export default router;
