@@ -3,6 +3,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "./use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { DIFFICULTY_LEVELS, QUESTION_TYPES } from "@/lib/constants";
+import { useAuth } from "./use-auth";
 
 export interface Subject {
   id: number;
@@ -82,6 +83,7 @@ export function useQuestionBank() {
   const [isLoadingQuestions, setIsLoadingQuestions] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const { toast } = useToast();
+  const { user } = useAuth();
 
   const getSubjects = async (instituteId: number) => {
     setIsLoadingSubjects(true);
@@ -185,7 +187,19 @@ export function useQuestionBank() {
   const createQuestion = async (questionData: CreateQuestionData) => {
     setIsCreating(true);
     try {
-      const response = await apiRequest("POST", "/api/questions", questionData);
+      if (!user) {
+        throw new Error("User not authenticated. Please log in to create questions.");
+      }
+      
+      // Add the user's ID as the createdBy field
+      const questionWithCreator = {
+        ...questionData,
+        createdBy: user.id,
+      };
+      
+      console.log("Creating question with data:", questionWithCreator);
+      
+      const response = await apiRequest("POST", "/api/questions", questionWithCreator);
       const data = await response.json();
       
       // Invalidate questions query cache
@@ -193,6 +207,7 @@ export function useQuestionBank() {
       
       return data.question;
     } catch (error: any) {
+      console.error("Error creating question:", error);
       const errorMessage = error.message || "Failed to create question";
       toast({
         title: "Error",
