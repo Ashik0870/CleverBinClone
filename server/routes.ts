@@ -762,6 +762,74 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     }
   });
+  
+  // Add PATCH route for updating topics
+  app.patch("/api/topics/:id", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY]), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const topicData = req.body;
+      
+      console.log(`Updating topic ${id} with data:`, JSON.stringify(topicData, null, 2));
+      
+      // Use direct SQL for update
+      await db.execute(sql`
+        UPDATE topics
+        SET 
+          chapter_id = ${topicData.chapterId}, 
+          name = ${topicData.name}, 
+          description = ${topicData.description || null},
+          updated_at = NOW()
+        WHERE id = ${id}
+      `);
+      
+      // Get the updated topic
+      const [updatedTopic] = await db
+        .select()
+        .from(topics)
+        .where(eq(topics.id, id));
+      
+      if (!updatedTopic) {
+        return res.status(404).json({
+          message: "Topic not found"
+        });
+      }
+      
+      res.json({
+        message: "Topic updated successfully",
+        topic: updatedTopic
+      });
+    } catch (error) {
+      console.error("ERROR UPDATING TOPIC:", error);
+      
+      res.status(500).json({
+        message: "Error updating topic",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+  
+  // Add DELETE route for topics
+  app.delete("/api/topics/:id", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY]), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      
+      console.log(`Deleting topic ${id}`);
+      
+      // Use direct SQL for deletion
+      await db.execute(sql`DELETE FROM topics WHERE id = ${id}`);
+      
+      res.json({
+        message: "Topic deleted successfully"
+      });
+    } catch (error) {
+      console.error("ERROR DELETING TOPIC:", error);
+      
+      res.status(500).json({
+        message: "Error deleting topic",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
 
   // Question Routes
   app.get("/api/questions", requireAuth, async (req, res) => {
