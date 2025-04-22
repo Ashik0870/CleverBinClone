@@ -783,8 +783,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           errors: error.errors
         });
       }
+      console.error("Error creating topic:", error);
       res.status(500).json({
-        message: "Error creating topic"
+        message: "Error creating topic",
+        details: error instanceof Error ? error.message : String(error)
       });
     }
   });
