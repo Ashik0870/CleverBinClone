@@ -225,10 +225,10 @@ export default function QuestionBankCreate() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
           <div className="mb-6">
             <Link href="/question-bank">
-              <a className="flex items-center text-primary-600 hover:text-primary-700">
+              <div className="flex items-center text-primary-600 hover:text-primary-700 cursor-pointer">
                 <ChevronLeft className="h-4 w-4 mr-1" />
                 Back to Question Bank
-              </a>
+              </div>
             </Link>
           </div>
           
