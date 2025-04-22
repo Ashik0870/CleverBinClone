@@ -427,8 +427,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const allSubjects = await subjectQuery;
+      
+      // Debug: Let's log what we're getting from the database
+      console.log("Debug - Subjects from DB:", allSubjects);
+      
       res.json({ subjects: allSubjects });
     } catch (error) {
+      console.error("Error fetching subjects:", error);
       res.status(500).json({
         message: "Error fetching subjects"
       });
