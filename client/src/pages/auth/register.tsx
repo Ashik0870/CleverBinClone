@@ -1,13 +1,21 @@
-import { Link, Navigate } from "wouter";
+import { Link, useLocation } from "wouter";
 import { RegisterForm } from "@/components/auth/register-form";
 import { useAuth } from "@/hooks/use-auth";
+import { useEffect } from "react";
 
 export default function Register() {
   const { user } = useAuth();
+  const [, navigate] = useLocation();
 
   // If user is already logged in, redirect to dashboard
+  useEffect(() => {
+    if (user) {
+      navigate("/");
+    }
+  }, [user, navigate]);
+
   if (user) {
-    return <Navigate to="/" />;
+    return null; // Render nothing while redirecting
   }
 
   return (

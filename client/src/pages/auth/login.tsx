@@ -1,14 +1,21 @@
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { LoginForm } from "@/components/auth/login-form";
 import { useAuth } from "@/hooks/use-auth";
-import { Navigate } from "wouter";
+import { useEffect } from "react";
 
 export default function Login() {
   const { user } = useAuth();
+  const [, navigate] = useLocation();
 
   // If user is already logged in, redirect to dashboard
+  useEffect(() => {
+    if (user) {
+      navigate("/");
+    }
+  }, [user, navigate]);
+
   if (user) {
-    return <Navigate to="/" />;
+    return null; // Render nothing while redirecting
   }
 
   return (

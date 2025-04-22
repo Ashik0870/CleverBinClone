@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Sidebar } from "./sidebar";
 import { Header } from "./header";
 import { Toaster } from "@/components/ui/toaster";
 import { useAuth } from "@/hooks/use-auth";
-import { Navigate } from "wouter";
+import { useLocation } from "wouter";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -16,10 +16,17 @@ export function DashboardLayout({
 }: DashboardLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { user, isLoading } = useAuth();
+  const [, navigate] = useLocation();
 
   // Handle authentication requirements
+  useEffect(() => {
+    if (requireAuth && !isLoading && !user) {
+      navigate("/auth/login");
+    }
+  }, [user, isLoading, requireAuth, navigate]);
+
   if (requireAuth && !isLoading && !user) {
-    return <Navigate to="/auth/login" />;
+    return null; // Render nothing while redirecting
   }
 
   return (
