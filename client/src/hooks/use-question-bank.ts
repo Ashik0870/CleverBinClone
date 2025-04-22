@@ -87,8 +87,8 @@ export function useQuestionBank() {
     setIsLoadingSubjects(true);
     try {
       console.log("Fetching subjects for instituteId:", instituteId);
-      // Temporarily hardcode institute ID to 3 for testing, since our sample data is at instituteId=3
-      const response = await apiRequest("GET", `/api/subjects?instituteId=3`);
+      // Use the provided instituteId parameter
+      const response = await apiRequest("GET", `/api/subjects?instituteId=${instituteId}`);
       const data = await response.json();
       console.log("Subjects API response:", data);
       setSubjects(data.subjects);

@@ -192,7 +192,7 @@ export default function ChaptersPage() {
                 (user.role === USER_ROLES.SUPER_ADMIN && selectedInstitute))) {
       fetchData();
     }
-  }, [user, selectedInstitute, getSubjects, toast]);
+  }, [user, selectedInstitute, toast]);
 
   // Fetch chapters when a subject is selected
   useEffect(() => {
@@ -219,7 +219,7 @@ export default function ChaptersPage() {
     };
 
     fetchChapters();
-  }, [selectedSubject, getChapters, toast]);
+  }, [selectedSubject, toast]);
 
   // Handler for adding a new chapter
   const handleAddChapter = async (values: ChapterFormValues) => {
