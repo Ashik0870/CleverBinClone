@@ -40,8 +40,9 @@ export function useQuestionBank() {
   // Create a new subject
   const { mutateAsync: createSubject, isPending: isCreatingSubject } = useMutation({
     mutationFn: (subjectData: any) => {
-      return apiRequest('/api/subjects', {
+      return apiRequest({
         method: 'POST',
+        url: '/api/subjects',
         data: subjectData,
       });
     },
@@ -81,8 +82,9 @@ export function useQuestionBank() {
   // Create a new chapter
   const { mutateAsync: createChapter, isPending: isCreatingChapter } = useMutation({
     mutationFn: (chapterData: any) => {
-      return apiRequest('/api/chapters', {
+      return apiRequest({
         method: 'POST',
+        url: '/api/chapters',
         data: chapterData,
       });
     },
@@ -122,8 +124,9 @@ export function useQuestionBank() {
   // Create a new topic
   const { mutateAsync: createTopic, isPending: isCreatingTopic } = useMutation({
     mutationFn: (topicData: any) => {
-      return apiRequest('/api/topics', {
+      return apiRequest({
         method: 'POST',
+        url: '/api/topics',
         data: topicData,
       });
     },
@@ -190,8 +193,9 @@ export function useQuestionBank() {
   // Create a new question
   const { mutateAsync: createQuestion, isPending: isCreatingQuestion } = useMutation({
     mutationFn: (questionData: any) => {
-      return apiRequest('/api/questions', {
+      return apiRequest({
         method: 'POST',
+        url: '/api/questions',
         data: questionData,
       });
     },
@@ -204,8 +208,9 @@ export function useQuestionBank() {
   // Update an existing question
   const { mutateAsync: updateQuestionMutation, isPending: isUpdatingQuestion } = useMutation({
     mutationFn: ({ id, data }: { id: number; data: any }) => {
-      return apiRequest(`/api/questions/${id}`, {
+      return apiRequest({
         method: 'PATCH',
+        url: `/api/questions/${id}`,
         data,
       });
     },

@@ -8,10 +8,34 @@ async function throwIfResNotOk(res: Response) {
 }
 
 export async function apiRequest(
-  method: string,
-  url: string,
-  data?: unknown | undefined,
+  urlOrOptions: string | { method: string; url: string; data?: unknown },
+  urlIfFirstArgIsMethod?: string,
+  dataIfUrlSpecified?: unknown,
 ): Promise<Response> {
+  let method: string = 'GET';
+  let url: string = '';
+  let data: unknown | undefined;
+  
+  // Handle different call patterns
+  if (typeof urlOrOptions === 'string') {
+    // If the first argument is a string, it could be a URL (GET request) or HTTP method
+    if (urlIfFirstArgIsMethod) {
+      // If second argument exists, first argument is a method
+      method = urlOrOptions;
+      url = urlIfFirstArgIsMethod;
+      data = dataIfUrlSpecified;
+    } else {
+      // If no second argument, first argument is the URL for a GET request
+      url = urlOrOptions;
+      method = 'GET';
+    }
+  } else {
+    // Object form: { method, url, data }
+    method = urlOrOptions.method;
+    url = urlOrOptions.url;
+    data = urlOrOptions.data;
+  }
+  
   try {
     const res = await fetch(url, {
       method,
