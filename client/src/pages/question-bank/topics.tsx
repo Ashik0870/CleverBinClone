@@ -290,14 +290,24 @@ export default function TopicsPage() {
     if (!selectedTopic) return;
     
     try {
-      // Use the updateTopic function from the hook
-      await updateTopic(selectedTopic.id, {
-        chapterId: values.chapterId,
-        name: values.name,
-        description: values.description
+      console.log("Updating topic in component:", selectedTopic.id, values);
+      
+      // Use direct database update as a workaround
+      await fetch(`/api/direct-topic-update`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          id: selectedTopic.id,
+          chapterId: values.chapterId,
+          name: values.name,
+          description: values.description
+        }),
+        credentials: 'include'
       });
       
-      // Refresh topics
+      // Refresh topics list immediately
       if (selectedChapter) {
         await getTopics(selectedChapter);
       }
@@ -324,10 +334,21 @@ export default function TopicsPage() {
     if (!selectedTopic) return;
     
     try {
-      // Use the deleteTopic function from the hook
-      await deleteTopic(selectedTopic.id);
+      console.log("Deleting topic in component:", selectedTopic.id);
       
-      // Refresh topics
+      // Use direct database delete as a workaround
+      await fetch(`/api/direct-topic-delete`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          id: selectedTopic.id
+        }),
+        credentials: 'include'
+      });
+      
+      // Refresh topics list immediately
       if (selectedChapter) {
         await getTopics(selectedChapter);
       }
