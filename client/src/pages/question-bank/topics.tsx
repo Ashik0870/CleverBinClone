@@ -229,8 +229,12 @@ export default function TopicsPage() {
   // Handler for adding a new topic
   const handleAddTopic = async (values: TopicFormValues) => {
     try {
-      const res = await apiRequest("POST", "/api/topics", values);
-      const newTopic = await res.json();
+      // Use the createTopic function from the hook
+      const newTopic = await createTopic({
+        chapterId: values.chapterId,
+        name: values.name,
+        description: values.description
+      });
       
       // Refresh topics
       if (selectedChapter) {
@@ -246,7 +250,7 @@ export default function TopicsPage() {
       
       toast({
         title: "Success",
-        description: `${newTopic.topic.name} has been added successfully.`,
+        description: `${values.name} has been added successfully.`,
       });
     } catch (error: any) {
       console.error("Error adding topic:", error);
@@ -263,8 +267,12 @@ export default function TopicsPage() {
     if (!selectedTopic) return;
     
     try {
-      const res = await apiRequest("PATCH", `/api/topics/${selectedTopic.id}`, values);
-      const updatedTopic = await res.json();
+      // Use the updateTopic function from the hook
+      await updateTopic(selectedTopic.id, {
+        chapterId: values.chapterId,
+        name: values.name,
+        description: values.description
+      });
       
       // Refresh topics
       if (selectedChapter) {
@@ -276,7 +284,7 @@ export default function TopicsPage() {
       
       toast({
         title: "Success",
-        description: `${updatedTopic.topic.name} has been updated.`,
+        description: `${values.name} has been updated.`,
       });
     } catch (error: any) {
       console.error("Error updating topic:", error);
@@ -293,7 +301,8 @@ export default function TopicsPage() {
     if (!selectedTopic) return;
     
     try {
-      await apiRequest("DELETE", `/api/topics/${selectedTopic.id}`);
+      // Use the deleteTopic function from the hook
+      await deleteTopic(selectedTopic.id);
       
       // Refresh topics
       if (selectedChapter) {

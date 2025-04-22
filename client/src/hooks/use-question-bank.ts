@@ -250,6 +250,53 @@ export function useQuestionBank() {
     }
   };
 
+  const updateChapter = async (
+    chapterId: number,
+    chapterData: { 
+      subjectId: number; 
+      name: string; 
+      code: string;
+      description?: string;
+    }
+  ) => {
+    try {
+      const response = await apiRequest("PATCH", `/api/chapters/${chapterId}`, chapterData);
+      const data = await response.json();
+      
+      // Invalidate chapters query cache
+      queryClient.invalidateQueries({ queryKey: ['/api/chapters'] });
+      
+      return data.chapter;
+    } catch (error: any) {
+      const errorMessage = error.message || "Failed to update chapter";
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+      throw new Error(errorMessage);
+    }
+  };
+
+  const deleteChapter = async (chapterId: number) => {
+    try {
+      await apiRequest("DELETE", `/api/chapters/${chapterId}`);
+      
+      // Invalidate chapters query cache
+      queryClient.invalidateQueries({ queryKey: ['/api/chapters'] });
+      
+      return true;
+    } catch (error: any) {
+      const errorMessage = error.message || "Failed to delete chapter";
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+      throw new Error(errorMessage);
+    }
+  };
+  
   const createTopic = async (topicData: { 
     chapterId: number; 
     name: string;
@@ -265,6 +312,52 @@ export function useQuestionBank() {
       return data.topic;
     } catch (error: any) {
       const errorMessage = error.message || "Failed to create topic";
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+      throw new Error(errorMessage);
+    }
+  };
+
+  const updateTopic = async (
+    topicId: number,
+    topicData: { 
+      chapterId: number; 
+      name: string;
+      description?: string;
+    }
+  ) => {
+    try {
+      const response = await apiRequest("PATCH", `/api/topics/${topicId}`, topicData);
+      const data = await response.json();
+      
+      // Invalidate topics query cache
+      queryClient.invalidateQueries({ queryKey: ['/api/topics'] });
+      
+      return data.topic;
+    } catch (error: any) {
+      const errorMessage = error.message || "Failed to update topic";
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+      throw new Error(errorMessage);
+    }
+  };
+
+  const deleteTopic = async (topicId: number) => {
+    try {
+      await apiRequest("DELETE", `/api/topics/${topicId}`);
+      
+      // Invalidate topics query cache
+      queryClient.invalidateQueries({ queryKey: ['/api/topics'] });
+      
+      return true;
+    } catch (error: any) {
+      const errorMessage = error.message || "Failed to delete topic";
       toast({
         title: "Error",
         description: errorMessage,
@@ -291,6 +384,10 @@ export function useQuestionBank() {
     createQuestion,
     createSubject,
     createChapter,
+    updateChapter,
+    deleteChapter,
     createTopic,
+    updateTopic,
+    deleteTopic,
   };
 }

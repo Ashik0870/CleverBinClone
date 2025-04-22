@@ -218,21 +218,26 @@ export default function ChaptersPage() {
     if (!selectedChapter) return;
     
     try {
-      const res = await apiRequest("PATCH", `/api/chapters/${selectedChapter.id}`, values);
-      const updatedChapter = await res.json();
+      // Use the updateChapter function from the hook
+      const updatedChapter = await updateChapter(selectedChapter.id, {
+        subjectId: values.subjectId,
+        name: values.name,
+        code: values.code,
+        description: values.description
+      });
       
-      setChapters((prevChapters) => 
-        prevChapters.map((chapter) => 
-          chapter.id === selectedChapter.id ? { ...chapter, ...updatedChapter.chapter } : chapter
-        )
-      );
+      // Refresh the chapter list
+      if (selectedSubject) {
+        const updatedChapters = await getChapters(selectedSubject);
+        setChapters(updatedChapters);
+      }
       
       setIsEditDialogOpen(false);
       setSelectedChapter(null);
       
       toast({
         title: "Success",
-        description: `${updatedChapter.chapter.name} has been updated.`,
+        description: `${values.name} has been updated.`,
       });
     } catch (error: any) {
       console.error("Error updating chapter:", error);
@@ -249,9 +254,15 @@ export default function ChaptersPage() {
     if (!selectedChapter) return;
     
     try {
-      await apiRequest("DELETE", `/api/chapters/${selectedChapter.id}`);
+      // Use the deleteChapter function from the hook
+      await deleteChapter(selectedChapter.id);
       
-      setChapters((prevChapters) => prevChapters.filter((chapter) => chapter.id !== selectedChapter.id));
+      // Refresh the chapter list
+      if (selectedSubject) {
+        const updatedChapters = await getChapters(selectedSubject);
+        setChapters(updatedChapters);
+      }
+      
       setIsDeleteDialogOpen(false);
       setSelectedChapter(null);
       
