@@ -96,7 +96,7 @@ const instituteFormSchema = z.object({
 type InstituteFormValues = z.infer<typeof instituteFormSchema>;
 
 export default function InstitutesAdministration() {
-  const { user: currentUser } = useAuth();
+  const { user } = useAuth();
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const [institutes, setInstitutes] = useState<Institute[]>([]);
@@ -146,12 +146,12 @@ export default function InstitutesAdministration() {
       }
     };
 
-    if (currentUser?.role === USER_ROLES.SUPER_ADMIN) {
+    if (user?.role === USER_ROLES.SUPER_ADMIN) {
       fetchInstitutes();
     } else {
       navigate("/"); // Redirect non-super admins
     }
-  }, [currentUser, toast, navigate]);
+  }, [user, toast, navigate]);
 
   const handleAddInstitute = async (values: InstituteFormValues) => {
     try {
