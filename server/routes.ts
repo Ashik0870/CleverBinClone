@@ -1589,6 +1589,101 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Add direct database operations for topic CRUD to bypass middleware issues
+  app.post("/api/direct-topic-update", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY]), async (req, res) => {
+    try {
+      const id = parseInt(req.body.id);
+      const updateData = {
+        chapterId: req.body.chapterId,
+        name: req.body.name,
+        description: req.body.description,
+        updatedAt: new Date()
+      };
+      
+      console.log("Direct topic update for ID:", id, "with data:", updateData);
+      
+      // Using direct SQL query to avoid middleware issues
+      const result = await db.execute(
+        sql`UPDATE topics 
+            SET chapter_id = ${updateData.chapterId}, 
+                name = ${updateData.name}, 
+                description = ${updateData.description}, 
+                updated_at = ${updateData.updatedAt}
+            WHERE id = ${id}
+            RETURNING *`
+      );
+      
+      const updatedTopic = result.rows[0];
+      console.log("Updated topic:", updatedTopic);
+      
+      // Log activity
+      if (req.user) {
+        await logActivity(
+          req.user.id,
+          req.user.instituteId || 0,
+          "Updated topic",
+          { topicId: id, topicName: updateData.name }
+        );
+      }
+      
+      // Send JSON response with Content-Type explicitly set
+      res.setHeader('Content-Type', 'application/json');
+      res.json({ topic: updatedTopic, success: true });
+    } catch (error) {
+      console.error("Error in direct topic update:", error);
+      const errorMessage = error instanceof Error ? error.message : "Failed to update topic";
+      
+      // Send JSON error response with Content-Type explicitly set
+      res.setHeader('Content-Type', 'application/json');
+      res.status(400).json({ message: errorMessage, success: false });
+    }
+  });
+  
+  app.post("/api/direct-topic-delete", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY]), async (req, res) => {
+    try {
+      const id = parseInt(req.body.id);
+      
+      console.log("Direct topic delete for ID:", id);
+      
+      // Get topic before deleting to log the activity
+      const existingTopic = await db.execute(
+        sql`SELECT * FROM topics WHERE id = ${id}`
+      );
+      
+      if (existingTopic.rows.length === 0) {
+        return res.status(404).json({ message: "Topic not found" });
+      }
+      
+      // Using direct SQL query to avoid middleware issues
+      await db.execute(
+        sql`DELETE FROM topics WHERE id = ${id}`
+      );
+      
+      console.log("Topic deleted successfully:", id);
+      
+      // Log activity
+      if (req.user) {
+        await logActivity(
+          req.user.id,
+          req.user.instituteId || 0,
+          "Deleted topic",
+          { topicId: id, topicName: existingTopic.rows[0].name }
+        );
+      }
+      
+      // Send JSON response with Content-Type explicitly set
+      res.setHeader('Content-Type', 'application/json');
+      res.json({ success: true, message: "Topic deleted successfully" });
+    } catch (error) {
+      console.error("Error in direct topic delete:", error);
+      const errorMessage = error instanceof Error ? error.message : "Failed to delete topic";
+      
+      // Send JSON error response with Content-Type explicitly set
+      res.setHeader('Content-Type', 'application/json');
+      res.status(400).json({ message: errorMessage, success: false });
+    }
+  });
+
   return httpServer;
 }
 
