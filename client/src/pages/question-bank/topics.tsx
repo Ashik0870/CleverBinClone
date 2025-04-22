@@ -169,7 +169,7 @@ export default function TopicsPage() {
     if (user) {
       fetchSubjects();
     }
-  }, [user, getSubjects, toast]);
+  }, [user, toast]);
 
   // Fetch chapters when a subject is selected
   useEffect(() => {
@@ -194,7 +194,7 @@ export default function TopicsPage() {
     };
 
     fetchChapters();
-  }, [selectedSubject, getChapters, toast]);
+  }, [selectedSubject, toast]);
 
   // When a chapter is selected or changes (or on initial load with URL param), fetch its topics
   useEffect(() => {
@@ -227,7 +227,7 @@ export default function TopicsPage() {
     };
 
     fetchTopics();
-  }, [selectedChapter, chapters, getTopics, selectedSubject, toast]);
+  }, [selectedChapter, chapters, selectedSubject, toast]);
 
   // Handler for adding a new topic
   const handleAddTopic = async (values: TopicFormValues) => {
