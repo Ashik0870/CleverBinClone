@@ -2,31 +2,31 @@ export const APP_NAME = "Question Paper Generator";
 export const APP_SHORT_NAME = "QPG";
 
 export const USER_ROLES = {
-  SUPER_ADMIN: "super_admin",
-  INSTITUTE_ADMIN: "institute_admin",
-  FACULTY: "faculty",
-  REVIEWER: "reviewer",
-  STUDENT: "student"
+  SUPER_ADMIN: "SUPER_ADMIN",
+  INSTITUTE_ADMIN: "INSTITUTE_ADMIN",
+  FACULTY: "FACULTY",
+  REVIEWER: "REVIEWER",
+  STUDENT: "STUDENT"
 } as const;
 
 export const QUESTION_TYPES = {
-  MCQ_SINGLE: "mcq_single",
-  MCQ_MULTIPLE: "mcq_multiple",
-  SHORT_ANSWER: "short_answer",
-  LONG_ANSWER: "long_answer",
-  ASSERTION_REASON: "assertion_reason",
-  MATCH_FOLLOWING: "match_following",
-  FILL_BLANKS: "fill_blanks"
+  MCQ_SINGLE: "MCQ_SINGLE",
+  MCQ_MULTIPLE: "MCQ_MULTIPLE",
+  SHORT_ANSWER: "SHORT_ANSWER",
+  LONG_ANSWER: "LONG_ANSWER",
+  ASSERTION_REASON: "ASSERTION_REASON",
+  MATCH_FOLLOWING: "MATCH_FOLLOWING",
+  FILL_BLANKS: "FILL_BLANKS"
 } as const;
 
 export const QUESTION_TYPE_LABELS = {
-  mcq_single: "Multiple Choice (Single Correct)",
-  mcq_multiple: "Multiple Choice (Multiple Correct)",
-  short_answer: "Short Answer",
-  long_answer: "Long Answer",
-  assertion_reason: "Assertion & Reason",
-  match_following: "Match the Following",
-  fill_blanks: "Fill in the Blanks"
+  MCQ_SINGLE: "Multiple Choice (Single Correct)",
+  MCQ_MULTIPLE: "Multiple Choice (Multiple Correct)",
+  SHORT_ANSWER: "Short Answer",
+  LONG_ANSWER: "Long Answer",
+  ASSERTION_REASON: "Assertion & Reason",
+  MATCH_FOLLOWING: "Match the Following",
+  FILL_BLANKS: "Fill in the Blanks"
 };
 
 export const DIFFICULTY_LEVELS = {
@@ -42,24 +42,24 @@ export const DIFFICULTY_LABELS = {
 };
 
 export const PAPER_STATUS = {
-  DRAFT: "draft",
-  PENDING_REVIEW: "pending_review",
-  APPROVED: "approved",
-  REJECTED: "rejected"
+  DRAFT: "DRAFT",
+  PENDING_REVIEW: "PENDING_REVIEW",
+  APPROVED: "APPROVED",
+  REJECTED: "REJECTED"
 } as const;
 
 export const PAPER_STATUS_LABELS = {
-  draft: "Draft",
-  pending_review: "Pending Review",
-  approved: "Approved",
-  rejected: "Rejected"
+  DRAFT: "Draft",
+  PENDING_REVIEW: "Pending Review",
+  APPROVED: "Approved",
+  REJECTED: "Rejected"
 };
 
 export const PAPER_STATUS_COLORS = {
-  draft: "blue",
-  pending_review: "yellow",
-  approved: "green",
-  rejected: "red"
+  DRAFT: "blue",
+  PENDING_REVIEW: "yellow",
+  APPROVED: "green",
+  REJECTED: "red"
 };
 
 export const NAV_ITEMS = [

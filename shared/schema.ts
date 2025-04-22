@@ -4,34 +4,34 @@ import { z } from "zod";
 
 // Enum values for various fields
 export const USER_ROLES = {
-  SUPER_ADMIN: "super_admin",
-  INSTITUTE_ADMIN: "institute_admin",
-  FACULTY: "faculty",
-  REVIEWER: "reviewer",
-  STUDENT: "student"
+  SUPER_ADMIN: "SUPER_ADMIN",
+  INSTITUTE_ADMIN: "INSTITUTE_ADMIN",
+  FACULTY: "FACULTY",
+  REVIEWER: "REVIEWER",
+  STUDENT: "STUDENT"
 } as const;
 
 export const QUESTION_TYPES = {
-  MCQ_SINGLE: "mcq_single",
-  MCQ_MULTIPLE: "mcq_multiple",
-  SHORT_ANSWER: "short_answer",
-  LONG_ANSWER: "long_answer",
-  ASSERTION_REASON: "assertion_reason",
-  MATCH_FOLLOWING: "match_following",
-  FILL_BLANKS: "fill_blanks"
+  MCQ_SINGLE: "MCQ_SINGLE",
+  MCQ_MULTIPLE: "MCQ_MULTIPLE",
+  SHORT_ANSWER: "SHORT_ANSWER",
+  LONG_ANSWER: "LONG_ANSWER",
+  ASSERTION_REASON: "ASSERTION_REASON",
+  MATCH_FOLLOWING: "MATCH_FOLLOWING",
+  FILL_BLANKS: "FILL_BLANKS"
 } as const;
 
 export const DIFFICULTY_LEVELS = {
-  EASY: "easy",
-  MEDIUM: "medium",
-  HARD: "hard"
+  EASY: "EASY",
+  MEDIUM: "MEDIUM",
+  HARD: "HARD"
 } as const;
 
 export const PAPER_STATUS = {
-  DRAFT: "draft",
-  PENDING_REVIEW: "pending_review",
-  APPROVED: "approved",
-  REJECTED: "rejected"
+  DRAFT: "DRAFT",
+  PENDING_REVIEW: "PENDING_REVIEW",
+  APPROVED: "APPROVED",
+  REJECTED: "REJECTED"
 } as const;
 
 // Define institutes table
@@ -136,7 +136,7 @@ export const questionPapers = pgTable("question_papers", {
   totalMarks: integer("total_marks").notNull(),
   createdBy: integer("created_by").references(() => users.id).notNull(),
   reviewedBy: integer("reviewed_by").references(() => users.id),
-  status: text("status").$type<keyof typeof PAPER_STATUS>().default("draft"),
+  status: text("status").$type<keyof typeof PAPER_STATUS>().default("DRAFT"),
   instructions: text("instructions"),
   subjectId: integer("subject_id").references(() => subjects.id),
   templateId: integer("template_id").references(() => paperTemplates.id),
