@@ -113,6 +113,9 @@ export default function InstitutesAdministration() {
       code: "",
       subdomain: "",
       contactEmail: "",
+      logoUrl: "",
+      address: "",
+      contactPhone: "",
       settings: {
         headerText: "",
         footerText: "",
@@ -360,7 +363,7 @@ export default function InstitutesAdministration() {
 
         {/* Add Institute Dialog */}
         <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-          <DialogContent className="sm:max-w-[480px]">
+          <DialogContent className="sm:max-w-[480px] max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Add New Institute</DialogTitle>
               <DialogDescription>
@@ -473,7 +476,7 @@ export default function InstitutesAdministration() {
 
         {/* Edit Institute Dialog */}
         <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-          <DialogContent className="sm:max-w-[480px]">
+          <DialogContent className="sm:max-w-[480px] max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Edit Institute</DialogTitle>
               <DialogDescription>
