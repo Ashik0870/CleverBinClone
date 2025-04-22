@@ -145,6 +145,9 @@ export function QuestionForm({
   };
 
   const onSubmit = async (values: QuestionFormValues) => {
+    // Determine if we're creating or updating
+    const isUpdate = !!initialData?.id;
+    
     try {
       // Validate options based on question type
       if (
@@ -178,9 +181,6 @@ export function QuestionForm({
         form.setError("options.matchItems", { message: "At least one match item is required" });
         return;
       }
-
-      // Determine if we're creating or updating
-      const isUpdate = !!initialData?.id;
       
       // Use the appropriate function based on whether we're updating or creating
       if (isUpdate && initialData?.id) {
