@@ -334,14 +334,18 @@ export function useQuestionBank() {
     }
   ) => {
     try {
-      const response = await apiRequest("PATCH", `/api/topics/${topicId}`, topicData);
+      // Using POST for update instead of PATCH to avoid content-type issues
+      const response = await apiRequest("POST", `/api/update-topic/${topicId}`, topicData);
       const data = await response.json();
+      
+      console.log("Update topic response:", data);
       
       // Invalidate topics query cache
       queryClient.invalidateQueries({ queryKey: ['/api/topics'] });
       
       return data.topic;
     } catch (error: any) {
+      console.error("Error updating topic:", error);
       const errorMessage = error.message || "Failed to update topic";
       toast({
         title: "Error",
@@ -354,13 +358,18 @@ export function useQuestionBank() {
 
   const deleteTopic = async (topicId: number) => {
     try {
-      await apiRequest("DELETE", `/api/topics/${topicId}`);
+      // Using POST for deleting too instead of DELETE
+      const response = await apiRequest("POST", `/api/delete-topic/${topicId}`);
+      const data = await response.json();
+      
+      console.log("Delete topic response:", data);
       
       // Invalidate topics query cache
       queryClient.invalidateQueries({ queryKey: ['/api/topics'] });
       
       return true;
     } catch (error: any) {
+      console.error("Error deleting topic:", error);
       const errorMessage = error.message || "Failed to delete topic";
       toast({
         title: "Error",

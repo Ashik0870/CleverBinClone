@@ -763,8 +763,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  // Add PATCH route for updating topics
-  app.patch("/api/topics/:id", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY]), async (req, res) => {
+  // Add a dedicated route for updating topics
+  app.post("/api/update-topic/:id", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY]), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const topicData = req.body;
@@ -811,8 +811,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  // Add DELETE route for topics
-  app.delete("/api/topics/:id", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY]), async (req, res) => {
+  // Add DELETE route for topics using POST instead of DELETE
+  app.post("/api/delete-topic/:id", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY]), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       
