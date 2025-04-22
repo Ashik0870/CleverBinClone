@@ -72,7 +72,7 @@ export type UserFormValues = z.infer<typeof userSchema>;
 
 export default function UsersPage({}: UsersPageProps) {
   const { toast } = useToast();
-  const { user: currentUser } = useAuth();
+  const { user } = useAuth();
   const [users, setUsers] = useState<any[]>([
     {
       id: 1,
@@ -380,11 +380,11 @@ export default function UsersPage({}: UsersPageProps) {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              {currentUser?.role === USER_ROLES.SUPER_ADMIN && (
+                              {user?.role === USER_ROLES.SUPER_ADMIN && (
                                 <SelectItem value={USER_ROLES.SUPER_ADMIN}>Super Admin</SelectItem>
                               )}
-                              {(currentUser?.role === USER_ROLES.SUPER_ADMIN || 
-                                currentUser?.role === USER_ROLES.INSTITUTE_ADMIN) && (
+                              {(user?.role === USER_ROLES.SUPER_ADMIN || 
+                                user?.role === USER_ROLES.INSTITUTE_ADMIN) && (
                                 <SelectItem value={USER_ROLES.INSTITUTE_ADMIN}>Institute Admin</SelectItem>
                               )}
                               <SelectItem value={USER_ROLES.FACULTY}>Faculty</SelectItem>
@@ -511,11 +511,11 @@ export default function UsersPage({}: UsersPageProps) {
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            {currentUser?.role === USER_ROLES.SUPER_ADMIN && (
+                            {user?.role === USER_ROLES.SUPER_ADMIN && (
                               <SelectItem value={USER_ROLES.SUPER_ADMIN}>Super Admin</SelectItem>
                             )}
-                            {(currentUser?.role === USER_ROLES.SUPER_ADMIN || 
-                              currentUser?.role === USER_ROLES.INSTITUTE_ADMIN) && (
+                            {(user?.role === USER_ROLES.SUPER_ADMIN || 
+                              user?.role === USER_ROLES.INSTITUTE_ADMIN) && (
                               <SelectItem value={USER_ROLES.INSTITUTE_ADMIN}>Institute Admin</SelectItem>
                             )}
                             <SelectItem value={USER_ROLES.FACULTY}>Faculty</SelectItem>

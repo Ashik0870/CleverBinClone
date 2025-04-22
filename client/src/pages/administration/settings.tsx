@@ -69,7 +69,7 @@ const instituteSettingsSchema = z.object({
 type InstituteSettingsFormValues = z.infer<typeof instituteSettingsSchema>;
 
 export default function SettingsAdministration() {
-  const { user: currentUser } = useAuth();
+  const { user } = useAuth();
   const { toast } = useToast();
   const [institute, setInstitute] = useState<Institute | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -95,8 +95,8 @@ export default function SettingsAdministration() {
       try {
         setIsLoading(true);
         
-        if (currentUser?.instituteId) {
-          const res = await apiRequest("GET", `/api/institutes/${currentUser.instituteId}`);
+        if (user?.instituteId) {
+          const res = await apiRequest("GET", `/api/institutes/${user.instituteId}`);
           const data = await res.json();
           setInstitute(data.institute);
           
@@ -124,10 +124,10 @@ export default function SettingsAdministration() {
       }
     };
 
-    if (currentUser) {
+    if (user) {
       fetchInstitute();
     }
-  }, [currentUser, toast]);
+  }, [user, toast]);
 
   const handleSaveSettings = async (values: InstituteSettingsFormValues) => {
     if (!institute) return;
@@ -158,8 +158,8 @@ export default function SettingsAdministration() {
   };
 
   // Only institute admins and super admins can access settings
-  const canAccessSettings = currentUser?.role === USER_ROLES.SUPER_ADMIN || 
-                            currentUser?.role === USER_ROLES.INSTITUTE_ADMIN;
+  const canAccessSettings = user?.role === USER_ROLES.SUPER_ADMIN || 
+                            user?.role === USER_ROLES.INSTITUTE_ADMIN;
 
   if (!canAccessSettings) {
     return (

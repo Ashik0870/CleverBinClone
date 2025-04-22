@@ -258,7 +258,7 @@ export default function InstitutesAdministration() {
   };
 
   // Only super admins can access this page
-  if (currentUser?.role !== USER_ROLES.SUPER_ADMIN) {
+  if (user?.role !== USER_ROLES.SUPER_ADMIN) {
     return (
       <DashboardLayout>
         <div className="container mx-auto py-6">
