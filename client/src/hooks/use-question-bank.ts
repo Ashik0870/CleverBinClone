@@ -410,6 +410,45 @@ export function useQuestionBank() {
     }
   };
 
+  // Update question function
+  const updateQuestion = async (questionId: number, questionData: CreateQuestionData) => {
+    try {
+      console.log("Attempting to update question with ID:", questionId);
+      
+      // Using fetch directly for consistency with other operations
+      const response = await fetch(`/api/questions/${questionId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(questionData),
+        credentials: 'include'
+      });
+      
+      if (!response.ok) {
+        const text = await response.text();
+        console.error(`Failed to update question: ${response.status} ${text}`);
+        throw new Error(`Failed to update question: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      
+      // Invalidate questions query cache
+      queryClient.invalidateQueries({ queryKey: ['/api/questions'] });
+      
+      return data.question;
+    } catch (error: any) {
+      console.error("Error updating question:", error);
+      const errorMessage = error.message || "Failed to update question";
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+      throw new Error(errorMessage);
+    }
+  };
+  
   // Delete question function
   const deleteQuestion = async (questionId: number) => {
     try {
@@ -461,6 +500,7 @@ export function useQuestionBank() {
     getTopics,
     getQuestions,
     createQuestion,
+    updateQuestion,
     deleteQuestion,
     createSubject,
     createChapter,

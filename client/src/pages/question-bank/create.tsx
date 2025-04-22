@@ -73,10 +73,10 @@ export default function QuestionBankCreate() {
   const [institutes, setInstitutes] = useState<any[]>([]);
   
   // Selection state
-  const [selectedInstitute, setSelectedInstitute] = useState<number | null>(user?.instituteId || null);
-  const [selectedSubject, setSelectedSubject] = useState<number | null>(null);
-  const [selectedChapter, setSelectedChapter] = useState<number | null>(null);
-  const [selectedTopic, setSelectedTopic] = useState<number | null>(null);
+  const [selectedInstitute, setSelectedInstitute] = useState<number>(user?.instituteId || 0);
+  const [selectedSubject, setSelectedSubject] = useState<number>(0);
+  const [selectedChapter, setSelectedChapter] = useState<number | undefined>(undefined);
+  const [selectedTopic, setSelectedTopic] = useState<number | undefined>(undefined);
   
   // Form visibility state
   const [showSubjectForm, setShowSubjectForm] = useState(false);
@@ -203,13 +203,13 @@ export default function QuestionBankCreate() {
 
   const handleSubjectChange = (value: string) => {
     setSelectedSubject(parseInt(value));
-    setSelectedChapter(null);
-    setSelectedTopic(null);
+    setSelectedChapter(undefined);
+    setSelectedTopic(undefined);
   };
 
   const handleChapterChange = (value: string) => {
     setSelectedChapter(parseInt(value));
-    setSelectedTopic(null);
+    setSelectedTopic(undefined);
   };
 
   const handleTopicChange = (value: string) => {
@@ -579,12 +579,23 @@ export default function QuestionBankCreate() {
                   <CardDescription>Create your question</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <QuestionForm
-                    instituteId={user?.role === 'SUPER_ADMIN' ? selectedInstitute : user?.instituteId}
-                    subjectId={selectedSubject}
-                    chapterId={selectedChapter}
-                    topicId={selectedTopic}
-                  />
+                  {selectedSubject && (
+                    <QuestionForm
+                      instituteId={user?.role === 'SUPER_ADMIN' && selectedInstitute ? selectedInstitute : user?.instituteId as number}
+                      subjectId={selectedSubject as number}
+                      chapterId={selectedChapter || undefined}
+                      topicId={selectedTopic || undefined}
+                      onSuccess={() => {
+                        // Reset selection state after successful creation
+                        setSelectedChapter(undefined);
+                        setSelectedTopic(undefined);
+                        toast({
+                          title: "Success",
+                          description: "Question was successfully saved",
+                        });
+                      }}
+                    />
+                  )}
                 </CardContent>
               </Card>
             </div>

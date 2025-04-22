@@ -179,34 +179,39 @@ export function QuestionForm({
         return;
       }
 
+      // Determine if we're creating or updating
+      const isUpdate = !!initialData?.id;
+      
       await createQuestion(values);
       toast({
         title: "Success",
-        description: "Question created successfully",
+        description: isUpdate ? "Question updated successfully" : "Question created successfully",
       });
       
       if (onSuccess) onSuccess();
       
-      // Reset form
-      form.reset({
-        instituteId,
-        subjectId,
-        chapterId,
-        topicId,
-        type: QUESTION_TYPES.MCQ_SINGLE,
-        difficulty: DIFFICULTY_LEVELS.MEDIUM,
-        marks: 1,
-        content: "",
-        options: {
-          choices: defaultMcqOptions,
-          correctAnswers: [],
-          solution: ""
-        }
-      });
+      // Only reset form if not updating
+      if (!isUpdate) {
+        form.reset({
+          instituteId,
+          subjectId,
+          chapterId,
+          topicId,
+          type: QUESTION_TYPES.MCQ_SINGLE,
+          difficulty: DIFFICULTY_LEVELS.MEDIUM,
+          marks: 1,
+          content: "",
+          options: {
+            choices: defaultMcqOptions,
+            correctAnswers: [],
+            solution: ""
+          }
+        });
+      }
     } catch (error) {
       toast({
         title: "Error",
-        description: "Failed to create question. Please try again.",
+        description: isUpdate ? "Failed to update question. Please try again." : "Failed to create question. Please try again.",
         variant: "destructive",
       });
     }
