@@ -7,6 +7,7 @@ import Register from "./pages/auth/register";
 import Dashboard from "./pages/dashboard";
 import QuestionBankIndex from "./pages/question-bank/index";
 import QuestionBankCreate from "./pages/question-bank/create";
+import Subjects from "./pages/question-bank/subjects";
 import PaperGeneratorIndex from "./pages/paper-generator/index";
 import PaperGeneratorCreate from "./pages/paper-generator/create";
 import TemplatesIndex from "./pages/templates/index";
@@ -24,6 +25,7 @@ function Router() {
       <Route path="/auth/register" component={Register} />
       <Route path="/question-bank" component={QuestionBankIndex} />
       <Route path="/question-bank/create" component={QuestionBankCreate} />
+      <Route path="/question-bank/subjects" component={Subjects} />
       <Route path="/paper-generator" component={PaperGeneratorIndex} />
       <Route path="/paper-generator/create" component={PaperGeneratorCreate} />
       <Route path="/templates" component={TemplatesIndex} />

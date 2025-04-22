@@ -172,7 +172,16 @@ export default function QuestionBankIndex() {
       <div className="py-6">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
           <div className="flex items-center justify-between">
-            <h1 className="text-2xl font-semibold text-neutral-900">Question Bank</h1>
+            <div>
+              <h1 className="text-2xl font-semibold text-neutral-900">Question Bank</h1>
+              <div className="flex mt-2 space-x-4">
+                <Link href="/question-bank/subjects">
+                  <span className="text-sm text-primary hover:text-primary/80 transition-colors">
+                    Manage Subjects
+                  </span>
+                </Link>
+              </div>
+            </div>
             <Link href="/question-bank/create">
               <Button>
                 <Plus className="mr-2 h-4 w-4" /> Add Question

@@ -484,6 +484,126 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     }
   });
+  
+  // Update subject
+  app.patch("/api/subjects/:id", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN]), async (req, res) => {
+    try {
+      const user = req.user as any;
+      const { id } = req.params;
+      const subjectData = insertSubjectSchema.parse(req.body);
+      
+      // Check if subject exists
+      const [subject] = await db
+        .select()
+        .from(subjects)
+        .where(eq(subjects.id, parseInt(id)));
+      
+      if (!subject) {
+        return res.status(404).json({
+          message: "Subject not found"
+        });
+      }
+      
+      // Check if current user has permission to update this subject
+      if (
+        user.role !== USER_ROLES.SUPER_ADMIN && 
+        (user.instituteId !== subject.instituteId)
+      ) {
+        return res.status(403).json({
+          message: "You don't have permission to update this subject"
+        });
+      }
+      
+      // Update subject
+      const [updatedSubject] = await db
+        .update(subjects)
+        .set({
+          ...subjectData,
+          updatedAt: new Date()
+        })
+        .where(eq(subjects.id, parseInt(id)))
+        .returning();
+      
+      // Log activity
+      await logActivity(
+        user.id,
+        updatedSubject.instituteId,
+        "Subject Updated",
+        { name: updatedSubject.name, code: updatedSubject.code }
+      );
+      
+      res.json({
+        message: "Subject updated successfully",
+        subject: updatedSubject
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({
+          message: "Invalid subject data",
+          errors: error.errors
+        });
+      }
+      console.error("Error updating subject:", error);
+      res.status(500).json({
+        message: "Error updating subject"
+      });
+    }
+  });
+  
+  // Delete subject
+  app.delete("/api/subjects/:id", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN]), async (req, res) => {
+    try {
+      const user = req.user as any;
+      const { id } = req.params;
+      
+      // Check if subject exists
+      const [subject] = await db
+        .select()
+        .from(subjects)
+        .where(eq(subjects.id, parseInt(id)));
+      
+      if (!subject) {
+        return res.status(404).json({
+          message: "Subject not found"
+        });
+      }
+      
+      // Check if current user has permission to delete this subject
+      if (
+        user.role !== USER_ROLES.SUPER_ADMIN && 
+        (user.instituteId !== subject.instituteId)
+      ) {
+        return res.status(403).json({
+          message: "You don't have permission to delete this subject"
+        });
+      }
+      
+      // TODO: Delete associated chapters, topics, and questions
+      // For now, we'll just delete the subject directly
+      
+      // Delete subject
+      await db
+        .delete(subjects)
+        .where(eq(subjects.id, parseInt(id)));
+      
+      // Log activity
+      await logActivity(
+        user.id,
+        subject.instituteId,
+        "Subject Deleted",
+        { name: subject.name, code: subject.code }
+      );
+      
+      res.json({
+        message: "Subject deleted successfully"
+      });
+    } catch (error) {
+      console.error("Error deleting subject:", error);
+      res.status(500).json({
+        message: "Error deleting subject"
+      });
+    }
+  });
 
   // Chapter Routes
   app.get("/api/chapters", requireAuth, async (req, res) => {
