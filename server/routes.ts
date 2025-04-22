@@ -794,13 +794,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      res.json({
+      // Make sure we're sending the response as JSON with the correct content type
+      res.setHeader('Content-Type', 'application/json');
+      res.status(200).json({
         message: "Topic updated successfully",
         topic: updatedTopic
       });
     } catch (error) {
       console.error("ERROR UPDATING TOPIC:", error);
       
+      res.setHeader('Content-Type', 'application/json');
       res.status(500).json({
         message: "Error updating topic",
         details: error instanceof Error ? error.message : String(error)
@@ -818,12 +821,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Use direct SQL for deletion
       await db.execute(sql`DELETE FROM topics WHERE id = ${id}`);
       
-      res.json({
+      // Make sure we're sending the response as JSON with the correct content type
+      res.setHeader('Content-Type', 'application/json');
+      res.status(200).json({
         message: "Topic deleted successfully"
       });
     } catch (error) {
       console.error("ERROR DELETING TOPIC:", error);
       
+      res.setHeader('Content-Type', 'application/json');
       res.status(500).json({
         message: "Error deleting topic",
         details: error instanceof Error ? error.message : String(error)
