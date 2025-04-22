@@ -29,9 +29,15 @@ export function useQuestionBank() {
   const getSubjects = async (instituteId: number) => {
     return queryClient.fetchQuery({
       queryKey: ['/api/subjects', { instituteId }],
-      queryFn: () => apiRequest(`/api/subjects?instituteId=${instituteId}`),
+      queryFn: async () => {
+        const response = await apiRequest(`/api/subjects?instituteId=${instituteId}`);
+        const data = await response.json();
+        console.log("API Response:", data);
+        return data;
+      },
       staleTime: 10 * 60 * 1000, // 10 minutes
     }).then((data: any) => {
+      console.log("Setting subjects:", data.subjects);
       setSubjects(data.subjects || []);
       return data.subjects || [];
     });
@@ -71,7 +77,10 @@ export function useQuestionBank() {
   const getChapters = async (subjectId: number) => {
     return queryClient.fetchQuery({
       queryKey: ['/api/chapters', { subjectId }],
-      queryFn: () => apiRequest(`/api/chapters?subjectId=${subjectId}`),
+      queryFn: async () => {
+        const response = await apiRequest(`/api/chapters?subjectId=${subjectId}`);
+        return response.json();
+      },
       staleTime: 10 * 60 * 1000, // 10 minutes
     }).then((data: any) => {
       setChapters(data.chapters || []);

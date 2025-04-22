@@ -103,7 +103,9 @@ export default function QuestionBankIndex() {
       }
       
       if (instituteId) {
-        await getSubjects(instituteId);
+        console.log("Loading subjects for institute ID:", instituteId);
+        const result = await getSubjects(instituteId);
+        console.log("Loaded subjects:", result);
         setSubjectsLoaded(true);
       }
     };
