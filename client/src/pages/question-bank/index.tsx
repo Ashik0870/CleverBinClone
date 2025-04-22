@@ -125,6 +125,14 @@ export default function QuestionBankIndex() {
     getFilteredQuestions();
   }, [user, selectedInstitute, selectedSubject, selectedDifficulty, selectedType, getQuestions]);
 
+  const handleInstituteChange = (value: string) => {
+    setSelectedInstitute(value);
+    // Reset other selections when institute changes
+    setSelectedSubject(null);
+    setSelectedDifficulty(null);
+    setSelectedType(null);
+  };
+  
   const handleSubjectChange = (value: string) => {
     setSelectedSubject(value);
   };
@@ -178,14 +186,19 @@ export default function QuestionBankIndex() {
       header: "Difficulty",
       cell: ({ row }) => {
         const difficulty = row.getValue("difficulty") as keyof typeof DIFFICULTY_LABELS;
+        
+        // Get appropriate styling based on difficulty
+        let badgeClass = "";
+        if (difficulty === DIFFICULTY_LEVELS.EASY) {
+          badgeClass = "bg-green-100 text-green-800 border-green-200";
+        } else if (difficulty === DIFFICULTY_LEVELS.MEDIUM) {
+          badgeClass = "bg-yellow-100 text-yellow-800 border-yellow-200";
+        } else {
+          badgeClass = "bg-red-100 text-red-800 border-red-200";
+        }
+        
         return (
-          <Badge variant={
-            difficulty === DIFFICULTY_LEVELS.EASY 
-              ? "success" 
-              : difficulty === DIFFICULTY_LEVELS.MEDIUM 
-                ? "warning" 
-                : "destructive"
-          }>
+          <Badge variant="outline" className={badgeClass}>
             {DIFFICULTY_LABELS[difficulty]}
           </Badge>
         );
@@ -252,10 +265,32 @@ export default function QuestionBankIndex() {
                 <CardDescription>Filter questions by subject, difficulty, and type</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+                <div className={`grid grid-cols-1 gap-4 ${user?.role === 'SUPER_ADMIN' ? 'md:grid-cols-3 lg:grid-cols-5' : 'md:grid-cols-4'}`}>
+                  {/* Institute selector for super admin */}
+                  {user?.role === 'SUPER_ADMIN' && (
+                    <div className="md:col-span-1 lg:col-span-1">
+                      <label className="block text-sm font-medium text-neutral-700 mb-1">Institute <span className="text-red-500">*</span></label>
+                      <Select 
+                        onValueChange={handleInstituteChange}
+                        value={selectedInstitute || undefined}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select an institute" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {institutes.map((institute) => (
+                            <SelectItem key={institute.id} value={institute.id.toString()}>
+                              {institute.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+
                   <div>
                     <label className="block text-sm font-medium text-neutral-700 mb-1">Subject</label>
-                    <Select onValueChange={handleSubjectChange}>
+                    <Select onValueChange={handleSubjectChange} value={selectedSubject || undefined}>
                       <SelectTrigger>
                         <SelectValue placeholder="Select a subject" />
                       </SelectTrigger>
@@ -331,7 +366,13 @@ export default function QuestionBankIndex() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                {!selectedSubject ? (
+                {user?.role === 'SUPER_ADMIN' && !selectedInstitute ? (
+                  <div className="text-center py-10 text-neutral-500">
+                    <Filter className="mx-auto h-12 w-12 text-neutral-400 mb-4" />
+                    <h3 className="text-lg font-medium mb-1">Select an Institute</h3>
+                    <p>As a Super Admin, you need to select an institute first</p>
+                  </div>
+                ) : !selectedSubject ? (
                   <div className="text-center py-10 text-neutral-500">
                     <Filter className="mx-auto h-12 w-12 text-neutral-400 mb-4" />
                     <h3 className="text-lg font-medium mb-1">Select a Subject</h3>
