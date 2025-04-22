@@ -143,22 +143,42 @@ export default function TopicsPage() {
     },
   });
 
-  // Fetch subjects and on component mount
+  // State for selected institute (for SUPER_ADMIN)
+  const [selectedInstitute, setSelectedInstitute] = useState<number | null>(user?.instituteId || null);
+  const [institutes, setInstitutes] = useState<{ id: number; name: string }[]>([]);
+
+  // Fetch institutes if user is SUPER_ADMIN, or fetch subjects if regular user
   useEffect(() => {
-    const fetchSubjects = async () => {
+    const fetchData = async () => {
       try {
         setIsLoading(true);
         
-        // Fetch subjects
-        if (user?.instituteId) {
+        if (user?.role === USER_ROLES.SUPER_ADMIN) {
+          // Fetch institutes for SUPER_ADMIN
+          try {
+            const response = await fetch('/api/institutes/public');
+            const data = await response.json();
+            if (data.institutes) {
+              setInstitutes(data.institutes);
+            }
+          } catch (error) {
+            console.error("Error fetching institutes:", error);
+          }
+          
+          // If an institute is selected, fetch its subjects
+          if (selectedInstitute) {
+            await getSubjects(selectedInstitute);
+          }
+        } else if (user?.instituteId) {
+          // Regular user with instituteId - fetch subjects directly
           await getSubjects(user.instituteId);
         }
         
       } catch (error) {
-        console.error("Error fetching subjects:", error);
+        console.error("Error fetching data:", error);
         toast({
           title: "Error",
-          description: "Failed to load subjects. Please try again.",
+          description: "Failed to load data. Please try again.",
           variant: "destructive",
         });
       } finally {
@@ -167,9 +187,9 @@ export default function TopicsPage() {
     };
 
     if (user) {
-      fetchSubjects();
+      fetchData();
     }
-  }, [user, toast]);
+  }, [user, selectedInstitute, toast]);
 
   // Fetch chapters when a subject is selected
   useEffect(() => {
@@ -386,12 +406,37 @@ export default function TopicsPage() {
             </p>
           </div>
           <div className="flex space-x-2">
+            {/* Institute selector for SUPER_ADMIN */}
+            {user?.role === USER_ROLES.SUPER_ADMIN && (
+              <Select
+                onValueChange={(value) => {
+                  setSelectedInstitute(Number(value));
+                  setSelectedSubject(null);
+                  setSelectedChapter(null);
+                }}
+                value={selectedInstitute?.toString() || ""}
+              >
+                <SelectTrigger className="w-[200px]">
+                  <SelectValue placeholder="Select an institute" />
+                </SelectTrigger>
+                <SelectContent>
+                  {institutes.map((institute) => (
+                    <SelectItem key={institute.id} value={institute.id.toString()}>
+                      {institute.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            
+            {/* Subject selector */}
             <Select
               onValueChange={(value) => {
                 setSelectedSubject(Number(value));
                 setSelectedChapter(null);
               }}
               value={selectedSubject?.toString() || ""}
+              disabled={user?.role === USER_ROLES.SUPER_ADMIN && !selectedInstitute}
             >
               <SelectTrigger className="w-[200px]">
                 <SelectValue placeholder="Select a subject" />
@@ -405,6 +450,7 @@ export default function TopicsPage() {
               </SelectContent>
             </Select>
             
+            {/* Chapter selector */}
             <Select
               onValueChange={(value) => setSelectedChapter(Number(value))}
               value={selectedChapter?.toString() || ""}
