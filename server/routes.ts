@@ -731,27 +731,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const user = req.user as any;
       const topicData = insertTopicSchema.parse(req.body);
       
-      // Verify the chapter exists and user has access to it
-      const [chapter] = await db
-        .select({
-          id: chapters.id,
-          name: chapters.name,
-          subjectId: chapters.subjectId,
-          instituteId: subjects.instituteId
-        })
+      // First, verify the chapter exists
+      const [chapterResult] = await db
+        .select()
         .from(chapters)
-        .innerJoin(subjects, eq(subjects.id, chapters.subjectId))
         .where(eq(chapters.id, topicData.chapterId));
       
-      if (!chapter) {
+      if (!chapterResult) {
         return res.status(404).json({
           message: "Chapter not found"
         });
       }
       
+      // Then, get the subject to check permissions
+      const [subjectResult] = await db
+        .select()
+        .from(subjects)
+        .where(eq(subjects.id, chapterResult.subjectId));
+      
+      if (!subjectResult) {
+        return res.status(404).json({
+          message: "Subject not found for this chapter"
+        });
+      }
+      
+      // Check permissions based on the institute from the subject
       if (
         user.role !== USER_ROLES.SUPER_ADMIN && 
-        user.instituteId !== chapter.instituteId
+        user.instituteId !== subjectResult.instituteId
       ) {
         return res.status(403).json({
           message: "You don't have permission to create topics for this chapter"
@@ -767,7 +774,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Log activity
       await logActivity(
         user.id,
-        chapter.instituteId,
+        subjectResult.instituteId,
         "Topic Created",
         { name: newTopic.name, chapterId: newTopic.chapterId }
       );
@@ -785,7 +792,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       console.error("Error creating topic:", error);
       res.status(500).json({
-        message: "Error creating topic",
+        message: "Error creating topic", 
         details: error instanceof Error ? error.message : String(error)
       });
     }
