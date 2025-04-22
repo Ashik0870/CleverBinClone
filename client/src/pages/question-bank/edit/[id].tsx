@@ -1,87 +1,95 @@
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
-import { useState, useEffect } from "react";
-import { useLocation, useParams, Link } from "wouter";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { useEffect, useState } from "react";
+import { useParams, useLocation } from "wouter";
 import { useQuestionBank } from "@/hooks/use-question-bank";
+import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
-import { 
-  Card, 
-  CardContent, 
-  CardHeader, 
-  CardTitle,
-  CardDescription,
-  CardFooter
-} from "@/components/ui/card";
+import { Loader2, ArrowLeft, Save } from "lucide-react";
 import { QuestionForm } from "@/components/custom/question-form";
-import { ArrowLeft } from "lucide-react";
-import { Question } from "@shared/schema";
 
 export default function EditQuestion() {
   const { id } = useParams();
+  const questionId = parseInt(id);
   const [_, navigate] = useLocation();
   const { toast } = useToast();
-  const { questions, getQuestions, updateQuestion } = useQuestionBank();
-  const [question, setQuestion] = useState<Question | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { user } = useAuth();
+  const { getQuestion, updateQuestion } = useQuestionBank();
+  const [question, setQuestion] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     const fetchQuestion = async () => {
-      setIsLoading(true);
-      try {
-        // Try to find the question in the current list first
-        const questionId = parseInt(id);
-        let foundQuestion = questions.find(q => q.id === questionId);
-        
-        // If not found, fetch it directly
-        if (!foundQuestion) {
-          const response = await fetch(`/api/questions/${questionId}`);
-          if (!response.ok) {
-            throw new Error(`Failed to fetch question: ${response.status}`);
-          }
-          const data = await response.json();
-          foundQuestion = data.question;
-        }
-        
-        if (foundQuestion) {
-          setQuestion(foundQuestion);
-        } else {
-          toast({
-            title: "Error",
-            description: "Question not found",
-            variant: "destructive"
-          });
-          navigate("/question-bank");
-        }
-      } catch (error: any) {
-        console.error("Error fetching question:", error);
+      if (isNaN(questionId)) {
         toast({
-          title: "Error",
-          description: error.message || "Failed to fetch question",
-          variant: "destructive"
+          title: "Invalid question ID",
+          description: "The question ID is not valid",
+          variant: "destructive",
         });
         navigate("/question-bank");
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const questionData = await getQuestion(questionId);
+        if (!questionData) {
+          toast({
+            title: "Question not found",
+            description: "The requested question could not be found",
+            variant: "destructive",
+          });
+          navigate("/question-bank");
+          return;
+        }
+
+        setQuestion(questionData);
+      } catch (error: any) {
+        toast({
+          title: "Error loading question",
+          description: error.message || "Failed to load question details",
+          variant: "destructive",
+        });
       } finally {
-        setIsLoading(false);
+        setLoading(false);
       }
     };
-    
-    fetchQuestion();
-  }, [id, questions, navigate, toast]);
 
-  const handleSubmit = async (data: any) => {
+    fetchQuestion();
+  }, [questionId, getQuestion, navigate, toast]);
+
+  const handleSubmit = async (formData: any) => {
+    if (!question) return;
+
+    setSaving(true);
     try {
-      await updateQuestion(parseInt(id), data);
+      // Prepare the question data for update
+      const updatedQuestion = {
+        ...formData,
+        id: question.id,
+        instituteId: question.instituteId,
+      };
+
+      // Update the question
+      await updateQuestion(questionId, updatedQuestion);
+
       toast({
-        title: "Success",
-        description: "Question updated successfully"
+        title: "Question updated",
+        description: "The question has been updated successfully",
       });
+
+      // Navigate back to the question bank
       navigate("/question-bank");
     } catch (error: any) {
       toast({
-        title: "Error",
-        description: error.message || "Failed to update question",
-        variant: "destructive"
+        title: "Error updating question",
+        description: error.message || "Failed to update the question",
+        variant: "destructive",
       });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -89,44 +97,51 @@ export default function EditQuestion() {
     <DashboardLayout>
       <div className="py-6">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
-          <div className="flex items-center mb-6">
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className="mr-2" 
-              onClick={() => navigate("/question-bank")}
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Questions
-            </Button>
-          </div>
-          <h1 className="text-2xl font-semibold text-neutral-900 mb-6">Edit Question</h1>
-          
-          {isLoading ? (
-            <div className="flex justify-center items-center py-10">
-              <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div>
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center">
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => navigate("/question-bank")}
+                className="mr-4"
+              >
+                <ArrowLeft className="h-4 w-4 mr-2" />
+                Back to Questions
+              </Button>
+              <h1 className="text-2xl font-semibold text-neutral-900">Edit Question</h1>
             </div>
-          ) : question ? (
-            <QuestionForm 
-              initialValues={question}
-              onSubmit={handleSubmit}
-              isEdit={true}
-            />
-          ) : (
-            <Card>
-              <CardContent className="py-10">
-                <div className="text-center">
-                  <h3 className="text-lg font-medium mb-2">Question not found</h3>
-                  <p className="text-neutral-500 mb-4">The question you're looking for doesn't exist or you don't have permission to view it.</p>
-                  <Link href="/question-bank">
-                    <Button>
-                      Go back to Question Bank
-                    </Button>
-                  </Link>
+          </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Question Details</CardTitle>
+              <CardDescription>
+                Update the question information below
+              </CardDescription>
+            </CardHeader>
+
+            <CardContent>
+              {loading ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
                 </div>
-              </CardContent>
-            </Card>
-          )}
+              ) : question ? (
+                <QuestionForm 
+                  defaultValues={question} 
+                  onSubmit={handleSubmit}
+                  submitButtonLabel="Update Question"
+                  submitButtonIcon={<Save className="mr-2 h-4 w-4" />}
+                  isSubmitting={saving}
+                  showCancelButton={true}
+                  onCancel={() => navigate("/question-bank")}
+                />
+              ) : (
+                <div className="text-center py-8 text-neutral-500">
+                  <p>Question not found or you don't have permission to edit it.</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </div>
       </div>
     </DashboardLayout>

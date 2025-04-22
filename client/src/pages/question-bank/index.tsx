@@ -5,6 +5,14 @@ import { useQuestionBank } from "@/hooks/use-question-bank";
 import { useAuth } from "@/hooks/use-auth";
 import { Plus, Search, Filter, Edit, Upload, FileUp } from "lucide-react";
 import { Link, useLocation } from "wouter";
+import { QuestionImport } from "@/components/custom/question-import";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   Card,
@@ -491,6 +499,28 @@ export default function QuestionBankIndex() {
           </div>
         </div>
       </div>
+
+      {/* Question Import Dialog */}
+      <Dialog open={showImport} onOpenChange={setShowImport}>
+        <DialogContent className="max-w-4xl">
+          <DialogHeader>
+            <DialogTitle>Import Questions</DialogTitle>
+            <DialogDescription>
+              Upload a CSV or Excel file with questions to import into the question bank
+            </DialogDescription>
+          </DialogHeader>
+          
+          {selectedSubject && (
+            <QuestionImport 
+              instituteId={user?.role === 'SUPER_ADMIN' && selectedInstitute 
+                ? parseInt(selectedInstitute) 
+                : user?.instituteId || 0}
+              subjectId={parseInt(selectedSubject)}
+              onImportComplete={handleImportComplete}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </DashboardLayout>
   );
 }
