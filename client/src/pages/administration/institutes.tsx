@@ -362,7 +362,31 @@ export default function InstitutesAdministration() {
         </Card>
 
         {/* Add Institute Dialog */}
-        <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+        <Dialog 
+          open={isAddDialogOpen} 
+          onOpenChange={(open) => {
+            if (!open) {
+              form.reset({
+                name: "",
+                code: "",
+                subdomain: "",
+                contactEmail: "",
+                logoUrl: "",
+                address: "",
+                contactPhone: "",
+                settings: {
+                  headerText: "",
+                  footerText: "",
+                  primaryColor: "#3b82f6",
+                  secondaryColor: "#f3f4f6",
+                  watermarkText: "",
+                  examNameTemplate: "{subject} - {term} Examination",
+                }
+              });
+            }
+            setIsAddDialogOpen(open);
+          }}
+        >
           <DialogContent className="sm:max-w-[480px] max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Add New Institute</DialogTitle>
@@ -475,7 +499,32 @@ export default function InstitutesAdministration() {
         </Dialog>
 
         {/* Edit Institute Dialog */}
-        <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <Dialog 
+          open={isEditDialogOpen} 
+          onOpenChange={(open) => {
+            if (!open) {
+              form.reset({
+                name: "",
+                code: "",
+                subdomain: "",
+                contactEmail: "",
+                logoUrl: "",
+                address: "",
+                contactPhone: "",
+                settings: {
+                  headerText: "",
+                  footerText: "",
+                  primaryColor: "#3b82f6",
+                  secondaryColor: "#f3f4f6",
+                  watermarkText: "",
+                  examNameTemplate: "{subject} - {term} Examination",
+                }
+              });
+              setSelectedInstitute(null);
+            }
+            setIsEditDialogOpen(open);
+          }}
+        >
           <DialogContent className="sm:max-w-[480px] max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Edit Institute</DialogTitle>
@@ -588,7 +637,14 @@ export default function InstitutesAdministration() {
         </Dialog>
 
         {/* Delete Institute Confirmation Dialog */}
-        <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <Dialog 
+          open={isDeleteDialogOpen} 
+          onOpenChange={(open) => {
+            if (!open) {
+              setSelectedInstitute(null);
+            }
+            setIsDeleteDialogOpen(open);
+          }}>
           <DialogContent className="sm:max-w-[425px]">
             <DialogHeader>
               <DialogTitle>Confirm Deletion</DialogTitle>

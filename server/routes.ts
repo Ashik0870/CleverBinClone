@@ -294,13 +294,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Delete institute
       await db.delete(institutes).where(eq(institutes.id, id));
       
-      // Log activity
-      await logActivity(
-        user.id,
-        user.instituteId || 0, // Use super admin's institute or 0
-        "Institute Deleted",
-        { name: institute.name, id }
-      );
+      // If user has an instituteId, log the activity there
+      if (user.instituteId) {
+        await logActivity(
+          user.id,
+          user.instituteId,
+          "Institute Deleted",
+          { name: institute.name, id }
+        );
+      }
+      // If no instituteId, we skip logging since we can't log without a valid instituteId
       
       res.json({
         message: "Institute deleted successfully"
