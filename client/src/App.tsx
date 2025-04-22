@@ -17,6 +17,7 @@ import AnalyticsIndex from "./pages/analytics/index";
 import UsersAdministration from "./pages/administration/users";
 import InstitutesAdministration from "./pages/administration/institutes";
 import SettingsAdministration from "./pages/administration/settings";
+import ApiTest from "./pages/api-test";
 import { AuthProvider } from "./hooks/use-auth";
 
 function Router() {
@@ -37,6 +38,7 @@ function Router() {
       <Route path="/administration/users" component={UsersAdministration} />
       <Route path="/administration/institutes" component={InstitutesAdministration} />
       <Route path="/administration/settings" component={SettingsAdministration} />
+      <Route path="/api-test" component={ApiTest} />
       <Route component={NotFound} />
     </Switch>
   );
