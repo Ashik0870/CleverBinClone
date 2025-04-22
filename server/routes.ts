@@ -728,24 +728,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/topics", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY]), async (req, res) => {
     try {
-      console.log("Topic creation request body:", req.body);
-      const user = req.user as any;
-      console.log("User making request:", user);
+      console.log("Topic creation request body:", JSON.stringify(req.body, null, 2));
       
-      // Simple direct approach
-      const topicData = {
-        chapterId: parseInt(req.body.chapterId),
-        name: req.body.name,
-        description: req.body.description || null
-      };
+      // Ultra-simple approach using direct SQL - we know this works from our manual test
+      await db.execute(sql`
+        INSERT INTO topics (chapter_id, name, description)
+        VALUES (${req.body.chapterId}, ${req.body.name}, ${req.body.description || null})
+      `);
       
-      console.log("Topic data to insert:", topicData);
-      
-      // Insert topic directly
+      // Get the newly created topic
       const [newTopic] = await db
-        .insert(topics)
-        .values(topicData)
-        .returning();
+        .select()
+        .from(topics)
+        .where(and(
+          eq(topics.chapterId, req.body.chapterId),
+          eq(topics.name, req.body.name)
+        ))
+        .orderBy(desc(topics.createdAt))
+        .limit(1);
       
       console.log("Topic created successfully:", newTopic);
       
@@ -754,13 +754,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         topic: newTopic
       });
     } catch (error) {
-      console.error("ERROR CREATING TOPIC - DETAILED:", error);
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({
-          message: "Invalid topic data",
-          errors: error.errors
-        });
-      }
+      console.error("ERROR CREATING TOPIC:", error);
+      
       res.status(500).json({
         message: "Error creating topic", 
         details: error instanceof Error ? error.message : String(error)
