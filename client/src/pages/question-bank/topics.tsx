@@ -253,6 +253,8 @@ export default function TopicsPage() {
   const handleAddTopic = async (values: TopicFormValues) => {
     try {
       // Use the createTopic function from the hook
+      // This function uses the regular API, not our special direct endpoints
+      // Since the issue is with updating and deleting, not with creating
       const newTopic = await createTopic({
         chapterId: values.chapterId,
         name: values.name,
@@ -292,8 +294,8 @@ export default function TopicsPage() {
     try {
       console.log("Updating topic in component:", selectedTopic.id, values);
       
-      // Use direct database update as a workaround
-      await fetch(`/api/direct-topic-update`, {
+      // Use the dedicated direct SQL API endpoint
+      const response = await fetch(`/direct-sql-api/update-topic`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -306,6 +308,14 @@ export default function TopicsPage() {
         }),
         credentials: 'include'
       });
+      
+      // Parse the response
+      const result = await response.json();
+      console.log("Topic update response:", result);
+      
+      if (!result.success) {
+        throw new Error(result.message || "Failed to update topic");
+      }
       
       // Refresh topics list immediately
       if (selectedChapter) {
@@ -336,8 +346,8 @@ export default function TopicsPage() {
     try {
       console.log("Deleting topic in component:", selectedTopic.id);
       
-      // Use direct database delete as a workaround
-      await fetch(`/api/direct-topic-delete`, {
+      // Use the dedicated direct SQL API endpoint
+      const response = await fetch(`/direct-sql-api/delete-topic`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -347,6 +357,14 @@ export default function TopicsPage() {
         }),
         credentials: 'include'
       });
+      
+      // Parse the response
+      const result = await response.json();
+      console.log("Topic delete response:", result);
+      
+      if (!result.success) {
+        throw new Error(result.message || "Failed to delete topic");
+      }
       
       // Refresh topics list immediately
       if (selectedChapter) {
