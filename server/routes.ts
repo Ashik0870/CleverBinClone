@@ -733,9 +733,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Verify the chapter exists and user has access to it
       const [chapter] = await db
-        .select()
+        .select({
+          id: chapters.id,
+          name: chapters.name,
+          subjectId: chapters.subjectId,
+          instituteId: subjects.instituteId
+        })
         .from(chapters)
-        .join(subjects, eq(subjects.id, chapters.subjectId))
+        .innerJoin(subjects, eq(subjects.id, chapters.subjectId))
         .where(eq(chapters.id, topicData.chapterId));
       
       if (!chapter) {
