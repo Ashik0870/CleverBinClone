@@ -218,7 +218,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/institutes/:id", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN]), requireInstituteAccess, async (req, res) => {
+  app.patch("/api/institutes/:id", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN]), async (req, res) => {
     try {
       const user = req.user as any;
       const id = parseInt(req.params.id);
@@ -287,6 +287,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           message: "Cannot delete institute with active users. Please reassign or delete users first."
         });
       }
+      
+      // Delete related activities first
+      await db.delete(activities).where(eq(activities.instituteId, id));
       
       // Delete institute
       await db.delete(institutes).where(eq(institutes.id, id));
