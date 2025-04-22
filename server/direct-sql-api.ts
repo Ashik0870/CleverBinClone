@@ -397,5 +397,60 @@ router.get('/direct-subjects', async (req: Request, res: Response) => {
   }
 });
 
+// Delete question endpoint - for development testing only
+router.delete('/direct-questions/:id', async (req: Request, res: Response) => {
+  console.log("[DIRECT SQL] Delete question request for ID:", req.params.id);
+  
+  try {
+    const questionId = parseInt(req.params.id);
+    
+    if (isNaN(questionId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid question ID"
+      });
+    }
+    
+    // First, check if the question exists
+    const checkResult = await pool.query(
+      "SELECT id FROM questions WHERE id = $1",
+      [questionId]
+    );
+    
+    if (checkResult.rowCount === 0) {
+      return res.status(404).json({
+        success: false,
+        message: `Question with ID ${questionId} not found`
+      });
+    }
+    
+    // Delete the question
+    const deleteResult = await pool.query(
+      "DELETE FROM questions WHERE id = $1 RETURNING id",
+      [questionId]
+    );
+    
+    if (deleteResult.rowCount === 0) {
+      return res.status(500).json({
+        success: false,
+        message: "Failed to delete question"
+      });
+    }
+    
+    return res.json({
+      success: true,
+      message: "Question deleted successfully",
+      id: deleteResult.rows[0].id
+    });
+    
+  } catch (error) {
+    console.error("[DIRECT SQL] Error deleting question:", error);
+    return res.status(500).json({
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to delete question"
+    });
+  }
+});
+
 // Export the router for use in the main app
 export default router;

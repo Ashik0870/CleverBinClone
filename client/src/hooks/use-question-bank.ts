@@ -260,20 +260,30 @@ export function useQuestionBank() {
   // Delete an existing question
   const { mutateAsync: deleteQuestionMutation, isPending: isDeletingQuestion } = useMutation({
     mutationFn: async (id: number) => {
-      const response = await apiRequest({
-        method: 'DELETE',
-        url: `/api/questions/${id}`,
-      });
-      return response.json();
+      try {
+        // Use direct SQL API for testing
+        const response = await fetch(`/direct-sql-api/direct-questions/${id}`, {
+          method: 'DELETE',
+        });
+        return await response.json();
+      } catch (error) {
+        console.error('Error deleting question:', error);
+        throw error;
+      }
     },
     onSuccess: () => {
       // Invalidate and reload questions
       queryClient.invalidateQueries({ queryKey: ['/api/questions'] });
+      console.log("Question deleted successfully");
     },
+    onError: (error) => {
+      console.error("Error in delete mutation:", error);
+    }
   });
   
   // Wrapper function to make the API easier to use
   const deleteQuestion = async (id: number) => {
+    console.log(`Deleting question with ID: ${id}`);
     return deleteQuestionMutation(id);
   };
 

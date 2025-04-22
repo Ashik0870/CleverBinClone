@@ -50,11 +50,13 @@ export default function QuestionBankIndex() {
   const { user } = useAuth();
   const { 
     getSubjects, 
-    getQuestions, 
+    getQuestions,
+    deleteQuestion, 
     subjects, 
     questions, 
     isLoadingSubjects, 
-    isLoadingQuestions 
+    isLoadingQuestions,
+    isDeletingQuestion
   } = useQuestionBank();
   
   // Add states for institutes
@@ -182,6 +184,48 @@ export default function QuestionBankIndex() {
   const handleEditQuestion = (questionId: number) => {
     navigate(`/question-bank/edit/${questionId}`);
   };
+  
+  // State for delete confirmation dialog
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [questionToDelete, setQuestionToDelete] = useState<number | null>(null);
+  
+  const handleDeleteQuestion = async () => {
+    if (!questionToDelete) return;
+    
+    try {
+      await deleteQuestion(questionToDelete);
+      
+      // Refresh questions after delete
+      if (selectedSubject) {
+        const instituteId = user?.role === 'SUPER_ADMIN' && selectedInstitute 
+          ? parseInt(selectedInstitute) 
+          : user?.instituteId;
+        
+        if (instituteId) {
+          const filters: any = {
+            instituteId,
+            subjectId: parseInt(selectedSubject)
+          };
+          
+          if (selectedDifficulty && selectedDifficulty !== 'all_difficulties') {
+            filters.difficulty = selectedDifficulty;
+          }
+          
+          if (selectedType && selectedType !== 'all_types') {
+            filters.type = selectedType;
+          }
+          
+          getQuestions(filters);
+        }
+      }
+      
+      // Close dialog
+      setIsDeleteDialogOpen(false);
+      setQuestionToDelete(null);
+    } catch (error) {
+      console.error('Error deleting question:', error);
+    }
+  };
 
   const handleImportComplete = () => {
     // Refresh questions
@@ -298,6 +342,18 @@ export default function QuestionBankIndex() {
             >
               <Edit className="h-4 w-4" />
               <span className="sr-only">Edit</span>
+            </Button>
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={() => {
+                setQuestionToDelete(question.id);
+                setIsDeleteDialogOpen(true);
+              }}
+              className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
+            >
+              <Trash2 className="h-4 w-4" />
+              <span className="sr-only">Delete</span>
             </Button>
           </div>
         );
@@ -521,6 +577,43 @@ export default function QuestionBankIndex() {
               onImportComplete={handleImportComplete}
             />
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center">
+              <AlertTriangle className="h-5 w-5 text-red-500 mr-2" />
+              Delete Question
+            </DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete this question? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end space-x-2 mt-4">
+            <Button 
+              variant="outline" 
+              onClick={() => setIsDeleteDialogOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button 
+              variant="destructive" 
+              onClick={handleDeleteQuestion}
+              disabled={isDeletingQuestion}
+            >
+              {isDeletingQuestion ? (
+                <>
+                  <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
+                  Deleting...
+                </>
+              ) : (
+                "Delete Question"
+              )}
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </DashboardLayout>
