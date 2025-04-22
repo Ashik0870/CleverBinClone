@@ -357,5 +357,45 @@ router.get('/direct-questions', async (req: Request, res: Response) => {
   }
 });
 
+// Direct endpoint for subjects
+router.get('/direct-subjects', async (req: Request, res: Response) => {
+  try {
+    const instituteId = req.query.instituteId;
+    console.log("[DIRECT SQL] Getting subjects for institute:", instituteId);
+    
+    let query = "SELECT * FROM subjects";
+    const params: any[] = [];
+    
+    if (instituteId) {
+      query += " WHERE institute_id = $1";
+      params.push(instituteId);
+    }
+    
+    query += " ORDER BY name ASC";
+    
+    const result = await pool.query(query, params);
+    console.log("[DIRECT SQL] Found subjects:", result.rows);
+    
+    res.json({
+      success: true,
+      subjects: result.rows.map(row => ({
+        id: row.id,
+        instituteId: row.institute_id,
+        name: row.name,
+        code: row.code,
+        createdAt: row.created_at,
+        updatedAt: row.updated_at
+      }))
+    });
+  } catch (error) {
+    console.error("[DIRECT SQL] Error fetching subjects:", error);
+    res.status(500).json({ 
+      success: false,
+      message: "Error fetching subjects", 
+      error: String(error) 
+    });
+  }
+});
+
 // Export the router for use in the main app
 export default router;

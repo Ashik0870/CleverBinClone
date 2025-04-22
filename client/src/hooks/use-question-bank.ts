@@ -122,7 +122,10 @@ export function useQuestionBank() {
   const getTopics = async (chapterId: number) => {
     return queryClient.fetchQuery({
       queryKey: ['/api/topics', { chapterId }],
-      queryFn: () => apiRequest(`/api/topics?chapterId=${chapterId}`),
+      queryFn: async () => {
+        const response = await apiRequest(`/api/topics?chapterId=${chapterId}`);
+        return response.json();
+      },
       staleTime: 10 * 60 * 1000, // 10 minutes
     }).then((data: any) => {
       setTopics(data.topics || []);
@@ -180,7 +183,10 @@ export function useQuestionBank() {
     
     return queryClient.fetchQuery({
       queryKey: ['/api/questions', filters],
-      queryFn: () => apiRequest(`/api/questions?${queryParams.toString()}`),
+      queryFn: async () => {
+        const response = await apiRequest(`/api/questions?${queryParams.toString()}`);
+        return response.json();
+      },
       staleTime: 5 * 60 * 1000, // 5 minutes
     }).then((data: any) => {
       setQuestions(data.questions || []);
@@ -192,7 +198,10 @@ export function useQuestionBank() {
   const getQuestion = async (id: number) => {
     return queryClient.fetchQuery({
       queryKey: ['/api/questions', id],
-      queryFn: () => apiRequest(`/api/questions/${id}`),
+      queryFn: async () => {
+        const response = await apiRequest(`/api/questions/${id}`);
+        return response.json();
+      },
       staleTime: 5 * 60 * 1000, // 5 minutes
     }).then((data: any) => {
       return data.question;
@@ -201,12 +210,13 @@ export function useQuestionBank() {
 
   // Create a new question
   const { mutateAsync: createQuestion, isPending: isCreatingQuestion } = useMutation({
-    mutationFn: (questionData: any) => {
-      return apiRequest({
+    mutationFn: async (questionData: any) => {
+      const response = await apiRequest({
         method: 'POST',
         url: '/api/questions',
         data: questionData,
       });
+      return response.json();
     },
     onSuccess: () => {
       // Invalidate and reload questions
@@ -216,12 +226,13 @@ export function useQuestionBank() {
 
   // Update an existing question
   const { mutateAsync: updateQuestionMutation, isPending: isUpdatingQuestion } = useMutation({
-    mutationFn: ({ id, data }: { id: number; data: any }) => {
-      return apiRequest({
+    mutationFn: async ({ id, data }: { id: number; data: any }) => {
+      const response = await apiRequest({
         method: 'PATCH',
         url: `/api/questions/${id}`,
         data,
       });
+      return response.json();
     },
     onSuccess: (_, variables) => {
       // Invalidate and reload questions
