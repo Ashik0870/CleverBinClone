@@ -156,9 +156,8 @@ export default function ChaptersPage() {
       
       try {
         setIsLoading(true);
-        const chaptersRes = await apiRequest("GET", `/api/chapters?subjectId=${selectedSubject}`);
-        const chaptersData = await chaptersRes.json();
-        setChapters(chaptersData.chapters);
+        const fetchedChapters = await getChapters(selectedSubject);
+        setChapters(fetchedChapters);
       } catch (error) {
         console.error("Error fetching chapters:", error);
         toast({
@@ -172,15 +171,26 @@ export default function ChaptersPage() {
     };
 
     fetchChapters();
-  }, [selectedSubject, toast]);
+  }, [selectedSubject, getChapters, toast]);
 
   // Handler for adding a new chapter
   const handleAddChapter = async (values: ChapterFormValues) => {
     try {
-      const res = await apiRequest("POST", "/api/chapters", values);
-      const newChapter = await res.json();
+      // Use the createChapter function from the hook
+      const newChapter = await createChapter({
+        subjectId: values.subjectId,
+        name: values.name,
+        code: values.code,
+        description: values.description
+      });
       
-      setChapters((prevChapters) => [...prevChapters, newChapter.chapter]);
+      // Refresh the chapter list
+      if (selectedSubject) {
+        const updatedChapters = await getChapters(selectedSubject);
+        setChapters(updatedChapters);
+      }
+      
+      // Close dialog and reset form
       setIsAddDialogOpen(false);
       form.reset({
         name: "",
@@ -191,7 +201,7 @@ export default function ChaptersPage() {
       
       toast({
         title: "Success",
-        description: `${newChapter.chapter.name} has been added successfully.`,
+        description: `${values.name} has been added successfully.`,
       });
     } catch (error: any) {
       console.error("Error adding chapter:", error);
