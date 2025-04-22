@@ -52,9 +52,9 @@ export default function Register() {
           <p className="text-sm text-neutral-600">
             Need help setting up your institute?{" "}
             <Link href="/contact">
-              <a className="font-medium text-primary-600 hover:text-primary-500">
+              <span className="font-medium text-primary-600 hover:text-primary-500 cursor-pointer">
                 Contact Support
-              </a>
+              </span>
             </Link>
           </p>
         </div>

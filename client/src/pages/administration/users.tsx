@@ -118,7 +118,7 @@ export default function UsersAdministration() {
         setIsLoading(true);
         const res = await apiRequest(
           "GET", 
-          currentUser?.role === USER_ROLES.SUPER_ADMIN 
+          currentUser?.role === "SUPER_ADMIN" 
             ? "/api/users" 
             : `/api/users?instituteId=${currentUser?.instituteId}`
         );
@@ -240,13 +240,13 @@ export default function UsersAdministration() {
 
   const canManageUser = (user: User) => {
     // Super admin can manage all users
-    if (currentUser?.role === USER_ROLES.SUPER_ADMIN) return true;
+    if (currentUser?.role === "SUPER_ADMIN") return true;
     
     // Institute admin can manage faculty and reviewers in their institute
-    if (currentUser?.role === USER_ROLES.INSTITUTE_ADMIN) {
+    if (currentUser?.role === "INSTITUTE_ADMIN") {
       return (
         user.instituteId === currentUser.instituteId &&
-        (user.role === USER_ROLES.FACULTY || user.role === USER_ROLES.REVIEWER)
+        (user.role === "FACULTY" || user.role === "REVIEWER")
       );
     }
     
@@ -263,8 +263,8 @@ export default function UsersAdministration() {
               Manage user accounts and permissions
             </p>
           </div>
-          {(currentUser?.role === USER_ROLES.SUPER_ADMIN || 
-            currentUser?.role === USER_ROLES.INSTITUTE_ADMIN) && (
+          {(currentUser?.role === "SUPER_ADMIN" || 
+            currentUser?.role === "INSTITUTE_ADMIN") && (
             <Button onClick={() => {
               form.reset();
               setIsAddDialogOpen(true);
@@ -279,7 +279,7 @@ export default function UsersAdministration() {
           <CardHeader>
             <CardTitle>Users</CardTitle>
             <CardDescription>
-              View and manage users in your {currentUser?.role === USER_ROLES.SUPER_ADMIN ? 'system' : 'institution'}
+              View and manage users in your {currentUser?.role === "SUPER_ADMIN" ? 'system' : 'institution'}
             </CardDescription>
           </CardHeader>
           <CardContent>
