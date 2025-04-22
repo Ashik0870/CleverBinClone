@@ -169,7 +169,7 @@ export default function PaperGeneratorIndex() {
                         <SelectValue placeholder="All subjects" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">All subjects</SelectItem>
+                        <SelectItem value="all_subjects">All subjects</SelectItem>
                         {subjects.map((subject) => (
                           <SelectItem key={subject.id} value={subject.id.toString()}>
                             {subject.name}
@@ -186,7 +186,7 @@ export default function PaperGeneratorIndex() {
                         <SelectValue placeholder="All statuses" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">All statuses</SelectItem>
+                        <SelectItem value="all_statuses">All statuses</SelectItem>
                         {Object.entries(PAPER_STATUS_LABELS).map(([value, label]) => (
                           <SelectItem key={value} value={value}>
                             {label}

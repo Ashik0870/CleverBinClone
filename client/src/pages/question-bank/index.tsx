@@ -211,7 +211,7 @@ export default function QuestionBankIndex() {
                         <SelectValue placeholder="All difficulties" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">All difficulties</SelectItem>
+                        <SelectItem value="all_difficulties">All difficulties</SelectItem>
                         {Object.entries(DIFFICULTY_LABELS).map(([value, label]) => (
                           <SelectItem key={value} value={value}>
                             {label}
@@ -228,7 +228,7 @@ export default function QuestionBankIndex() {
                         <SelectValue placeholder="All types" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">All types</SelectItem>
+                        <SelectItem value="all_types">All types</SelectItem>
                         {Object.entries(QUESTION_TYPE_LABELS).map(([value, label]) => (
                           <SelectItem key={value} value={value}>
                             {label}
