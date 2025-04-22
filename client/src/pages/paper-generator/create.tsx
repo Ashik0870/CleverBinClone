@@ -28,10 +28,10 @@ export default function PaperGeneratorCreate() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
           <div className="mb-6">
             <Link href="/paper-generator">
-              <a className="flex items-center text-primary-600 hover:text-primary-700">
+              <span className="flex items-center text-primary-600 hover:text-primary-700 cursor-pointer">
                 <ChevronLeft className="h-4 w-4 mr-1" />
                 Back to Question Papers
-              </a>
+              </span>
             </Link>
           </div>
           
