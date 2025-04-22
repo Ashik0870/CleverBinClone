@@ -124,10 +124,9 @@ export default function ChaptersPage() {
       try {
         setIsLoading(true);
         
-        // Fetch subjects
-        if (user?.instituteId) {
-          await getSubjects(user.instituteId);
-        }
+        // Fetch subjects - use instituteId if available, or use 1 as default for testing
+        const instituteId = user?.instituteId || 1;
+        await getSubjects(instituteId);
         
       } catch (error) {
         console.error("Error fetching subjects:", error);
