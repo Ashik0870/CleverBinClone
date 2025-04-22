@@ -1,0 +1,185 @@
+# 🧾 Technical Documentation: Web-based Question Paper Generator (QPG)
+
+## 📘 Project Overview
+The **Question Paper Generator (QPG)** is a web-based SaaS platform developed to assist educational institutions in generating customizable question papers for competitive exams such as **NEET, JEE, CET**, and other board-level assessments. It allows faculties to manage question banks, generate question papers with answer keys and solutions, and maintain compliance with exam patterns.
+
+This system is **multi-tenant**, enabling onboarding of multiple colleges, institutes, or coaching centers with role-based access.
+
+---
+
+## 🔧 System Architecture
+
+**Frontend:** Angular 16 / React.js  
+**Backend:** Node.js (Express) / FastAPI (Python)  
+**Database:** PostgreSQL (for relational storage), Redis (caching)  
+**PDF Generation:** Puppeteer (Node.js)  
+**Authentication:** JWT + Role-based access control (RBAC)  
+**Storage:** AWS S3 or local server for assets and backups  
+**CI/CD:** GitHub Actions + Docker + Nginx  
+**Hosting:** AWS EC2 / DigitalOcean / Vercel (Frontend)  
+
+---
+
+## 👥 User Roles
+
+| Role         | Access Level                                               |
+|--------------|-------------------------------------------------------------|
+| Super Admin  | Manages institutes, system settings                         |
+| Institute Admin | Manages question bank, faculty accounts, branding         |
+| Faculty/Teacher | Creates question papers, uploads questions, saves templates |
+| Reviewer     | Reviews generated papers and approves or edits              |
+| Student (optional) | Practice module (mock exams) if student portal is added |
+
+---
+
+## 🧠 Key Features
+
+### 🔹 Multi-Tenant Institute Support
+- Each institute has separate branding, question bank, and user base
+- Institute-specific URL routing (e.g., `institute.sulonya-qpg.com`)
+
+### 🔹 Question Bank Management
+- Create/import questions by subject, chapter, sub-topic
+- Types supported:
+  - MCQ (single/multiple correct)
+  - Short Answer
+  - Long Answer
+  - Assertion-Reason
+  - Match the Following
+  - Fill in the blanks
+- Tag by difficulty: Easy, Medium, Hard
+- Upload from Excel/CSV templates
+
+### 🔹 Question Paper Generator
+- Dynamic paper creation
+- Set parameters:
+  - Subject(s), Chapter(s)
+  - Total Marks, Time Duration
+  - Distribution by difficulty
+  - Include/exclude previously used questions
+- Auto-generate:
+  - Question Paper (with header, footer, instructions)
+  - Answer Key
+  - Solution Paper (optional)
+- Save paper configuration as reusable template
+
+### 🔹 PDF & Branding
+- College logo, name, exam name, watermark
+- Auto-pagination, section separation, consistent formatting
+- Supports export as PDF/Word
+
+### 🔹 Smart Paper Generation
+- Randomize questions while maintaining pattern
+- Avoid question repetition using history logs
+- AI-assist (future roadmap): suggest optimal sets based on blueprint
+
+### 🔹 Access & Review
+- Role-based approval workflow
+- Draft → Review → Publish flow
+- Change tracking and edit history
+
+### 🔹 Analytics & Reports
+- Number of papers created
+- Usage reports per faculty
+- Question difficulty heatmap
+- Frequently used or unused questions
+
+### 🔹 Security & Compliance
+- JWT-based authentication
+- Data isolation between institutes
+- Encrypted backups (daily/weekly)
+- Audit logs for question access/changes
+
+---
+
+## 📂 Module Breakdown
+
+### 1. User Management
+- Sign Up / Login / Forgot Password
+- Role-based dashboard
+- Institute creation (admin only)
+
+### 2. Question Bank Module
+- Add/Edit/Delete Question
+- Import via CSV
+- Bulk tagging and filters
+- Search by keyword, subject, tags
+
+### 3. Paper Generation Module
+- Select subject/topic/marks
+- Select question types and difficulty split
+- Preview layout before generation
+- Export as PDF/Word
+
+### 4. Institute Branding Module
+- Upload logo, set header/footer
+- Add watermark, font style selection
+- Set exam metadata (Exam Name, Date, Max Marks)
+
+### 5. Admin Dashboard
+- User logs, usage stats
+- Paper generation analytics
+- Backup controls
+
+### 6. Notification System (optional)
+- Notify reviewer when paper is ready
+- Alerts for upcoming mock tests
+
+### 7. Student Practice Portal (optional extension)
+- Mock paper solving
+- Auto-evaluation for MCQs
+- Report card & analytics
+
+---
+
+## 🔐 Security Considerations
+- JWT auth with refresh token rotation
+- Strict API role validation
+- Encrypted database fields for sensitive data
+- Rate limiting and request throttling
+
+---
+
+## 🛠 Dev & Deployment Tools
+- Docker for containerization
+- GitHub Actions for CI/CD
+- ESLint + Prettier for code quality
+- Postman for API testing
+- Swagger/OpenAPI for API docs
+
+---
+
+## 📌 Future Roadmap (Post-MVP)
+- AI-generated questions using OpenAI or fine-tuned LLM
+- Multilingual paper support (Hindi, Kannada, Marathi)
+- Integration with LMS (Moodle, Canvas)
+- Mobile app for teachers/students
+- Plagiarism detection for descriptive answers
+
+---
+
+## 🧪 Sample Exam Types Supported
+| Exam Type  | Subjects Supported          | Special Features                       |
+|------------|-----------------------------|----------------------------------------|
+| NEET       | Physics, Chemistry, Biology | NCERT alignment, assertion-reason     |
+| JEE        | Physics, Chemistry, Math    | High-level MCQs, calculations support  |
+| CET        | PCM/PCB                     | Blueprint-based paper design           |
+| 10th/12th  | Board-specific               | Descriptive + MCQ hybrid support       |
+
+---
+
+## 📞 Support & Integration
+- Custom onboarding for colleges
+- Training sessions for faculty
+- API available for third-party LMS/ERP integrations
+
+---
+
+## 📎 Conclusion
+This QPG platform is robust, scalable, and adaptable to the changing patterns of competitive examinations. It streamlines paper generation, reduces faculty workload, and ensures standardization across all exams conducted by an institute.
+
+---
+
+> Built and maintained by **Sulonya Technologies**  
+> For inquiries: [info@sulonya.com](mailto:info@sulonya.com) | https://erp.sulonya.com
+
