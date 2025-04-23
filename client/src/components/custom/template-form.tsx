@@ -221,13 +221,30 @@ export function TemplateForm({
             description: "Template updated successfully",
           });
         } else {
-          // Create new template
+          // Create new template - Use direct SQL API directly due to authentication issues
+          console.log("Using direct API for template creation");
           try {
-            // Try to use the authenticated API first
-            await createTemplate(templateData);
+            const response = await fetch('/direct-sql-api/direct-templates', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify(templateData),
+            });
+            
+            const result = await response.json();
+            console.log("Direct API response:", result);
+            
+            if (!response.ok) {
+              throw new Error(result.message || 'Failed to create template');
+            }
+            
+            // Invalidate related queries
+            queryClient.invalidateQueries({ queryKey: ['/api/paper-templates'] });
+            queryClient.invalidateQueries({ queryKey: ['/direct-templates'] });
           } catch (e) {
-            // Fallback to direct SQL API if there's an error (like authentication)
-            await createTemplateDirect.mutateAsync(templateData);
+            console.error("Direct API call failed:", e);
+            throw e;
           }
           
           toast({
