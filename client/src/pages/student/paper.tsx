@@ -107,12 +107,16 @@ export default function StudentPaperView() {
   const { paper, sections } = paperData;
   
   // Count total questions
-  const totalQuestions = Object.values(sections).reduce((acc, sectionQuestions: any) => 
+  const totalQuestions = sections && Object.values(sections).reduce((acc, sectionQuestions: any) => 
     acc + sectionQuestions.length, 0
   );
   
-  // If paper isn't published, show a message
-  if (paper.status !== "PUBLISHED") {
+  // Debug paper data - this helps diagnose issues with paper status
+  console.log("Paper data:", paper);
+  
+  // Show papers with status PUBLISHED or APPROVED (the actual status in our database)
+  // Hide papers with status DRAFT or PENDING_REVIEW
+  if (paper && paper.status && paper.status !== "PUBLISHED" && paper.status !== "APPROVED") {
     return (
       <DashboardLayout>
         <div className="px-4 py-8">
@@ -125,6 +129,7 @@ export default function StudentPaperView() {
             </CardHeader>
             <CardContent>
               <p>This quiz/exam is not yet available for students. Please check back later.</p>
+              <p className="text-sm text-muted-foreground mt-2">Paper status: {paper.status}</p>
             </CardContent>
             <CardFooter>
               <Button variant="outline" onClick={() => navigate("/student/dashboard")}>
@@ -186,14 +191,14 @@ export default function StudentPaperView() {
             
             <div className="mb-6">
               <h3 className="text-lg font-medium mb-2">Sections</h3>
-              {Object.entries(sections).length > 0 ? (
+              {sections && Object.entries(sections).length > 0 ? (
                 <div className="space-y-3">
                   {Object.entries(sections).map(([sectionId, questions]: [string, any]) => (
                     <div key={sectionId} className="border rounded-md p-3">
                       <div className="flex justify-between items-center">
                         <h4 className="font-medium">Section {sectionId}</h4>
                         <span className="text-sm text-muted-foreground">
-                          {questions.length} questions
+                          {questions && Array.isArray(questions) ? questions.length : 0} questions
                         </span>
                       </div>
                     </div>
