@@ -1,12 +1,13 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useStudent } from "@/hooks/use-student";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import { DashboardLayout } from "@/components/layout/dashboard-layout";
+import { useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Loader2, BookOpen, Clock, FileCheck2 } from "lucide-react";
 import { format } from "date-fns";
-import { Navigate, Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { 
   BarChart, 
   Bar, 
@@ -32,10 +33,14 @@ export default function StudentDashboard() {
     isPerformanceLoading
   } = useStudent();
 
+  const [, navigate] = useLocation();
+  
   // Redirect if not a student
-  if (user && user.role !== "STUDENT") {
-    return <Navigate to="/" />;
-  }
+  useEffect(() => {
+    if (user && user.role !== "STUDENT") {
+      navigate("/");
+    }
+  }, [user, navigate]);
 
   // Prepare performance data for charts
   const subjectPerformanceData = performance?.subjects || [];

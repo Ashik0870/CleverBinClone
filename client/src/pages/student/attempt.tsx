@@ -1,7 +1,7 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useStudent, SubmitResponseData } from "@/hooks/use-student";
-import { useParams, useLocation, Navigate } from "wouter";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import { useParams, useLocation } from "wouter";
+import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -149,9 +149,11 @@ export default function StudentAttempt() {
   }, [attemptId, submitAttemptMutation, navigate]);
   
   // Redirect if not a student
-  if (user && user.role !== "STUDENT") {
-    return <Navigate to="/" />;
-  }
+  useEffect(() => {
+    if (user && user.role !== "STUDENT") {
+      navigate("/");
+    }
+  }, [user, navigate]);
   
   // Handle loading state
   if (isAttemptLoading || isPaperLoading) {
@@ -191,9 +193,11 @@ export default function StudentAttempt() {
   }
   
   // Handle completed attempts - redirect to results
-  if (attemptData.attempt.status === "COMPLETED") {
-    return <Navigate to={`/student/results/${attemptId}`} />;
-  }
+  useEffect(() => {
+    if (attemptData?.attempt?.status === "COMPLETED") {
+      navigate(`/student/results/${attemptId}`);
+    }
+  }, [attemptData?.attempt?.status, attemptId, navigate]);
   
   // Organize questions by section for display
   const sectionQuestions = paperData.sections;

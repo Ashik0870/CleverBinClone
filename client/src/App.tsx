@@ -17,10 +17,15 @@ import PaperGeneratorDetail from "./pages/paper-generator/[id]";
 import TemplatesIndex from "./pages/templates/index";
 import TemplateTestPage from "./pages/templates/create-template-test";
 import AnalyticsIndex from "./pages/analytics/index";
+import StudentPerformance from "./pages/analytics/student-performance";
 import UsersAdministration from "./pages/administration/users";
 import InstitutesAdministration from "./pages/administration/institutes";
 import SettingsAdministration from "./pages/administration/settings";
 import ApiTest from "./pages/api-test";
+import StudentDashboard from "./pages/student/dashboard";
+import StudentPaper from "./pages/student/paper";
+import StudentAttempt from "./pages/student/attempt";
+import StudentResults from "./pages/student/results";
 import { AuthProvider } from "./hooks/use-auth";
 
 function Router() {
@@ -41,10 +46,18 @@ function Router() {
       <Route path="/templates" component={TemplatesIndex} />
       <Route path="/templates/test" component={TemplateTestPage} />
       <Route path="/analytics" component={AnalyticsIndex} />
+      <Route path="/analytics/student/:studentId" component={StudentPerformance} />
       <Route path="/administration/users" component={UsersAdministration} />
       <Route path="/administration/institutes" component={InstitutesAdministration} />
       <Route path="/administration/settings" component={SettingsAdministration} />
       <Route path="/api-test" component={ApiTest} />
+      
+      {/* Student Module Routes */}
+      <Route path="/student/dashboard" component={StudentDashboard} />
+      <Route path="/student/paper/:id" component={StudentPaper} />
+      <Route path="/student/attempt/:id" component={StudentAttempt} />
+      <Route path="/student/results/:id" component={StudentResults} />
+      
       <Route component={NotFound} />
     </Switch>
   );

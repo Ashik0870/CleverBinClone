@@ -1,8 +1,9 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useStudentAnalytics } from "@/hooks/use-student-analytics";
 import { useInstitutes } from "@/hooks/use-institutes";
-import { useParams, Link, Navigate } from "wouter";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import { useParams, Link, useLocation } from "wouter";
+import { useEffect } from "react";
+import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Loader2, UserCircle, FileText, Calendar, BookOpen } from "lucide-react";
@@ -11,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { format } from "date-fns";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   PieChart,
   Pie,
@@ -70,9 +71,14 @@ export default function StudentPerformance() {
     user.role === "FACULTY"
   );
   
-  if (!isAdminOrFaculty) {
-    return <Navigate to="/" />;
-  }
+  const [, navigate] = useLocation();
+
+  // Redirect if not admin or faculty
+  useEffect(() => {
+    if (!isAdminOrFaculty) {
+      navigate("/");
+    }
+  }, [isAdminOrFaculty, navigate]);
   
   // Check institute access (except super admin)
   const hasInstituteAccess = user && (
@@ -80,9 +86,11 @@ export default function StudentPerformance() {
     (studentPerformance?.student && user.instituteId === studentPerformance.student.instituteId)
   );
   
-  if (studentPerformance && !hasInstituteAccess) {
-    return <Navigate to="/analytics" />;
-  }
+  useEffect(() => {
+    if (studentPerformance && !hasInstituteAccess) {
+      navigate("/analytics");
+    }
+  }, [studentPerformance, hasInstituteAccess, navigate]);
   
   // Handle loading states
   if (isStudentLoading || isInstitutesLoading || isInstituteAnalyticsLoading) {
@@ -111,7 +119,7 @@ export default function StudentPerformance() {
               <p>Please check that you have the correct student ID and try again.</p>
             </CardContent>
             <CardFooter>
-              <Button variant="outline" onClick={() => history.back()}>
+              <Button variant="outline" onClick={() => navigate("/analytics")}>
                 Go Back
               </Button>
             </CardFooter>
@@ -161,7 +169,7 @@ export default function StudentPerformance() {
             </p>
           </div>
           
-          <Button variant="outline" onClick={() => history.back()}>
+          <Button variant="outline" onClick={() => navigate("/analytics")}>
             Back to Analytics
           </Button>
         </div>

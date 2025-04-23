@@ -1,7 +1,8 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useStudent } from "@/hooks/use-student";
-import { useParams, useLocation, Navigate } from "wouter";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import { useParams, useLocation } from "wouter";
+import { useEffect } from "react";
+import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Loader2, CheckCircle, XCircle, Clock, Award, FileText, HelpCircle, AlertTriangle } from "lucide-react";
@@ -50,9 +51,11 @@ export default function StudentResults() {
   } = useStudent().getPaper(paperId || 0);
   
   // Redirect if not a student
-  if (user && user.role !== "STUDENT") {
-    return <Navigate to="/" />;
-  }
+  useEffect(() => {
+    if (user && user.role !== "STUDENT") {
+      navigate("/");
+    }
+  }, [user, navigate]);
   
   // Handle loading state
   if (isAttemptLoading || isPaperLoading) {
