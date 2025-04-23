@@ -184,6 +184,7 @@ export const paperTemplates = pgTable("paper_templates", {
     difficultyDistribution?: { EASY: number; MEDIUM: number; HARD: number };
     typeDistribution?: Record<keyof typeof QUESTION_TYPES, number>;
     instructions?: string;
+    selectedQuestions?: number[]; // Add support for storing selectedQuestions in templates
     sections?: { name: string, marks: number, questionTypes: (keyof typeof QUESTION_TYPES)[] }[];
   }>().notNull(),
   createdAt: timestamp("created_at").defaultNow(),
