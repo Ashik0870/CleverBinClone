@@ -82,32 +82,54 @@ const defaultMatchItems = [
 ];
 
 interface QuestionFormProps {
-  instituteId: number;
-  subjectId: number;
+  // Original props
+  instituteId?: number;
+  subjectId?: number;
   chapterId?: number;
   topicId?: number;
   initialData?: QuestionFormValues;
   onSuccess?: () => void;
+  
+  // New props for edit page
+  defaultValues?: any;
+  onSubmit?: (data: any) => void;
+  submitButtonLabel?: string;
+  submitButtonIcon?: React.ReactNode;
+  isSubmitting?: boolean;
+  showCancelButton?: boolean;
+  onCancel?: () => void;
 }
 
 export function QuestionForm({ 
+  // Handle both sets of props
   instituteId, 
   subjectId, 
   chapterId, 
   topicId, 
-  initialData, 
-  onSuccess 
+  initialData,
+  defaultValues,
+  onSuccess,
+  onSubmit: customSubmit,
+  submitButtonLabel,
+  submitButtonIcon,
+  isSubmitting,
+  showCancelButton,
+  onCancel
 }: QuestionFormProps) {
   const { createQuestion, updateQuestion, deleteQuestion, isCreating } = useQuestionBank();
   const { toast } = useToast();
-  const [questionType, setQuestionType] = useState(initialData?.type || QUESTION_TYPES.MCQ_SINGLE);
+  
+  // Use either the initialData or defaultValues prop
+  const formValues = initialData || defaultValues;
+  
+  const [questionType, setQuestionType] = useState(formValues?.type || QUESTION_TYPES.MCQ_SINGLE);
   const [isDeleting, setIsDeleting] = useState(false);
   
   const form = useForm<QuestionFormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: initialData || {
-      instituteId,
-      subjectId,
+    defaultValues: formValues || {
+      instituteId: instituteId || 0,
+      subjectId: subjectId || 0,
       chapterId,
       topicId,
       type: QUESTION_TYPES.MCQ_SINGLE,
@@ -145,8 +167,15 @@ export function QuestionForm({
   };
 
   const onSubmit = async (values: QuestionFormValues) => {
+    // If a custom submit handler was provided, use that
+    if (customSubmit) {
+      customSubmit(values);
+      return;
+    }
+    
+    // Otherwise use the default behavior
     // Determine if we're creating or updating
-    const isUpdate = !!initialData?.id;
+    const isUpdate = !!formValues?.id;
     
     try {
       // Validate options based on question type
@@ -183,8 +212,8 @@ export function QuestionForm({
       }
       
       // Use the appropriate function based on whether we're updating or creating
-      if (isUpdate && initialData?.id) {
-        await updateQuestion(initialData.id, values);
+      if (isUpdate && formValues?.id) {
+        await updateQuestion(formValues.id, values);
       } else {
         await createQuestion(values);
       }
@@ -199,8 +228,8 @@ export function QuestionForm({
       // Only reset form if not updating
       if (!isUpdate) {
         form.reset({
-          instituteId,
-          subjectId,
+          instituteId: instituteId || 0,
+          subjectId: subjectId || 0,
           chapterId,
           topicId,
           type: QUESTION_TYPES.MCQ_SINGLE,
