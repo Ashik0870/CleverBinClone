@@ -357,6 +357,66 @@ router.get('/direct-questions', async (req: Request, res: Response) => {
   }
 });
 
+// Get a single question by ID - for development testing
+router.get('/direct-questions/:id', async (req: Request, res: Response) => {
+  console.log("[DIRECT SQL] Get single question request for ID:", req.params.id);
+  
+  try {
+    const questionId = parseInt(req.params.id);
+    
+    if (isNaN(questionId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid question ID"
+      });
+    }
+    
+    // Execute query
+    const result = await pool.query(
+      "SELECT * FROM questions WHERE id = $1",
+      [questionId]
+    );
+    
+    if (result.rowCount === 0) {
+      return res.status(404).json({
+        success: false,
+        message: `Question with ID ${questionId} not found`
+      });
+    }
+    
+    // Format data for response
+    const row = result.rows[0];
+    const question = {
+      id: row.id,
+      instituteId: row.institute_id,
+      subjectId: row.subject_id,
+      chapterId: row.chapter_id,
+      topicId: row.topic_id,
+      createdBy: row.created_by,
+      type: row.type,
+      difficulty: row.difficulty,
+      marks: row.marks,
+      content: row.content,
+      options: row.options,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+      usageCount: row.usage_count
+    };
+    
+    return res.json({
+      success: true,
+      question
+    });
+  
+  } catch (error) {
+    console.error("[DIRECT SQL] Error getting question:", error);
+    return res.status(500).json({
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to get question"
+    });
+  }
+});
+
 // Direct endpoint for subjects
 router.get('/direct-subjects', async (req: Request, res: Response) => {
   try {
@@ -393,6 +453,126 @@ router.get('/direct-subjects', async (req: Request, res: Response) => {
       success: false,
       message: "Error fetching subjects", 
       error: String(error) 
+    });
+  }
+});
+
+// Update question endpoint - for development testing only
+router.patch('/direct-questions/:id', async (req: Request, res: Response) => {
+  console.log("[DIRECT SQL] Update question request for ID:", req.params.id, req.body);
+  
+  try {
+    const questionId = parseInt(req.params.id);
+    
+    if (isNaN(questionId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid question ID"
+      });
+    }
+    
+    // First, check if the question exists
+    const checkResult = await pool.query(
+      "SELECT * FROM questions WHERE id = $1",
+      [questionId]
+    );
+    
+    if (checkResult.rowCount === 0) {
+      return res.status(404).json({
+        success: false,
+        message: `Question with ID ${questionId} not found`
+      });
+    }
+    
+    // Get the original data
+    const original = checkResult.rows[0];
+    
+    // Merge the updated data with the original
+    const updatedData = {
+      institute_id: req.body.instituteId || original.institute_id,
+      subject_id: req.body.subjectId || original.subject_id,
+      chapter_id: req.body.chapterId || original.chapter_id,
+      topic_id: req.body.topicId || original.topic_id,
+      type: req.body.type || original.type,
+      difficulty: req.body.difficulty || original.difficulty,
+      marks: req.body.marks || original.marks,
+      content: req.body.content || original.content,
+      options: req.body.options ? JSON.stringify(req.body.options) : original.options,
+      updated_at: new Date()
+    };
+    
+    // Execute the update query
+    const updateQuery = `
+      UPDATE questions 
+      SET 
+        institute_id = $1,
+        subject_id = $2,
+        chapter_id = $3,
+        topic_id = $4,
+        type = $5,
+        difficulty = $6,
+        marks = $7,
+        content = $8,
+        options = $9,
+        updated_at = $10
+      WHERE id = $11
+      RETURNING *
+    `;
+    
+    const updateResult = await pool.query(
+      updateQuery,
+      [
+        updatedData.institute_id,
+        updatedData.subject_id,
+        updatedData.chapter_id,
+        updatedData.topic_id,
+        updatedData.type,
+        updatedData.difficulty,
+        updatedData.marks,
+        updatedData.content,
+        updatedData.options,
+        updatedData.updated_at,
+        questionId
+      ]
+    );
+    
+    if (updateResult.rowCount === 0) {
+      return res.status(500).json({
+        success: false,
+        message: "Failed to update question"
+      });
+    }
+    
+    // Format the response
+    const row = updateResult.rows[0];
+    const question = {
+      id: row.id,
+      instituteId: row.institute_id,
+      subjectId: row.subject_id,
+      chapterId: row.chapter_id,
+      topicId: row.topic_id,
+      createdBy: row.created_by,
+      type: row.type,
+      difficulty: row.difficulty,
+      marks: row.marks,
+      content: row.content,
+      options: row.options,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+      usageCount: row.usage_count
+    };
+    
+    return res.json({
+      success: true,
+      message: "Question updated successfully",
+      question
+    });
+    
+  } catch (error) {
+    console.error("[DIRECT SQL] Error updating question:", error);
+    return res.status(500).json({
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to update question"
     });
   }
 });

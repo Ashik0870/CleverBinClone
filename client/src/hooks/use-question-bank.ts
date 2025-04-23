@@ -207,16 +207,23 @@ export function useQuestionBank() {
 
   // Get a single question by ID
   const getQuestion = async (id: number) => {
-    return queryClient.fetchQuery({
-      queryKey: ['/api/questions', id],
-      queryFn: async () => {
-        const response = await apiRequest(`/api/questions/${id}`);
-        return response.json();
-      },
-      staleTime: 5 * 60 * 1000, // 5 minutes
-    }).then((data: any) => {
-      return data.question;
-    });
+    try {
+      console.log(`Getting question with ID: ${id}`);
+      // Use direct SQL API endpoint for testing
+      const response = await fetch(`/direct-sql-api/direct-questions/${id}`);
+      const data = await response.json();
+      console.log("Direct API Response for single question:", data);
+      
+      if (data.success && data.question) {
+        return data.question;
+      } else {
+        console.error(`Failed to get question with ID ${id}:`, data);
+        throw new Error(data.message || "Failed to get question");
+      }
+    } catch (error) {
+      console.error(`Error fetching question with ID ${id}:`, error);
+      throw error;
+    }
   };
 
   // Create a new question
@@ -254,18 +261,34 @@ export function useQuestionBank() {
   // Update an existing question
   const { mutateAsync: updateQuestionMutation, isPending: isUpdatingQuestion } = useMutation({
     mutationFn: async ({ id, data }: { id: number; data: any }) => {
-      const response = await apiRequest({
-        method: 'PATCH',
-        url: `/api/questions/${id}`,
-        data,
-      });
-      return response.json();
+      try {
+        // Use direct SQL API for testing
+        console.log(`Updating question with ID: ${id}`, data);
+        const response = await fetch(`/direct-sql-api/direct-questions/${id}`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(data),
+        });
+        const result = await response.json();
+        if (!result.success) {
+          throw new Error(result.message || "Failed to update question");
+        }
+        return result;
+      } catch (error) {
+        console.error(`Error updating question with ID ${id}:`, error);
+        throw error;
+      }
     },
     onSuccess: (_, variables) => {
       // Invalidate and reload questions
       queryClient.invalidateQueries({ queryKey: ['/api/questions'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/questions', variables.id] });
+      console.log("Question updated successfully");
     },
+    onError: (error) => {
+      console.error("Error in update mutation:", error);
+    }
   });
   
   // Wrapper function to make the API easier to use
