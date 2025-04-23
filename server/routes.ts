@@ -47,27 +47,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use("/api", analyticsRouter);
 
   // Authentication Routes
-  // Directly handle login without requireAuth middleware
-  app.post("/api/auth/login", (req, res, next) => {
-    console.log("Login attempt with:", { username: req.body.username, bodyData: req.body });
-    
-    if (!req.body.username || !req.body.password) {
-      console.log("Missing credentials in request");
-      return res.status(400).json({ message: "Username and password are required" });
-    }
-    
-    passport.authenticate("local", (err, user, info) => {
-      if (err) {
-        console.error("Login error:", err);
-        return next(err);
+  // Create a more direct login endpoint implementation
+  app.post("/api/auth/login", async (req, res, next) => {
+    try {
+      console.log("Login attempt with:", { 
+        username: req.body.username,
+        received_body: JSON.stringify(req.body),
+        content_type: req.headers['content-type']
+      });
+      
+      if (!req.body || !req.body.username || !req.body.password) {
+        console.log("Missing credentials in request");
+        return res.status(400).json({ message: "Username and password are required" });
       }
+      
+      // Find user directly
+      const [user] = await db
+        .select()
+        .from(users)
+        .where(eq(users.username, req.body.username));
       
       if (!user) {
-        console.log("Authentication failed:", info?.message || "No user found");
-        return res.status(401).json({ message: info?.message || "Authentication failed" });
+        console.log(`User not found: ${req.body.username}`);
+        return res.status(401).json({ message: "Invalid username or password" });
       }
       
-      console.log("User authenticated, setting up session...");
+      console.log(`User found: ${user.username}, comparing passwords`);
+      
+      // Compare passwords
+      const isMatch = await bcrypt.compare(req.body.password, user.password);
+      
+      if (!isMatch) {
+        console.log(`Password mismatch for user: ${user.username}`);
+        return res.status(401).json({ message: "Invalid username or password" });
+      }
+      
+      if (!user.isActive) {
+        console.log(`Account is deactivated: ${user.username}`);
+        return res.status(401).json({ message: "Account is deactivated" });
+      }
+      
+      console.log(`Authentication successful for: ${user.username}`);
+      
+      // Set up session and login
       req.login(user, async (loginErr) => {
         if (loginErr) {
           console.error("Login session error:", loginErr);
@@ -88,7 +110,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Remove password before sending user data
         const { password, ...userWithoutPassword } = user;
         
-        console.log("Login successful for user:", userWithoutPassword.username);
+        console.log("Login successful, session established for user:", userWithoutPassword.username);
         console.log("Session ID:", req.sessionID);
         
         return res.json({
@@ -96,7 +118,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           user: userWithoutPassword
         });
       });
-    })(req, res, next);
+    } catch (error) {
+      console.error("Login error:", error);
+      return res.status(500).json({ message: "Internal server error during login" });
+    }
   });
 
   app.post("/api/auth/register", async (req, res) => {
