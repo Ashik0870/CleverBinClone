@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Login from "./pages/auth/login";
 import Register from "./pages/auth/register";
+import ResetPassword from "./pages/auth/reset-password";
 import Dashboard from "./pages/dashboard";
 import QuestionBankIndex from "./pages/question-bank/index";
 import QuestionBankCreate from "./pages/question-bank/create";
@@ -34,6 +35,7 @@ function Router() {
       <Route path="/" component={Dashboard} />
       <Route path="/auth/login" component={Login} />
       <Route path="/auth/register" component={Register} />
+      <Route path="/auth/reset-password" component={ResetPassword} />
       <Route path="/question-bank" component={QuestionBankIndex} />
       <Route path="/question-bank/create" component={QuestionBankCreate} />
       <Route path="/question-bank/edit/:id" component={EditQuestion} />
