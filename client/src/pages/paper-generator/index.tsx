@@ -48,18 +48,6 @@ import { useToast } from "@/hooks/use-toast";
 export default function PaperGeneratorIndex() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const { 
-    getPapers, 
-    papers, 
-    updatePaperStatus, 
-    generatePdf, 
-    isLoading 
-  } = usePapers();
-  const { 
-    getSubjects, 
-    subjects, 
-    isLoadingSubjects 
-  } = useQuestionBank();
   const {
     institutes,
     getInstitutes,
@@ -73,15 +61,15 @@ export default function PaperGeneratorIndex() {
   const [selectedInstituteId, setSelectedInstituteId] = useState<number | null>(null);
   
   const isSuperAdmin = user?.role === USER_ROLES.SUPER_ADMIN;
-
+  
   // Load institutes if super admin
   useEffect(() => {
     if (isSuperAdmin) {
       getInstitutes();
     }
   }, [isSuperAdmin, getInstitutes]);
-
-  // Initialize selected institute based on user's institute or first available institute for super admin
+  
+  // Initialize selected institute first
   useEffect(() => {
     if (user) {
       if (user.instituteId) {
@@ -93,6 +81,23 @@ export default function PaperGeneratorIndex() {
       }
     }
   }, [user, institutes, isSuperAdmin]);
+  
+  // Use the hooks after state initialization
+  const { 
+    getPapers, 
+    papers, 
+    updatePaperStatus, 
+    generatePdf, 
+    isLoading 
+  } = usePapers({
+    instituteId: selectedInstituteId || undefined
+  });
+  
+  const { 
+    getSubjects, 
+    subjects, 
+    isLoadingSubjects 
+  } = useQuestionBank();
 
   // Load subjects when institute changes
   useEffect(() => {
