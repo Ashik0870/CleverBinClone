@@ -939,6 +939,95 @@ export default function TemplatesIndex() {
           </Form>
         </DialogContent>
       </Dialog>
+      
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Template</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this template? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => {
+              setShowDeleteDialog(false);
+              setCurrentTemplate(null);
+            }}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteTemplate} className="bg-red-600 hover:bg-red-700">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      
+      {/* Edit Template Dialog */}
+      <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Template</DialogTitle>
+            <DialogDescription>
+              Update template settings
+            </DialogDescription>
+          </DialogHeader>
+          
+          {currentTemplate && (
+            <TemplateForm
+              subjects={subjects}
+              existingTemplate={currentTemplate}
+              onCancel={() => {
+                setShowEditDialog(false);
+                setCurrentTemplate(null);
+              }}
+              onSuccess={() => {
+                setShowEditDialog(false);
+                setCurrentTemplate(null);
+                if (user?.instituteId) {
+                  getTemplates(user.instituteId);
+                }
+                toast({
+                  title: "Success",
+                  description: "Template updated successfully",
+                });
+              }}
+              customSubmit={async (values) => {
+                if (!user?.instituteId || !currentTemplate) return;
+                
+                try {
+                  // Convert subjectId from string to number if not undefined
+                  const subjectId = values.subjectId ? parseInt(values.subjectId) : undefined;
+                  
+                  const templateData = {
+                    id: currentTemplate.id,
+                    instituteId: user.instituteId,
+                    name: values.name,
+                    description: values.description,
+                    subjectId,
+                    duration: values.duration,
+                    totalMarks: values.totalMarks,
+                    settings: values.settings
+                  };
+                  
+                  try {
+                    await updateTemplate(templateData);
+                  } catch (error) {
+                    // Fallback to direct SQL API
+                    await updateTemplateDirect.mutateAsync(templateData);
+                  }
+                } catch (error: any) {
+                  toast({
+                    title: "Error",
+                    description: error.message || "Failed to update template",
+                    variant: "destructive",
+                  });
+                  throw error;
+                }
+              }}
+              submitButtonLabel="Update Template"
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </DashboardLayout>
   );
 }
