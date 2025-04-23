@@ -56,7 +56,7 @@ export function useSubjects() {
     }
   }, [toast]);
 
-  const getSubject = async (id: number) => {
+  const getSubject = useCallback(async (id: number) => {
     setIsLoading(true);
     try {
       try {
@@ -85,7 +85,7 @@ export function useSubjects() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [toast]);
 
   return {
     subjects,

@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useParams } from 'wouter';
+import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -9,58 +10,39 @@ import { Loader2, File, FileQuestion, CheckCircle2, XCircle } from 'lucide-react
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { usePapers } from '@/hooks/use-papers';
 import { useInstitutes } from '@/hooks/use-institutes';
-import { useSubjects } from '@/hooks/use-subjects';
 import { PAPER_STATUS, QUESTION_TYPES, DIFFICULTY_LEVELS } from '@/lib/constants';
 import { formatDateTime } from '@/lib/utils';
+import { Subject } from '@shared/schema';
 
 export default function PaperDetail() {
   const { id } = useParams();
   const paperId = parseInt(id);
   const [tab, setTab] = useState('details');
   
+  // Get paper details and questions using existing usePapers hook
   const { 
     currentPaper, 
     paperQuestions, 
     generatePdf,
     getPaperDetails,
     updatePaperStatus,
-    isGeneratingPdf
+    isGeneratingPdf,
+    isLoading: papersLoading
   } = usePapers();
   
+  // Get list of institutes for finding the institute name
   const { institutes } = useInstitutes();
-  const { getSubject } = useSubjects();
-  const [loading, setLoading] = useState(true);
-  const [subjectName, setSubjectName] = useState('');
-  const [instituteName, setInstituteName] = useState('');
   
-  useEffect(() => {
-    const loadPaperDetails = async () => {
-      try {
-        setLoading(true);
-        const data = await getPaperDetails(paperId);
-        
-        if (data?.paper?.subjectId) {
-          const subject = await getSubject(data.paper.subjectId);
-          if (subject) {
-            setSubjectName(subject.name);
-          }
-        }
-        
-        if (data?.paper?.instituteId) {
-          const institute = institutes.find(i => i.id === data.paper.instituteId);
-          if (institute) {
-            setInstituteName(institute.name);
-          }
-        }
-      } catch (error) {
-        console.error("Error loading paper details:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    
-    loadPaperDetails();
-  }, [paperId, getPaperDetails, getSubject, institutes]);
+  // Get subject information using React Query
+  const { data: subjectData, isLoading: subjectLoading } = useQuery({
+    queryKey: ['/api/direct-sql-api/direct-subjects/' + (currentPaper?.subjectId || 0)],
+    enabled: !!currentPaper?.subjectId && currentPaper.subjectId > 0,
+  });
+  
+  // Find institute name from the list of institutes
+  const institute = currentPaper?.instituteId 
+    ? institutes.find(i => i.id === currentPaper.instituteId) 
+    : undefined;
   
   const handleGeneratePdf = (type: 'paper' | 'answer_key' | 'solution') => {
     generatePdf(paperId, type);
@@ -76,7 +58,7 @@ export default function PaperDetail() {
     }
   };
   
-  if (loading || !currentPaper) {
+  if (papersLoading || !currentPaper) {
     return (
       <DashboardLayout>
         <div className="flex items-center justify-center min-h-[400px]">
@@ -94,8 +76,12 @@ export default function PaperDetail() {
             <h1 className="text-2xl font-bold mb-2">{currentPaper.title}</h1>
             <div className="flex flex-wrap gap-2 mb-4">
               <Badge variant="outline">{PAPER_STATUS[currentPaper.status]}</Badge>
-              {subjectName && <Badge>{subjectName}</Badge>}
-              {instituteName && <Badge variant="secondary">{instituteName}</Badge>}
+              {subjectData?.subject?.name && (
+                <Badge>{subjectData.subject.name}</Badge>
+              )}
+              {institute?.name && (
+                <Badge variant="secondary">{institute.name}</Badge>
+              )}
             </div>
           </div>
           
