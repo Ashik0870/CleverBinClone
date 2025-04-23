@@ -167,7 +167,7 @@ export function useTemplates() {
   const getTemplatesDirect = async (instituteId: number) => {
     setIsLoading(true);
     try {
-      const response = await apiRequest(`/direct-templates?instituteId=${instituteId}`);
+      const response = await apiRequest(`/direct-sql-api/direct-templates?instituteId=${instituteId}`);
       const data = await response.json();
       setTemplates(data.templates || []);
       return data.templates;
@@ -189,7 +189,7 @@ export function useTemplates() {
     return useQuery({
       queryKey: ['/direct-templates', id],
       queryFn: async () => {
-        const response = await apiRequest(`/direct-templates/${id}`);
+        const response = await apiRequest(`/direct-sql-api/direct-templates/${id}`);
         const data = await response.json();
         return data.template;
       },
@@ -204,7 +204,7 @@ export function useTemplates() {
       try {
         const response = await apiRequest({
           method: 'POST',
-          url: '/direct-templates',
+          url: '/direct-sql-api/direct-templates',
           data: templateData,
         });
         const data = await response.json();
