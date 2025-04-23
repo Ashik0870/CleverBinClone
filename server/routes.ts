@@ -18,6 +18,7 @@ import path from "path";
 import { nanoid } from "nanoid";
 import { studentRouter } from "./student-routes";
 import { analyticsRouter } from "./analytics-routes";
+import bcrypt from "bcrypt";
 
 // Helper function to log activity
 async function logActivity(userId: number, instituteId: number, action: string, details?: any) {
