@@ -585,8 +585,22 @@ export function QuestionForm({
           
           {/* Submit button */}
           <Button 
-            type="submit" 
+            type="button" 
             disabled={isSubmitting || isCreatingQuestion}
+            onClick={(e) => {
+              e.preventDefault();
+              console.log('Manual submit button clicked');
+              const values = form.getValues();
+              console.log('Form values:', values);
+              
+              if (customSubmit) {
+                console.log('Using custom submit handler');
+                customSubmit(values);
+              } else {
+                console.log('Using default form submission');
+                form.handleSubmit(onSubmit)();
+              }
+            }}
           >
             {submitButtonIcon}
             {submitButtonLabel || (isCreatingQuestion ? "Creating..." : formValues?.id ? "Update Question" : "Create Question")}
