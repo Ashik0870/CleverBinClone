@@ -376,14 +376,22 @@ export default function StudentAttempt() {
                             onValueChange={(value) => handleResponseChange(currentQuestion.id, value)}
                             className="space-y-3"
                           >
-                            {Object.entries(currentQuestion.options).map(([key, value]) => (
-                              <div key={key} className="flex items-start space-x-2 border p-3 rounded-md hover:bg-muted/50">
-                                <RadioGroupItem id={`option-${key}`} value={key} />
-                                <Label htmlFor={`option-${key}`} className="font-normal cursor-pointer flex-1">
-                                  {value}
-                                </Label>
-                              </div>
-                            ))}
+                            {Object.entries(currentQuestion.options).map(([key, value]) => {
+                              // Log the structure to understand the issue
+                              console.log("Option key:", key, "Option value:", value);
+                              // Handle both string values and object values with text property
+                              const optionText = typeof value === 'string' ? value : 
+                                value && typeof value === 'object' && 'text' in value ? value.text : '';
+                              
+                              return (
+                                <div key={key} className="flex items-start space-x-2 border p-3 rounded-md hover:bg-muted/50">
+                                  <RadioGroupItem id={`option-${key}`} value={key} />
+                                  <Label htmlFor={`option-${key}`} className="font-normal cursor-pointer flex-1">
+                                    {optionText}
+                                  </Label>
+                                </div>
+                              );
+                            })}
                           </RadioGroup>
                         )}
                         
