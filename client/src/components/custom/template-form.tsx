@@ -179,6 +179,7 @@ export function TemplateForm({
         subjectId: values.subjectId ? parseInt(values.subjectId) : undefined,
         duration: values.duration,
         totalMarks: values.totalMarks,
+        createdBy: user.id, // Add the user's ID as the creator
         settings: {
           ...values.settings,
           sections: useSections ? sections : [],

@@ -75,6 +75,16 @@ router.post('/direct-templates', async (req: Request, res: Response) => {
   try {
     const templateData = req.body;
     
+    // Check if createdBy is provided
+    if (!templateData.createdBy) {
+      return res.status(400).json({
+        message: "Missing required field: createdBy",
+        errors: {
+          createdBy: ["Required"]
+        }
+      });
+    }
+    
     // Convert settings to JSON string if it's an object
     const settings = typeof templateData.settings === 'object' 
       ? JSON.stringify(templateData.settings) 
