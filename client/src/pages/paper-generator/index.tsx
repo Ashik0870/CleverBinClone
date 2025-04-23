@@ -1,6 +1,6 @@
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { usePapers } from "@/hooks/use-papers";
 import { useAuth } from "@/hooks/use-auth";
 import { useInstitutes } from "@/hooks/use-institutes";
@@ -103,11 +103,11 @@ export default function PaperGeneratorIndex() {
   useEffect(() => {
     if (selectedInstituteId) {
       getSubjects(selectedInstituteId);
-      loadPapers();
+      // Don't call loadPapers() here - it will be called by the other useEffect
     }
   }, [selectedInstituteId, getSubjects]);
 
-  const loadPapers = async () => {
+  const loadPapers = useCallback(async () => {
     if (!selectedInstituteId) return;
     
     const filters: any = { instituteId: selectedInstituteId };
@@ -125,12 +125,14 @@ export default function PaperGeneratorIndex() {
     
     console.log("Loading papers with filters:", filters);
     await getPapers(filters);
-  };
+  }, [selectedInstituteId, selectedSubject, selectedStatus, activeTab, getPapers]);
 
   // Reload papers when filters change
   useEffect(() => {
-    loadPapers();
-  }, [selectedSubject, selectedStatus, activeTab, selectedInstituteId]);
+    if (selectedInstituteId) {
+      loadPapers();
+    }
+  }, [selectedSubject, selectedStatus, activeTab, selectedInstituteId, loadPapers]);
 
   const handleInstituteChange = (value: string) => {
     const instituteId = parseInt(value);

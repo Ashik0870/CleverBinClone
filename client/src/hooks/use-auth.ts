@@ -1,8 +1,8 @@
-import React, { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import React, { createContext, useContext, ReactNode } from "react";
 import { useToast } from "./use-toast";
 import { getCurrentUser, loginUser, logoutUser, registerUser, User, RegisterData } from "@/lib/auth";
 import { useLocation } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 interface AuthContextType {
   user: User | null;
@@ -16,13 +16,13 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
   const { toast } = useToast();
   const [, setLocation] = useLocation();
+  const queryClient = useQueryClient();
 
-  // Use React Query for fetching the current user
+  // User query with error handling
   const { 
-    data: currentUser, 
+    data: user, 
     isLoading,
     error 
   } = useQuery({
@@ -39,53 +39,66 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refetchOnWindowFocus: true,
     retry: false,
   });
-  
-  // Update user state when currentUser changes
-  useEffect(() => {
-    if (currentUser !== undefined) {
-      setUser(currentUser);
-    }
-  }, [currentUser]);
 
-  const login = async (username: string, password: string) => {
-    try {
-      const loggedInUser = await loginUser(username, password);
-      setUser(loggedInUser);
+  // Login mutation
+  const loginMutation = useMutation({
+    mutationFn: async ({ username, password }: { username: string; password: string }) => {
+      return await loginUser(username, password);
+    },
+    onSuccess: (loggedInUser) => {
+      queryClient.setQueryData(['/api/auth/user'], loggedInUser);
       toast({
         title: "Login Successful",
         description: `Welcome back, ${loggedInUser.name}!`,
       });
       setLocation("/");
-    } catch (error: any) {
+    },
+    onError: (error: any) => {
       console.error("Login error:", error);
-      throw new Error(error.message || "Login failed");
+      toast({
+        title: "Login Failed",
+        description: error.message || "Invalid username or password",
+        variant: "destructive",
+      });
     }
-  };
+  });
 
-  const register = async (data: RegisterData) => {
-    try {
-      await registerUser(data);
+  // Register mutation
+  const registerMutation = useMutation({
+    mutationFn: async (data: RegisterData) => {
+      return await registerUser(data);
+    },
+    onSuccess: () => {
       toast({
         title: "Registration Successful",
         description: "Your account has been created. You can now log in.",
       });
       setLocation("/auth/login");
-    } catch (error: any) {
+    },
+    onError: (error: any) => {
       console.error("Registration error:", error);
-      throw new Error(error.message || "Registration failed");
+      toast({
+        title: "Registration Failed",
+        description: error.message || "Failed to create account",
+        variant: "destructive",
+      });
     }
-  };
+  });
 
-  const logout = async () => {
-    try {
-      await logoutUser();
-      setUser(null);
+  // Logout mutation
+  const logoutMutation = useMutation({
+    mutationFn: async () => {
+      return await logoutUser();
+    },
+    onSuccess: () => {
+      queryClient.setQueryData(['/api/auth/user'], null);
       toast({
         title: "Logged Out",
         description: "You have been successfully logged out.",
       });
       setLocation("/auth/login");
-    } catch (error) {
+    },
+    onError: (error: any) => {
       console.error("Logout error:", error);
       toast({
         title: "Logout Failed",
@@ -93,9 +106,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         variant: "destructive",
       });
     }
+  });
+
+  // Helper functions that call the mutations
+  const login = async (username: string, password: string) => {
+    await loginMutation.mutateAsync({ username, password });
   };
 
-  // Using a different JSX format
+  const register = async (data: RegisterData) => {
+    await registerMutation.mutateAsync(data);
+  };
+
+  const logout = async () => {
+    await logoutMutation.mutateAsync();
+  };
+
   return React.createElement(
     AuthContext.Provider,
     { value: { user, isLoading, login, register, logout } },
