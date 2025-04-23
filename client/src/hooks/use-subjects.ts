@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Subject } from '@shared/schema';
 import { apiRequest } from '@/lib/queryClient';
@@ -8,15 +8,27 @@ export function useSubjects() {
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
-  const getSubjects = async (instituteId: number) => {
+  // Keep a cache of subjects per institute ID
+  const subjectsCache = useRef<Record<number, Subject[]>>({});
+  
+  const getSubjects = useCallback(async (instituteId: number) => {
+    // Return cached subjects if available
+    if (subjectsCache.current[instituteId]) {
+      setSubjects(subjectsCache.current[instituteId]);
+      return subjectsCache.current[instituteId];
+    }
+    
     setIsLoading(true);
     try {
       try {
         // First try regular API
         const response = await apiRequest(`/api/subjects?instituteId=${instituteId}`);
         const data = await response.json();
-        setSubjects(data.subjects || []);
-        return data.subjects;
+        const subjectsData = data.subjects || [];
+        setSubjects(subjectsData);
+        // Cache the results
+        subjectsCache.current[instituteId] = subjectsData;
+        return subjectsData;
       } catch (error) {
         // If regular API fails, try direct SQL API
         console.log("Regular API failed, trying direct SQL API for subjects");
@@ -25,8 +37,11 @@ export function useSubjects() {
           throw new Error(`HTTP error! status: ${directResponse.status}`);
         }
         const directData = await directResponse.json();
-        setSubjects(directData.subjects || []);
-        return directData.subjects;
+        const subjectsData = directData.subjects || [];
+        setSubjects(subjectsData);
+        // Cache the results
+        subjectsCache.current[instituteId] = subjectsData;
+        return subjectsData;
       }
     } catch (error: any) {
       console.error('Both APIs failed for subjects:', error);
@@ -39,7 +54,7 @@ export function useSubjects() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [toast]);
 
   const getSubject = async (id: number) => {
     setIsLoading(true);
