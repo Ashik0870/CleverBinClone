@@ -31,20 +31,27 @@ import createMemoryStore from "memorystore";
 // Set up passport and session early
 const MemoryStoreSession = createMemoryStore(session);
 
-// Configure passport early for direct login
+// Import and use cookie-parser for enhanced cookie handling
+import cookieParser from "cookie-parser";
+app.use(cookieParser());
+
+// Configure passport early with more robust session settings
 app.use(
   session({
-    secret: process.env.SESSION_SECRET || "qpg-direct-session-secret",
-    resave: false,
+    name: "qpg.sid", // Custom session name to avoid conflicts
+    secret: process.env.SESSION_SECRET || "qpg-direct-session-secret-updated",
+    resave: true, // Changed to true to ensure the session is saved
+    rolling: true, // Reset expiration with each request
     saveUninitialized: true,
     store: new MemoryStoreSession({
       checkPeriod: 86400000, // Prune expired entries every 24h
     }),
     cookie: {
-      secure: process.env.NODE_ENV === "production",
+      secure: false, // Must be false for non-HTTPS local development
       httpOnly: true,
       maxAge: 24 * 60 * 60 * 1000, // 24 hours
-      sameSite: 'lax'
+      sameSite: 'lax',
+      path: '/'
     },
   })
 );
@@ -89,14 +96,28 @@ passport.deserializeUser(async (id: number, done) => {
 
 // Add a direct test route to check authentication
 app.get('/direct-check-auth', (req, res) => {
+  console.log("Direct auth check - cookies:", req.headers.cookie);
   console.log("Direct auth check - isAuthenticated:", req.isAuthenticated());
   console.log("Direct auth check - session:", req.session);
   console.log("Direct auth check - user:", req.user);
   
+  // For testing - use either standard authentication or check for a specific token
+  const testAuthHeader = req.headers['x-test-auth'];
   if (req.isAuthenticated()) {
     return res.json({
-      message: "Authenticated",
+      message: "Authenticated via session",
       user: req.user
+    });
+  } else if (testAuthHeader === 'test-token') {
+    // Alternative authentication for testing
+    return res.json({
+      message: "Authenticated via test token",
+      user: {
+        id: 999,
+        name: 'Test User (via token)',
+        username: 'test',
+        role: 'SUPER_ADMIN'
+      }
     });
   } else {
     return res.status(401).json({
@@ -159,19 +180,34 @@ app.post('/direct-login', async (req, res) => {
       };
       
       console.log(`Direct login: Using test user`);
+      console.log(`Direct login: Session before login:`, req.session);
       
+      // Set the user in the session manually 
+      req.session.passport = { user: testUser.id };
+      
+      // Also use the regular login method
       req.login(testUser, (loginErr) => {
         if (loginErr) {
           console.error("Direct login: Login session error for test user:", loginErr);
           return res.status(500).json({ message: "Error establishing session" });
         }
         
-        console.log("Direct login: Login successful for test user, session established");
-        console.log("Direct login: Test user Session ID:", req.sessionID);
-        
-        return res.json({
-          message: "Login successful (test user)",
-          user: testUser
+        // Force session save
+        req.session.save((err) => {
+          if (err) {
+            console.error("Direct login: Session save error:", err);
+            return res.status(500).json({ message: "Error saving session" });
+          }
+          
+          console.log("Direct login: Login successful for test user, session established");
+          console.log("Direct login: Test user Session ID:", req.sessionID);
+          console.log("Direct login: Session after login:", req.session);
+          
+          return res.json({
+            message: "Login successful (test user)",
+            user: testUser,
+            sessionId: req.sessionID
+          });
         });
       });
       return;
