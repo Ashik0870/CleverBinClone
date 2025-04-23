@@ -1,289 +1,244 @@
 import { useState } from 'react';
-import { toast } from '@/hooks/use-toast';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { apiRequest, queryClient } from '@/lib/queryClient';
+import { queryClient, apiRequest } from '@/lib/queryClient';
+import { toast } from '@/hooks/use-toast';
+import { PaperTemplate } from '@shared/schema';
 
-// Template interface based on the schema
-export interface PaperTemplate {
-  id: number;
-  instituteId: number;
-  name: string;
-  description?: string;
-  createdBy: number;
-  subjectId?: number;
-  duration: number;
-  totalMarks: number;
-  settings: {
-    headerText?: string;
-    footerText?: string;
-    watermarkText?: string;
-    difficultyDistribution?: { 
-      easy: number; 
-      medium: number; 
-      hard: number; 
-    };
-    typeDistribution?: Record<string, number>;
-    instructions?: string;
-    sections?: {
-      name: string;
-      marks: number;
-      questionTypes: string[];
-    }[];
-  };
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface CreateTemplateData {
+// Type for template data passed to create/update functions
+export type CreateTemplateData = {
   instituteId: number;
   name: string;
   description?: string;
   subjectId?: number;
   duration: number;
   totalMarks: number;
-  settings: {
+  settings?: {
     headerText?: string;
     footerText?: string;
     watermarkText?: string;
-    difficultyDistribution?: { 
-      easy: number; 
-      medium: number; 
-      hard: number; 
+    difficultyDistribution?: {
+      easy: number;
+      medium: number;
+      hard: number;
     };
     typeDistribution?: Record<string, number>;
     instructions?: string;
-    sections?: {
+    sections?: Array<{
       name: string;
       marks: number;
       questionTypes: string[];
-    }[];
+    }>;
   };
-}
+};
 
-export interface UpdateTemplateData extends Partial<CreateTemplateData> {
+export type UpdateTemplateData = CreateTemplateData & {
   id: number;
-}
+};
+
+// Re-export PaperTemplate type from the schema
+export type { PaperTemplate };
 
 export function useTemplates() {
   const [templates, setTemplates] = useState<PaperTemplate[]>([]);
-  const [isCreatingTemplate, setIsCreatingTemplate] = useState(false);
-  const [isUpdatingTemplate, setIsUpdatingTemplate] = useState(false);
-  const [isDeletingTemplate, setIsDeletingTemplate] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
-  // Fetch templates for an institute
-  const { isLoading: isLoadingTemplates, refetch: refetchTemplates } = useQuery({
-    queryKey: ['/api/paper-templates'],
-    queryFn: async ({ queryKey }) => {
-      const response = await apiRequest('GET', queryKey[0]);
+  // Get templates query
+  const getTemplates = async (instituteId: number) => {
+    setIsLoading(true);
+    try {
+      const response = await apiRequest(`/api/paper-templates?instituteId=${instituteId}`);
       const data = await response.json();
-      if (data.templates) {
-        setTemplates(data.templates);
-      }
+      setTemplates(data.templates || []);
+      return data.templates;
+    } catch (error) {
+      console.error('Error fetching templates:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to load templates',
+        variant: 'destructive',
+      });
+      return [];
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Get a single template query
+  const getTemplateQuery = (id: number) => {
+    return useQuery({
+      queryKey: ['/api/paper-templates', id],
+      queryFn: async () => {
+        const response = await apiRequest(`/api/paper-templates/${id}`);
+        const data = await response.json();
+        return data.template;
+      },
+      enabled: !!id
+    });
+  };
+
+  // Create template mutation
+  const createTemplateMutation = useMutation({
+    mutationFn: async (templateData: CreateTemplateData) => {
+      const response = await apiRequest({
+        method: 'POST',
+        url: '/api/paper-templates',
+        data: templateData,
+      });
+      const data = await response.json();
+      return data.template;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/paper-templates'] });
+    },
+  });
+
+  // Update template mutation
+  const updateTemplateMutation = useMutation({
+    mutationFn: async (templateData: UpdateTemplateData) => {
+      const { id, ...updateData } = templateData;
+      const response = await apiRequest({
+        method: 'PATCH',
+        url: `/api/paper-templates/${id}`,
+        data: updateData,
+      });
+      const data = await response.json();
+      return data.template;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/paper-templates'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/paper-templates', variables.id] });
+    },
+  });
+
+  // Delete template mutation
+  const deleteTemplateMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const response = await apiRequest({
+        method: 'DELETE',
+        url: `/api/paper-templates/${id}`
+      });
+      const data = await response.json();
       return data;
     },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/paper-templates'] });
+    },
   });
 
-  // Fetch a single template by ID
-  const getTemplate = async (id: number) => {
+  // Direct API functions (used when authenticated API fails)
+  // Get templates from direct API
+  const getTemplatesDirect = async (instituteId: number) => {
+    setIsLoading(true);
     try {
-      const response = await apiRequest('GET', `/api/paper-templates/${id}`);
+      const response = await apiRequest(`/direct-templates?instituteId=${instituteId}`);
       const data = await response.json();
-      return data.template;
-    } catch (error: any) {
+      setTemplates(data.templates || []);
+      return data.templates;
+    } catch (error) {
+      console.error('Error fetching templates from direct API:', error);
       toast({
         title: 'Error',
-        description: error.message || 'Failed to fetch template',
+        description: 'Failed to load templates',
         variant: 'destructive',
       });
-      return null;
-    }
-  };
-
-  // Create a new template
-  const createTemplate = async (templateData: CreateTemplateData) => {
-    setIsCreatingTemplate(true);
-    try {
-      const response = await apiRequest('POST', '/api/paper-templates', templateData);
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to create template');
-      }
-
-      // Invalidate the templates query to refetch the updated list
-      queryClient.invalidateQueries({ queryKey: ['/api/paper-templates'] });
-      
-      toast({
-        title: 'Success',
-        description: 'Template created successfully',
-      });
-      
-      return data.template;
-    } catch (error: any) {
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to create template',
-        variant: 'destructive',
-      });
-      throw error;
+      return [];
     } finally {
-      setIsCreatingTemplate(false);
+      setIsLoading(false);
     }
   };
 
-  // Update an existing template
-  const updateTemplate = async (templateData: UpdateTemplateData) => {
-    setIsUpdatingTemplate(true);
-    try {
-      const response = await apiRequest('PATCH', `/api/paper-templates/${templateData.id}`, templateData);
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to update template');
-      }
-
-      // Invalidate the templates query to refetch the updated list
-      queryClient.invalidateQueries({ queryKey: ['/api/paper-templates'] });
-      
-      toast({
-        title: 'Success',
-        description: 'Template updated successfully',
-      });
-      
-      return data.template;
-    } catch (error: any) {
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to update template',
-        variant: 'destructive',
-      });
-      throw error;
-    } finally {
-      setIsUpdatingTemplate(false);
-    }
+  // Get a single template query from direct API
+  const getTemplateDirectQuery = (id: number) => {
+    return useQuery({
+      queryKey: ['/direct-templates', id],
+      queryFn: async () => {
+        const response = await apiRequest(`/direct-templates/${id}`);
+        const data = await response.json();
+        return data.template;
+      },
+      enabled: !!id
+    });
   };
 
-  // Delete a template
-  const deleteTemplate = async (id: number) => {
-    setIsDeletingTemplate(true);
-    try {
-      const response = await apiRequest('DELETE', `/api/paper-templates/${id}`);
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to delete template');
-      }
-
-      // Invalidate the templates query to refetch the updated list
-      queryClient.invalidateQueries({ queryKey: ['/api/paper-templates'] });
-      
-      toast({
-        title: 'Success',
-        description: 'Template deleted successfully',
-      });
-      
-      return true;
-    } catch (error: any) {
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to delete template',
-        variant: 'destructive',
-      });
-      throw error;
-    } finally {
-      setIsDeletingTemplate(false);
-    }
-  };
-
-  // Create a direct API endpoint for template operations without authentication (for development)
-  const createTemplateDirect = useMutation({
+  // Create template using direct API
+  const createTemplateDirectMutation = useMutation({
     mutationFn: async (templateData: CreateTemplateData) => {
-      const response = await apiRequest('POST', '/direct-sql-api/direct-templates', templateData);
+      const response = await apiRequest({
+        method: 'POST',
+        url: '/direct-templates',
+        data: templateData,
+      });
       const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to create template');
-      }
       return data.template;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/paper-templates'] });
-      toast({
-        title: 'Success',
-        description: 'Template created successfully',
-      });
+      queryClient.invalidateQueries({ queryKey: ['/direct-templates'] });
     },
-    onError: (error: any) => {
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to create template',
-        variant: 'destructive',
-      });
-    }
   });
 
-  const updateTemplateDirect = useMutation({
+  // Update template using direct API 
+  const updateTemplateDirectMutation = useMutation({
     mutationFn: async (templateData: UpdateTemplateData) => {
-      const response = await apiRequest('PATCH', `/direct-sql-api/direct-templates/${templateData.id}`, templateData);
+      const { id, ...updateData } = templateData;
+      const response = await apiRequest({
+        method: 'PATCH',
+        url: `/direct-templates/${id}`,
+        data: updateData,
+      });
       const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to update template');
-      }
       return data.template;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/paper-templates'] });
-      toast({
-        title: 'Success',
-        description: 'Template updated successfully',
-      });
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['/direct-templates'] });
+      queryClient.invalidateQueries({ queryKey: ['/direct-templates', variables.id] });
     },
-    onError: (error: any) => {
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to update template',
-        variant: 'destructive',
-      });
-    }
   });
 
-  const deleteTemplateDirect = useMutation({
+  // Delete template using direct API
+  const deleteTemplateDirectMutation = useMutation({
     mutationFn: async (id: number) => {
-      const response = await apiRequest('DELETE', `/direct-sql-api/direct-templates/${id}`);
+      const response = await apiRequest({
+        method: 'DELETE',
+        url: `/direct-templates/${id}`
+      });
       const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to delete template');
-      }
-      return true;
+      return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/paper-templates'] });
-      toast({
-        title: 'Success',
-        description: 'Template deleted successfully',
-      });
+      queryClient.invalidateQueries({ queryKey: ['/direct-templates'] });
     },
-    onError: (error: any) => {
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to delete template',
-        variant: 'destructive',
-      });
-    }
   });
+
+  // Helper functions to simplify the API
+  const createTemplate = async (templateData: CreateTemplateData) => {
+    return await createTemplateMutation.mutateAsync(templateData);
+  };
+
+  const updateTemplate = async (templateData: UpdateTemplateData) => {
+    return await updateTemplateMutation.mutateAsync(templateData);
+  };
+
+  const deleteTemplate = async (id: number) => {
+    return await deleteTemplateMutation.mutateAsync(id);
+  };
 
   return {
+    // State
     templates,
-    isLoadingTemplates,
-    isCreatingTemplate,
-    isUpdatingTemplate,
-    isDeletingTemplate,
-    refetchTemplates,
-    getTemplate,
+    isLoading,
+    
+    // Regular API functions
+    getTemplates,
+    getTemplate: getTemplateQuery,
     createTemplate,
     updateTemplate,
     deleteTemplate,
-    createTemplateDirect,
-    updateTemplateDirect,
-    deleteTemplateDirect
+    
+    // Direct API functions
+    getTemplatesDirect,
+    getTemplateDirect: getTemplateDirectQuery,
+    createTemplateDirect: createTemplateDirectMutation,
+    updateTemplateDirect: updateTemplateDirectMutation,
+    deleteTemplateDirect: deleteTemplateDirectMutation,
   };
 }

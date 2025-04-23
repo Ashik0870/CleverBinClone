@@ -1,10 +1,11 @@
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
-import { usePapers } from "@/hooks/use-papers";
 import { useAuth } from "@/hooks/use-auth";
-import { FileText, Plus, Search, Copy, Calendar, Clock } from "lucide-react";
+import { FileText, Plus, Search, Copy, Calendar, Clock, Edit, Trash2, Copy as DuplicateIcon } from "lucide-react";
 import { useQuestionBank } from "@/hooks/use-question-bank";
+import { TemplateForm } from "@/components/custom/template-form";
+import { useTemplates, type PaperTemplate } from "@/hooks/use-templates";
 import {
   Card,
   CardContent,
@@ -14,15 +15,39 @@ import {
   CardFooter,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
+  DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { toast } from "@/hooks/use-toast";
+import { Link } from "wouter";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { z } from "zod";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Form,
   FormControl,
@@ -39,14 +64,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
-import { useToast } from "@/hooks/use-toast";
-import { Link } from "wouter";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 
 const createTemplateSchema = z.object({
   name: z.string().min(3, "Name must be at least 3 characters"),
@@ -72,22 +89,30 @@ type CreateTemplateFormValues = z.infer<typeof createTemplateSchema>;
 
 export default function TemplatesIndex() {
   const { user } = useAuth();
-  const { toast } = useToast();
-  const { getTemplates, templates, createTemplate, isLoading } = usePapers();
-  const { getSubjects, subjects, isLoadingSubjects } = useQuestionBank();
-  const [searchTerm, setSearchTerm] = useState("");
-  const [showCreateDialog, setShowCreateDialog] = useState(false);
-
+  const { getSubjects, subjects } = useQuestionBank();
+  const { 
+    templates, 
+    isLoading, 
+    getTemplates,
+    createTemplate,
+    updateTemplate,
+    deleteTemplate,
+    createTemplateDirect,
+    updateTemplateDirect, 
+    deleteTemplateDirect 
+  } = useTemplates();
+  
+  // Form setup for create/edit template
   const form = useForm<CreateTemplateFormValues>({
     resolver: zodResolver(createTemplateSchema),
     defaultValues: {
       name: "",
       description: "",
-      subjectId: "",
+      subjectId: undefined,
       duration: 180,
       totalMarks: 100,
       settings: {
-        instructions: "1. Attempt all questions\n2. Each question carries marks as indicated\n3. Answers should be to the point",
+        instructions: "",
         headerText: "",
         footerText: "",
         watermarkText: "",
@@ -96,18 +121,16 @@ export default function TemplatesIndex() {
           medium: 50,
           hard: 20
         },
-        typeDistribution: {
-          mcq_single: 40,
-          mcq_multiple: 20,
-          short_answer: 20,
-          long_answer: 20,
-          assertion_reason: 0,
-          match_following: 0,
-          fill_blanks: 0
-        }
+        typeDistribution: {}
       }
     }
   });
+  
+  const [searchTerm, setSearchTerm] = useState("");
+  const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [showEditDialog, setShowEditDialog] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [currentTemplate, setCurrentTemplate] = useState<PaperTemplate | null>(null);
 
   useEffect(() => {
     if (user?.instituteId) {
@@ -116,35 +139,59 @@ export default function TemplatesIndex() {
     }
   }, [user, getSubjects, getTemplates]);
 
-  const handleCreateTemplate = async (values: CreateTemplateFormValues) => {
-    if (!user?.instituteId) return;
+  const handleOpenEditDialog = (template: PaperTemplate) => {
+    setCurrentTemplate(template);
+    setShowEditDialog(true);
+  };
+
+  const handleOpenDeleteDialog = (template: PaperTemplate) => {
+    setCurrentTemplate(template);
+    setShowDeleteDialog(true);
+  };
+
+  const handleDeleteTemplate = async () => {
+    if (!currentTemplate) return;
     
     try {
-      const templateData = {
-        ...values,
-        instituteId: user.instituteId,
-        subjectId: values.subjectId ? parseInt(values.subjectId) : undefined,
-      };
+      // Try the authenticated API first
+      try {
+        await deleteTemplate(currentTemplate.id);
+      } catch (error) {
+        // Fallback to direct SQL API
+        await deleteTemplateDirect.mutateAsync(currentTemplate.id);
+      }
       
-      await createTemplate(templateData);
       toast({
         title: "Success",
-        description: "Template created successfully",
+        description: "Template deleted successfully",
       });
       
-      // Refresh templates
-      await getTemplates(user.instituteId);
-      
-      // Reset form and close dialog
-      form.reset();
-      setShowCreateDialog(false);
+      // Refresh templates and close dialog
+      if (user?.instituteId) {
+        getTemplates(user.instituteId);
+      }
+      setShowDeleteDialog(false);
     } catch (error: any) {
       toast({
         title: "Error",
-        description: error.message || "Failed to create template",
+        description: error.message || "Failed to delete template",
         variant: "destructive",
       });
     }
+  };
+
+  const handleDuplicateTemplate = (template: PaperTemplate) => {
+    const duplicatedTemplate = {
+      ...template,
+      id: undefined,
+      name: `${template.name} (Copy)`,
+      createdAt: undefined,
+      updatedAt: undefined,
+      createdBy: user?.id,
+    };
+    
+    setCurrentTemplate(duplicatedTemplate as PaperTemplate);
+    setShowCreateDialog(true);
   };
 
   const filteredTemplates = searchTerm.length > 0
@@ -157,6 +204,129 @@ export default function TemplatesIndex() {
   const handleUseTemplate = (templateId: number) => {
     // Navigate to paper creation page with template ID
     window.location.href = `/paper-generator/create?templateId=${templateId}`;
+  };
+  
+  // Reset form based on current template or to empty
+  useEffect(() => {
+    if (showCreateDialog) {
+      if (currentTemplate) {
+        // Convert subjectId to string for the form if it exists
+        const subjectIdStr = currentTemplate.subjectId ? currentTemplate.subjectId.toString() : undefined;
+        
+        form.reset({
+          name: currentTemplate.name,
+          description: currentTemplate.description || "",
+          subjectId: subjectIdStr,
+          duration: currentTemplate.duration,
+          totalMarks: currentTemplate.totalMarks,
+          settings: {
+            instructions: currentTemplate.settings.instructions || "",
+            headerText: currentTemplate.settings.headerText || "",
+            footerText: currentTemplate.settings.footerText || "",
+            watermarkText: currentTemplate.settings.watermarkText || "",
+            difficultyDistribution: {
+              easy: currentTemplate.settings.difficultyDistribution?.easy || 30,
+              medium: currentTemplate.settings.difficultyDistribution?.medium || 50,
+              hard: currentTemplate.settings.difficultyDistribution?.hard || 20
+            },
+            typeDistribution: currentTemplate.settings.typeDistribution || {}
+          }
+        });
+      } else {
+        // Reset to default values
+        form.reset({
+          name: "",
+          description: "",
+          subjectId: undefined,
+          duration: 180,
+          totalMarks: 100,
+          settings: {
+            instructions: "",
+            headerText: "",
+            footerText: "",
+            watermarkText: "",
+            difficultyDistribution: {
+              easy: 30,
+              medium: 50,
+              hard: 20
+            },
+            typeDistribution: {}
+          }
+        });
+      }
+    }
+  }, [showCreateDialog, currentTemplate, form]);
+  
+  // Handle form submission for creating a template
+  const handleCreateTemplate = async (data: CreateTemplateFormValues) => {
+    if (!user?.instituteId) {
+      toast({
+        title: "Error",
+        description: "User institution not found",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    try {
+      // Convert subjectId from string to number if not undefined
+      const subjectId = data.subjectId ? parseInt(data.subjectId) : undefined;
+      
+      const templateData = {
+        instituteId: user.instituteId,
+        name: data.name,
+        description: data.description,
+        subjectId: subjectId,
+        duration: data.duration,
+        totalMarks: data.totalMarks,
+        settings: data.settings
+      };
+      
+      if (currentTemplate?.id) {
+        // Update existing template
+        try {
+          await updateTemplate({
+            id: currentTemplate.id,
+            ...templateData
+          });
+        } catch (error) {
+          // Fallback to direct SQL API
+          await updateTemplateDirect.mutateAsync({
+            id: currentTemplate.id,
+            ...templateData
+          });
+        }
+        
+        toast({
+          title: "Success",
+          description: "Template updated successfully",
+        });
+      } else {
+        // Create new template
+        try {
+          await createTemplate(templateData);
+        } catch (error) {
+          // Fallback to direct SQL API
+          await createTemplateDirect.mutateAsync(templateData);
+        }
+        
+        toast({
+          title: "Success",
+          description: "Template created successfully",
+        });
+      }
+      
+      // Refresh templates and close dialog
+      getTemplates(user.instituteId);
+      setShowCreateDialog(false);
+      setCurrentTemplate(null);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to save template",
+        variant: "destructive",
+      });
+    }
   };
 
   return (

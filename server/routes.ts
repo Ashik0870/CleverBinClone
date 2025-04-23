@@ -8,7 +8,7 @@ import {
   institutes, paperQuestions, paperTemplates, questionPapers, questions, subjects, 
   topics, USER_ROLES, users, PAPER_STATUS
 } from "@shared/schema";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, count } from "drizzle-orm";
 import { configureAuth, hashPassword, requireAuth, requireInstituteAccess, requireRole } from "./auth";
 import passport from "passport";
 import { z } from "zod";
@@ -1255,54 +1255,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/paper-templates", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY]), async (req, res) => {
-    try {
-      const user = req.user as any;
-      const templateData = insertPaperTemplateSchema.parse(req.body);
-      
-      // Set createdBy to current user
-      templateData.createdBy = user.id;
-      
-      // Check if current user has permission for the institute
-      if (
-        user.role !== USER_ROLES.SUPER_ADMIN && 
-        user.instituteId !== templateData.instituteId
-      ) {
-        return res.status(403).json({
-          message: "You don't have permission to create templates for this institute"
-        });
-      }
-      
-      // Insert template
-      const [newTemplate] = await db
-        .insert(paperTemplates)
-        .values(templateData)
-        .returning();
-      
-      // Log activity
-      await logActivity(
-        user.id,
-        newTemplate.instituteId,
-        "Paper Template Created",
-        { name: newTemplate.name }
-      );
-      
-      res.status(201).json({
-        message: "Paper template created successfully",
-        template: newTemplate
-      });
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({
-          message: "Invalid template data",
-          errors: error.errors
-        });
-      }
-      res.status(500).json({
-        message: "Error creating paper template"
-      });
-    }
-  });
+  // This endpoint is now handled by the new implementation above
 
   // Question Paper Routes
   app.get("/api/question-papers", requireAuth, async (req, res) => {
