@@ -72,7 +72,7 @@ export const NAV_ITEMS = [
 
 export const STUDENT_NAV_ITEMS = [
   { name: "Dashboard", path: "/student/dashboard", icon: "home", roles: [USER_ROLES.STUDENT] },
-  { name: "My Quizzes", path: "/student/dashboard", icon: "file-text", roles: [USER_ROLES.STUDENT] },
+  { name: "Available Quizzes", path: "/student/papers", icon: "file-text", roles: [USER_ROLES.STUDENT] },
   { name: "My Performance", path: "/student/analytics", icon: "bar-chart", roles: [USER_ROLES.STUDENT] }
 ];
 

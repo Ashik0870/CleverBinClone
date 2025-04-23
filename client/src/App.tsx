@@ -28,6 +28,8 @@ import StudentDashboard from "./pages/student/dashboard";
 import StudentPaper from "./pages/student/paper";
 import StudentAttempt from "./pages/student/attempt";
 import StudentResults from "./pages/student/results";
+import StudentPapers from "./pages/student/papers";
+import StudentAnalytics from "./pages/student/analytics";
 import { AuthProvider } from "./hooks/use-auth";
 import { ProtectedRoute, StudentRoute, AdminRoute, FacultyRoute } from "./components/auth/protected-route";
 
@@ -67,6 +69,8 @@ function Router() {
       
       {/* Student Module Routes */}
       <StudentRoute path="/student/dashboard" component={StudentDashboard} />
+      <StudentRoute path="/student/papers" component={StudentPapers} />
+      <StudentRoute path="/student/analytics" component={StudentAnalytics} />
       <StudentRoute path="/student/paper/:id" component={StudentPaper} />
       <StudentRoute path="/student/attempt/:id" component={StudentAttempt} />
       <StudentRoute path="/student/results/:id" component={StudentResults} />
