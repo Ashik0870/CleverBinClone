@@ -26,25 +26,31 @@ export function useQuestionBank() {
     }
   });
 
-  const getSubjects = async (instituteId: number) => {
-    console.log("Getting subjects for institute ID:", instituteId);
-    try {
-      // Use direct SQL API for testing
-      const response = await fetch(`/direct-sql-api/direct-subjects?instituteId=${instituteId}`);
-      const data = await response.json();
-      console.log("Direct API Response:", data);
+  // Use React Query pattern for subjects
+  const [lastInstituteId, setLastInstituteId] = useState<number | null>(null);
+  
+  const subjectsQuery = useQuery({
+    queryKey: ['subjects', lastInstituteId],
+    queryFn: async () => {
+      if (!lastInstituteId) return [];
+      console.log("Getting subjects for institute ID:", lastInstituteId);
       
-      if (data.success && data.subjects) {
-        setSubjects(data.subjects);
-        return data.subjects;
-      } else {
-        console.error("Failed to get subjects:", data);
+      try {
+        // Use direct SQL API for testing
+        const response = await fetch(`/direct-sql-api/direct-subjects?instituteId=${lastInstituteId}`);
+        const data = await response.json();
+        return data.success && data.subjects ? data.subjects : [];
+      } catch (error) {
+        console.error("Error fetching subjects:", error);
         return [];
       }
-    } catch (error) {
-      console.error("Error fetching subjects:", error);
-      return [];
-    }
+    },
+    enabled: !!lastInstituteId
+  });
+  
+  // Function to trigger subjects loading
+  const getSubjects = (instituteId: number) => {
+    setLastInstituteId(instituteId);
   };
 
   // Create a new subject
@@ -168,7 +174,48 @@ export function useQuestionBank() {
     }
   });
 
-  const getQuestions = async (filters: {
+  // Use React Query pattern for questions
+  const [questionFilters, setQuestionFilters] = useState<{
+    instituteId?: number;
+    subjectId?: number;
+    chapterId?: number;
+    topicId?: number;
+    type?: string;
+    difficulty?: string;
+  } | null>(null);
+  
+  const questionsQuery = useQuery({
+    queryKey: ['questions', questionFilters],
+    queryFn: async () => {
+      if (!questionFilters) return [];
+      
+      const queryParams = new URLSearchParams();
+      
+      if (questionFilters.instituteId) queryParams.append('instituteId', questionFilters.instituteId.toString());
+      if (questionFilters.subjectId) queryParams.append('subjectId', questionFilters.subjectId.toString());
+      if (questionFilters.chapterId) queryParams.append('chapterId', questionFilters.chapterId.toString());
+      if (questionFilters.topicId) queryParams.append('topicId', questionFilters.topicId.toString());
+      if (questionFilters.type) queryParams.append('type', questionFilters.type);
+      if (questionFilters.difficulty) queryParams.append('difficulty', questionFilters.difficulty);
+      
+      console.log("Getting questions with filters:", questionFilters);
+      
+      try {
+        // Use direct SQL API for testing
+        const response = await fetch(`/direct-sql-api/direct-questions?${queryParams.toString()}`);
+        const data = await response.json();
+        
+        return data.success && data.questions ? data.questions : [];
+      } catch (error) {
+        console.error("Error fetching questions:", error);
+        return [];
+      }
+    },
+    enabled: !!questionFilters
+  });
+  
+  // Function to trigger questions loading
+  const getQuestions = (filters: {
     instituteId?: number;
     subjectId?: number;
     chapterId?: number;
@@ -176,33 +223,7 @@ export function useQuestionBank() {
     type?: string;
     difficulty?: string;
   }) => {
-    const queryParams = new URLSearchParams();
-    
-    if (filters.instituteId) queryParams.append('instituteId', filters.instituteId.toString());
-    if (filters.subjectId) queryParams.append('subjectId', filters.subjectId.toString());
-    if (filters.chapterId) queryParams.append('chapterId', filters.chapterId.toString());
-    if (filters.topicId) queryParams.append('topicId', filters.topicId.toString());
-    if (filters.type) queryParams.append('type', filters.type);
-    if (filters.difficulty) queryParams.append('difficulty', filters.difficulty);
-    
-    console.log("Getting questions with filters:", filters);
-    try {
-      // Use direct SQL API for testing
-      const response = await fetch(`/direct-sql-api/direct-questions?${queryParams.toString()}`);
-      const data = await response.json();
-      console.log("Direct API Response for questions:", data);
-      
-      if (data.success && data.questions) {
-        setQuestions(data.questions);
-        return data.questions;
-      } else {
-        console.error("Failed to get questions:", data);
-        return [];
-      }
-    } catch (error) {
-      console.error("Error fetching questions:", error);
-      return [];
-    }
+    setQuestionFilters(filters);
   };
 
   // Get a single question by ID
@@ -328,11 +349,12 @@ export function useQuestionBank() {
 
   return {
     // Subjects
-    subjects,
+    subjects: subjectsQuery.data || [],
     getSubjects,
     createSubject,
-    isLoadingSubjects,
+    isLoadingSubjects: subjectsQuery.isLoading,
     isCreatingSubject,
+    subjectsQuery,
     
     // Chapters
     chapters,
@@ -349,15 +371,16 @@ export function useQuestionBank() {
     isCreatingTopic,
     
     // Questions
-    questions,
+    questions: questionsQuery.data || [],
     getQuestions,
     getQuestion,
     createQuestion,
     updateQuestion,
     deleteQuestion,
-    isLoadingQuestions,
+    isLoadingQuestions: questionsQuery.isLoading,
     isCreatingQuestion,
     isUpdatingQuestion,
     isDeletingQuestion,
+    questionsQuery,
   };
 }

@@ -184,7 +184,7 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
     }
   }, [isSuperAdmin, getInstitutes]);
 
-  // Load subjects when institute changes
+  // Load subjects and update form when institute changes
   useEffect(() => {
     if (selectedInstituteId) {
       getSubjects(selectedInstituteId);
@@ -196,7 +196,7 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
     }
   }, [getSubjects, selectedInstituteId, form]);
   
-  // Load templates when institute changes (using React Query pattern)
+  // Load templates when institute changes
   useEffect(() => {
     if (selectedInstituteId) {
       getTemplates(selectedInstituteId);
@@ -216,6 +216,13 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
       setFilteredQuestions(questions);
     }
   }, [questions]);
+  
+  // Keep track of the filtered questions when questionsQuery results change
+  useEffect(() => {
+    if (questionsQuery?.data?.length > 0) {
+      setFilteredQuestions(questionsQuery.data);
+    }
+  }, [questionsQuery.data]);
 
   // Update form when selected questions change
   useEffect(() => {
