@@ -57,7 +57,7 @@ export default function AnalyticsIndex() {
 
   return (
     <DashboardLayout>
-      <div className="container mx-auto py-6">
+      <div className="container mx-auto px-4 py-8">
         <h1 className="text-2xl font-bold tracking-tight">Analytics & Reporting</h1>
         <p className="text-muted-foreground mt-2">
           View statistics, reports, and activity for your question papers and exam system.

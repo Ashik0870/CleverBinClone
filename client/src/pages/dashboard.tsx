@@ -606,7 +606,7 @@ const Dashboard = () => {
 
   return (
     <DashboardLayout>
-      <div className="container mx-auto py-6">
+      <div className="container mx-auto px-4 py-8">
         <div className="mb-6 flex justify-between items-center">
           <h1 className="text-3xl font-bold">Dashboard</h1>
           <Button variant="default" asChild>
