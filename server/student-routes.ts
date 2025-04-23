@@ -14,8 +14,17 @@ import { requireAuth } from "./auth";
 
 const router = Router();
 
-// Set up protected routes
-router.use(requireAuth);
+// Set up protected routes - except for specific paths
+router.use((req, res, next) => {
+  // Skip authentication for specific paths
+  if (req.path.startsWith('/auth/request-reset') || 
+      req.path.startsWith('/auth/reset-password')) {
+    return next();
+  }
+  
+  // For all other student routes, require authentication
+  requireAuth(req, res, next);
+});
 
 // Get available papers for student
 router.get("/student/papers", async (req: Request, res: Response) => {
