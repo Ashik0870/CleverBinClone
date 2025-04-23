@@ -4,6 +4,7 @@ import { setupVite, serveStatic, log } from "./vite";
 import directSqlApi from "./direct-sql-api";
 import directSqlTemplatesApi from "./direct-sql-api-templates";
 import directSqlInstitutesApi from "./direct-sql-api-institutes";
+import directSqlSubjectsApi from "./direct-sql-api-subjects";
 
 const app = express();
 app.use(express.json());
@@ -14,6 +15,7 @@ app.use(express.urlencoded({ extended: false }));
 app.use('/direct-sql-api', directSqlApi);
 app.use('/direct-sql-api', directSqlTemplatesApi);
 app.use('/direct-sql-api', directSqlInstitutesApi);
+app.use('/direct-sql-api', directSqlSubjectsApi);
 console.log("Direct SQL API endpoints registered at /direct-sql-api");
 
 app.use((req, res, next) => {

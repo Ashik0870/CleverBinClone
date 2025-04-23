@@ -46,15 +46,28 @@ export function useTemplates() {
   const getTemplates = async (instituteId: number) => {
     setIsLoading(true);
     try {
-      const response = await apiRequest(`/api/paper-templates?instituteId=${instituteId}`);
-      const data = await response.json();
-      setTemplates(data.templates || []);
-      return data.templates;
-    } catch (error) {
-      console.error('Error fetching templates:', error);
+      try {
+        // First try regular API
+        const response = await apiRequest(`/api/paper-templates?instituteId=${instituteId}`);
+        const data = await response.json();
+        setTemplates(data.templates || []);
+        return data.templates;
+      } catch (error) {
+        // If regular API fails, try direct SQL API
+        console.log("Regular API failed, trying direct SQL API for templates");
+        const directResponse = await fetch(`/direct-sql-api/direct-templates?instituteId=${instituteId}`);
+        if (!directResponse.ok) {
+          throw new Error(`HTTP error! status: ${directResponse.status}`);
+        }
+        const directData = await directResponse.json();
+        setTemplates(directData.templates || []);
+        return directData.templates;
+      }
+    } catch (error: any) {
+      console.error('Both APIs failed for templates:', error);
       toast({
         title: 'Error',
-        description: 'Failed to load templates',
+        description: 'Failed to load templates. Please try again later.',
         variant: 'destructive',
       });
       return [];
@@ -68,9 +81,21 @@ export function useTemplates() {
     return useQuery({
       queryKey: ['/api/paper-templates', id],
       queryFn: async () => {
-        const response = await apiRequest(`/api/paper-templates/${id}`);
-        const data = await response.json();
-        return data.template;
+        try {
+          // First try regular API
+          const response = await apiRequest(`/api/paper-templates/${id}`);
+          const data = await response.json();
+          return data.template;
+        } catch (error) {
+          // If regular API fails, try direct SQL API
+          console.log("Regular API failed, trying direct SQL API for template", id);
+          const directResponse = await fetch(`/direct-sql-api/direct-templates/${id}`);
+          if (!directResponse.ok) {
+            throw new Error(`HTTP error! status: ${directResponse.status}`);
+          }
+          const directData = await directResponse.json();
+          return directData.template;
+        }
       },
       enabled: !!id
     });
@@ -211,15 +236,51 @@ export function useTemplates() {
 
   // Helper functions to simplify the API
   const createTemplate = async (templateData: CreateTemplateData) => {
-    return await createTemplateMutation.mutateAsync(templateData);
+    try {
+      // First try regular API
+      return await createTemplateMutation.mutateAsync(templateData);
+    } catch (error) {
+      console.log("Regular API failed for create, trying direct SQL API", error);
+      // If regular API fails, try direct SQL API
+      try {
+        return await createTemplateDirectMutation.mutateAsync(templateData);
+      } catch (directError) {
+        console.error("Both APIs failed for create template:", directError);
+        throw directError;
+      }
+    }
   };
 
   const updateTemplate = async (templateData: UpdateTemplateData) => {
-    return await updateTemplateMutation.mutateAsync(templateData);
+    try {
+      // First try regular API
+      return await updateTemplateMutation.mutateAsync(templateData);
+    } catch (error) {
+      console.log("Regular API failed for update, trying direct SQL API", error);
+      // If regular API fails, try direct SQL API
+      try {
+        return await updateTemplateDirectMutation.mutateAsync(templateData);
+      } catch (directError) {
+        console.error("Both APIs failed for update template:", directError);
+        throw directError;
+      }
+    }
   };
 
   const deleteTemplate = async (id: number) => {
-    return await deleteTemplateMutation.mutateAsync(id);
+    try {
+      // First try regular API
+      return await deleteTemplateMutation.mutateAsync(id);
+    } catch (error) {
+      console.log("Regular API failed for delete, trying direct SQL API", error);
+      // If regular API fails, try direct SQL API
+      try {
+        return await deleteTemplateDirectMutation.mutateAsync(id);
+      } catch (directError) {
+        console.error("Both APIs failed for delete template:", directError);
+        throw directError;
+      }
+    }
   };
 
   return {
