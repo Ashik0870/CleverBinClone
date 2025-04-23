@@ -167,13 +167,8 @@ export function QuestionForm({
   };
 
   const onSubmit = async (values: QuestionFormValues) => {
-    // If a custom submit handler was provided, use that
-    if (customSubmit) {
-      customSubmit(values);
-      return;
-    }
+    console.log('QuestionForm submitting with values:', values);
     
-    // Otherwise use the default behavior
     // Determine if we're creating or updating
     const isUpdate = !!formValues?.id;
     
@@ -211,17 +206,27 @@ export function QuestionForm({
         return;
       }
       
-      // Use the appropriate function based on whether we're updating or creating
-      if (isUpdate && formValues?.id) {
-        await updateQuestion(formValues.id, values);
-      } else {
-        await createQuestion(values);
+      // If a custom submit handler was provided, use that
+      if (customSubmit) {
+        console.log('Using custom submit handler with values:', values);
+        await customSubmit(values);
+      } 
+      // Otherwise use the default behavior
+      else {
+        console.log('Using default submit handler');
+        // Use the appropriate function based on whether we're updating or creating
+        if (isUpdate && formValues?.id) {
+          console.log('Updating question with ID:', formValues.id);
+          await updateQuestion(formValues.id, values);
+        } else {
+          await createQuestion(values);
+        }
+        
+        toast({
+          title: "Success",
+          description: isUpdate ? "Question updated successfully" : "Question created successfully",
+        });
       }
-      
-      toast({
-        title: "Success",
-        description: isUpdate ? "Question updated successfully" : "Question created successfully",
-      });
       
       if (onSuccess) onSuccess();
       
