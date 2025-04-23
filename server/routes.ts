@@ -948,6 +948,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Paper Template Routes
+  // Get all templates
   app.get("/api/paper-templates", requireAuth, async (req, res) => {
     try {
       const user = req.user as any;
@@ -961,10 +962,295 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const allTemplates = await templateQuery;
-      res.json({ templates: allTemplates });
+      
+      // Parse the settings JSON for each template
+      const formattedTemplates = allTemplates.map(template => ({
+        ...template,
+        settings: typeof template.settings === 'string' 
+          ? JSON.parse(template.settings) 
+          : template.settings
+      }));
+      
+      res.json({ templates: formattedTemplates });
     } catch (error) {
+      console.error("Error fetching paper templates:", error);
       res.status(500).json({
         message: "Error fetching paper templates"
+      });
+    }
+  });
+  
+  // Get a single template by ID
+  app.get("/api/paper-templates/:id", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const templateId = parseInt(req.params.id);
+      
+      if (isNaN(templateId)) {
+        return res.status(400).json({
+          message: "Invalid template ID"
+        });
+      }
+      
+      const [template] = await db
+        .select()
+        .from(paperTemplates)
+        .where(eq(paperTemplates.id, templateId));
+      
+      if (!template) {
+        return res.status(404).json({
+          message: "Template not found"
+        });
+      }
+      
+      // Check if user has access to the template
+      if (
+        user.role !== USER_ROLES.SUPER_ADMIN && 
+        user.instituteId !== template.instituteId
+      ) {
+        return res.status(403).json({
+          message: "You don't have permission to view this template"
+        });
+      }
+      
+      // Parse the settings JSON
+      const formattedTemplate = {
+        ...template,
+        settings: typeof template.settings === 'string' 
+          ? JSON.parse(template.settings) 
+          : template.settings
+      };
+      
+      res.json({ template: formattedTemplate });
+    } catch (error) {
+      console.error("Error fetching template:", error);
+      res.status(500).json({
+        message: "Error fetching template"
+      });
+    }
+  });
+  
+  // Create a new template
+  app.post("/api/paper-templates", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as any;
+      
+      // Validate the request body
+      const result = insertPaperTemplateSchema.safeParse(req.body);
+      
+      if (!result.success) {
+        return res.status(400).json({
+          message: "Invalid template data",
+          errors: result.error.format()
+        });
+      }
+      
+      // Check if user has access to the institute
+      if (
+        user.role !== USER_ROLES.SUPER_ADMIN && 
+        user.instituteId !== req.body.instituteId
+      ) {
+        return res.status(403).json({
+          message: "You don't have permission to create templates for this institute"
+        });
+      }
+      
+      // Convert settings to JSON string if it's an object
+      const settings = typeof req.body.settings === 'object' 
+        ? JSON.stringify(req.body.settings) 
+        : req.body.settings;
+      
+      // Create the template
+      const [newTemplate] = await db
+        .insert(paperTemplates)
+        .values({
+          ...req.body,
+          createdBy: user.id,
+          settings
+        })
+        .returning();
+      
+      // Log the activity
+      await logActivity(
+        user.id, 
+        req.body.instituteId, 
+        "Created paper template", 
+        { templateId: newTemplate.id, templateName: newTemplate.name }
+      );
+      
+      // Format the response
+      const formattedTemplate = {
+        ...newTemplate,
+        settings: typeof newTemplate.settings === 'string' 
+          ? JSON.parse(newTemplate.settings) 
+          : newTemplate.settings
+      };
+      
+      res.status(201).json({ 
+        message: "Template created successfully",
+        template: formattedTemplate
+      });
+    } catch (error) {
+      console.error("Error creating template:", error);
+      res.status(500).json({
+        message: "Error creating template"
+      });
+    }
+  });
+  
+  // Update a template
+  app.patch("/api/paper-templates/:id", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const templateId = parseInt(req.params.id);
+      
+      if (isNaN(templateId)) {
+        return res.status(400).json({
+          message: "Invalid template ID"
+        });
+      }
+      
+      // Get the existing template
+      const [existingTemplate] = await db
+        .select()
+        .from(paperTemplates)
+        .where(eq(paperTemplates.id, templateId));
+      
+      if (!existingTemplate) {
+        return res.status(404).json({
+          message: "Template not found"
+        });
+      }
+      
+      // Check if user has access to the template
+      if (
+        user.role !== USER_ROLES.SUPER_ADMIN && 
+        user.instituteId !== existingTemplate.instituteId
+      ) {
+        return res.status(403).json({
+          message: "You don't have permission to update this template"
+        });
+      }
+      
+      // Process settings - keep original if not provided
+      let settings = existingTemplate.settings;
+      if (req.body.settings) {
+        settings = typeof req.body.settings === 'object' 
+          ? JSON.stringify(req.body.settings) 
+          : req.body.settings;
+      }
+      
+      // Update the template
+      const [updatedTemplate] = await db
+        .update(paperTemplates)
+        .set({
+          name: req.body.name || existingTemplate.name,
+          description: req.body.description !== undefined ? req.body.description : existingTemplate.description,
+          subjectId: req.body.subjectId !== undefined ? req.body.subjectId : existingTemplate.subjectId,
+          duration: req.body.duration || existingTemplate.duration,
+          totalMarks: req.body.totalMarks || existingTemplate.totalMarks,
+          settings,
+          updatedAt: new Date()
+        })
+        .where(eq(paperTemplates.id, templateId))
+        .returning();
+      
+      // Log the activity
+      await logActivity(
+        user.id, 
+        existingTemplate.instituteId, 
+        "Updated paper template", 
+        { templateId, templateName: updatedTemplate.name }
+      );
+      
+      // Format the response
+      const formattedTemplate = {
+        ...updatedTemplate,
+        settings: typeof updatedTemplate.settings === 'string' 
+          ? JSON.parse(updatedTemplate.settings) 
+          : updatedTemplate.settings
+      };
+      
+      res.json({ 
+        message: "Template updated successfully",
+        template: formattedTemplate
+      });
+    } catch (error) {
+      console.error("Error updating template:", error);
+      res.status(500).json({
+        message: "Error updating template"
+      });
+    }
+  });
+  
+  // Delete a template
+  app.delete("/api/paper-templates/:id", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const templateId = parseInt(req.params.id);
+      
+      if (isNaN(templateId)) {
+        return res.status(400).json({
+          message: "Invalid template ID"
+        });
+      }
+      
+      // Get the existing template
+      const [existingTemplate] = await db
+        .select()
+        .from(paperTemplates)
+        .where(eq(paperTemplates.id, templateId));
+      
+      if (!existingTemplate) {
+        return res.status(404).json({
+          message: "Template not found"
+        });
+      }
+      
+      // Check if user has access to the template
+      if (
+        user.role !== USER_ROLES.SUPER_ADMIN && 
+        user.instituteId !== existingTemplate.instituteId
+      ) {
+        return res.status(403).json({
+          message: "You don't have permission to delete this template"
+        });
+      }
+      
+      // Check if the template is used in any papers
+      const [paperCount] = await db
+        .select({ count: count() })
+        .from(questionPapers)
+        .where(eq(questionPapers.templateId, templateId));
+        
+      if (paperCount && paperCount.count > 0) {
+        return res.status(400).json({
+          message: "This template is being used in question papers and cannot be deleted"
+        });
+      }
+      
+      // Delete the template
+      const [deletedTemplate] = await db
+        .delete(paperTemplates)
+        .where(eq(paperTemplates.id, templateId))
+        .returning();
+      
+      // Log the activity
+      await logActivity(
+        user.id, 
+        existingTemplate.instituteId, 
+        "Deleted paper template", 
+        { templateId, templateName: existingTemplate.name }
+      );
+      
+      res.json({ 
+        message: "Template deleted successfully",
+        id: deletedTemplate.id
+      });
+    } catch (error) {
+      console.error("Error deleting template:", error);
+      res.status(500).json({
+        message: "Error deleting template"
       });
     }
   });

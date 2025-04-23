@@ -2,14 +2,16 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import directSqlApi from "./direct-sql-api";
+import directSqlTemplatesApi from "./direct-sql-api-templates";
 
 const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
-// Important: Mount the direct SQL API router before any other middleware
-// This ensures it won't be affected by other middleware or Vite
+// Important: Mount the direct SQL API routers before any other middleware
+// This ensures they won't be affected by other middleware or Vite
 app.use('/direct-sql-api', directSqlApi);
+app.use('/direct-sql-api', directSqlTemplatesApi);
 console.log("Direct SQL API endpoints registered at /direct-sql-api");
 
 app.use((req, res, next) => {
