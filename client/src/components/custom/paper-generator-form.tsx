@@ -29,6 +29,7 @@ import {
 import { usePapers } from "@/hooks/use-papers";
 import { useQuestionBank } from "@/hooks/use-question-bank";
 import { useToast } from "@/hooks/use-toast";
+import { useInstitutes } from "@/hooks/use-institutes";
 import { useEffect, useState } from "react";
 import { 
   Card, 
@@ -108,14 +109,17 @@ const formSchema = z.object({
 export type PaperFormValues = z.infer<typeof formSchema>;
 
 interface PaperGeneratorFormProps {
-  instituteId: number;
+  instituteId?: number;
+  isSuperAdmin?: boolean;
   onSuccess?: () => void;
 }
 
-export function PaperGeneratorForm({ instituteId, onSuccess }: PaperGeneratorFormProps) {
+export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: PaperGeneratorFormProps) {
   const { createPaper, isCreating } = usePapers();
   const { subjects, getSubjects, questions, getQuestions, isLoadingQuestions } = useQuestionBank();
+  const { institutes, getInstitutes, isLoading: isLoadingInstitutes } = useInstitutes();
   const { toast } = useToast();
+  const [selectedInstituteId, setSelectedInstituteId] = useState<number | undefined>(instituteId);
   const [subjectId, setSubjectId] = useState<number | null>(null);
   const [selectedTab, setSelectedTab] = useState("auto");
   const [filteredQuestions, setFilteredQuestions] = useState<any[]>([]);
@@ -124,7 +128,7 @@ export function PaperGeneratorForm({ instituteId, onSuccess }: PaperGeneratorFor
   const form = useForm<PaperFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      instituteId,
+      instituteId: instituteId || undefined,
       title: "",
       description: "",
       duration: 180,
@@ -170,17 +174,28 @@ export function PaperGeneratorForm({ instituteId, onSuccess }: PaperGeneratorFor
     }
   });
 
-  // Load subjects on component mount
+  // Load institutes if super admin
   useEffect(() => {
-    getSubjects(instituteId);
-  }, [getSubjects, instituteId]);
+    if (isSuperAdmin) {
+      getInstitutes();
+    }
+  }, [isSuperAdmin, getInstitutes]);
+
+  // Load subjects when institute changes
+  useEffect(() => {
+    if (selectedInstituteId) {
+      getSubjects(selectedInstituteId);
+      // Update form institute value
+      form.setValue("instituteId", selectedInstituteId);
+    }
+  }, [getSubjects, selectedInstituteId, form]);
 
   // Load questions when subject changes
   useEffect(() => {
-    if (subjectId) {
-      getQuestions({ instituteId, subjectId });
+    if (subjectId && selectedInstituteId) {
+      getQuestions({ instituteId: selectedInstituteId, subjectId });
     }
-  }, [getQuestions, instituteId, subjectId]);
+  }, [getQuestions, selectedInstituteId, subjectId]);
 
   // Filter questions based on form settings when questions change
   useEffect(() => {
@@ -193,6 +208,16 @@ export function PaperGeneratorForm({ instituteId, onSuccess }: PaperGeneratorFor
   useEffect(() => {
     form.setValue("selectedQuestions", selectedQuestions);
   }, [selectedQuestions, form]);
+
+  const handleInstituteChange = (value: string) => {
+    const numValue = parseInt(value);
+    setSelectedInstituteId(numValue);
+    form.setValue("instituteId", numValue);
+    // Reset subject when institute changes
+    setSubjectId(null);
+    // Clear subjectId in form but don't set to undefined
+    form.unregister("subjectId");
+  };
 
   const handleSubjectChange = (value: string) => {
     const numValue = parseInt(value);
@@ -276,6 +301,44 @@ export function PaperGeneratorForm({ instituteId, onSuccess }: PaperGeneratorFor
             <CardDescription>Enter basic information about the question paper</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
+            {isSuperAdmin && (
+              <div className="mb-6">
+                <FormField
+                  control={form.control}
+                  name="instituteId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Institute</FormLabel>
+                      <Select
+                        onValueChange={(value) => {
+                          field.onChange(parseInt(value));
+                          handleInstituteChange(value);
+                        }}
+                        defaultValue={selectedInstituteId?.toString()}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select an institute" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {institutes.map((institute) => (
+                            <SelectItem key={institute.id} value={institute.id.toString()}>
+                              {institute.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormDescription>
+                        Choose the institute for this question paper
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            )}
+            
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <FormField
                 control={form.control}
@@ -306,10 +369,17 @@ export function PaperGeneratorForm({ instituteId, onSuccess }: PaperGeneratorFor
                         handleSubjectChange(value);
                       }}
                       defaultValue={field.value?.toString()}
+                      disabled={!selectedInstituteId || subjects.length === 0}
                     >
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select a subject" />
+                          <SelectValue placeholder={
+                            !selectedInstituteId 
+                            ? "Select an institute first" 
+                            : subjects.length === 0 
+                              ? "No subjects available" 
+                              : "Select a subject"
+                          } />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
