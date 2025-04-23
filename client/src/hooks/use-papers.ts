@@ -3,6 +3,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "./use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { PAPER_STATUS } from "@/lib/constants";
+import { useQuery, useMutation } from "@tanstack/react-query";
 
 export interface QuestionPaper {
   id: number;
@@ -114,24 +115,38 @@ export interface PaperTemplate {
   updatedAt: string;
 }
 
-export function usePapers() {
-  const [papers, setPapers] = useState<QuestionPaper[]>([]);
-  const [currentPaper, setCurrentPaper] = useState<QuestionPaper | null>(null);
-  const [paperQuestions, setPaperQuestions] = useState<PaperQuestion[]>([]);
-  const [templates, setTemplates] = useState<PaperTemplate[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isLoadingDetails, setIsLoadingDetails] = useState(false);
-  const [isCreating, setIsCreating] = useState(false);
-  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
-  const { toast } = useToast();
-
-  const getPapers = async (filters: {
+export function usePapers(initialFilters?: {
+  instituteId?: number;
+  subjectId?: number;
+  status?: keyof typeof PAPER_STATUS;
+}) {
+  const [filters, setFilters] = useState<{
     instituteId?: number;
     subjectId?: number;
     status?: keyof typeof PAPER_STATUS;
-  }) => {
-    setIsLoading(true);
-    try {
+  }>(initialFilters || {});
+  
+  const [currentPaper, setCurrentPaper] = useState<QuestionPaper | null>(null);
+  const [paperQuestions, setPaperQuestions] = useState<PaperQuestion[]>([]);
+  const [templates, setTemplates] = useState<PaperTemplate[]>([]);
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  const { toast } = useToast();
+
+  // Create query key based on filters
+  const createQueryKey = (filters: any) => {
+    const key = ['/api/question-papers'];
+    if (filters?.instituteId) key.push(`instituteId=${filters.instituteId}`);
+    if (filters?.subjectId) key.push(`subjectId=${filters.subjectId}`);
+    if (filters?.status) key.push(`status=${filters.status}`);
+    return key;
+  };
+
+  // Use TanStack Query for papers
+  const papersQuery = useQuery({
+    queryKey: createQueryKey(filters),
+    queryFn: async () => {
+      if (!filters.instituteId) return { papers: [] };
+      
       let url = "/api/question-papers?";
       const queryParams = new URLSearchParams();
       
@@ -141,27 +156,68 @@ export function usePapers() {
       
       url += queryParams.toString();
       
-      const response = await apiRequest("GET", url);
-      const data = await response.json();
-      setPapers(data.papers);
-      return data.papers;
-    } catch (error: any) {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to fetch papers",
-        variant: "destructive",
-      });
-      return [];
-    } finally {
-      setIsLoading(false);
-    }
+      try {
+        const response = await apiRequest("GET", url);
+        const data = await response.json();
+        return data;
+      } catch (error: any) {
+        console.error("Failed to fetch papers:", error);
+        toast({
+          title: "Error",
+          description: error.message || "Failed to fetch papers",
+          variant: "destructive",
+        });
+        throw error;
+      }
+    },
+    enabled: !!filters.instituteId, // Only run query if instituteId is provided
+    staleTime: 30000, // 30 seconds
+  });
+
+  const getPapers = async (newFilters: {
+    instituteId?: number;
+    subjectId?: number;
+    status?: keyof typeof PAPER_STATUS;
+  }) => {
+    setFilters(newFilters);
   };
 
+  // Paper details query
+  const paperDetailsQuery = (paperId?: number) => 
+    useQuery({
+      queryKey: paperId ? [`/api/question-papers/${paperId}`] : [],
+      queryFn: async () => {
+        if (!paperId) return { paper: null, paperQuestions: [] };
+        
+        try {
+          const response = await apiRequest("GET", `/api/question-papers/${paperId}`);
+          const data = await response.json();
+          setCurrentPaper(data.paper);
+          setPaperQuestions(data.paperQuestions);
+          return data;
+        } catch (error: any) {
+          console.error("Error fetching paper details:", error);
+          toast({
+            title: "Error",
+            description: error.message || "Failed to fetch paper details",
+            variant: "destructive",
+          });
+          throw error;
+        }
+      },
+      enabled: !!paperId
+    });
+  
   const getPaperDetails = async (paperId: number) => {
-    setIsLoadingDetails(true);
     try {
-      const response = await apiRequest("GET", `/api/question-papers/${paperId}`);
-      const data = await response.json();
+      const data = await queryClient.fetchQuery({
+        queryKey: [`/api/question-papers/${paperId}`],
+        queryFn: async () => {
+          const response = await apiRequest("GET", `/api/question-papers/${paperId}`);
+          return response.json();
+        }
+      });
+      
       setCurrentPaper(data.paper);
       setPaperQuestions(data.paperQuestions);
       return data;
@@ -172,36 +228,18 @@ export function usePapers() {
         variant: "destructive",
       });
       return null;
-    } finally {
-      setIsLoadingDetails(false);
     }
   };
 
-  const createPaper = async (paperData: CreatePaperData) => {
-    setIsCreating(true);
-    try {
+  // Create paper mutation
+  const createPaperMutation = useMutation({
+    mutationFn: async (paperData: CreatePaperData) => {
       console.log("Creating paper with data:", JSON.stringify(paperData, null, 2));
       
-      // Explicitly check JSON before sending
-      if (!paperData.questions || !Array.isArray(paperData.questions)) {
-        throw new Error("Questions must be a valid array");
-      }
-      
-      if (!paperData.instituteId) {
-        throw new Error("Institute ID is required");
-      }
-      
-      if (!paperData.subjectId) {
-        throw new Error("Subject ID is required");
-      }
-      
-      if (!paperData.title) {
-        throw new Error("Paper title is required");
-      }
-      
-      if (!paperData.createdBy) {
-        throw new Error("Created by user ID is required");
-      }
+      // Validation
+      if (!paperData.instituteId) throw new Error("Institute ID is required");
+      if (!paperData.subjectId) throw new Error("Subject ID is required");
+      if (!paperData.title) throw new Error("Paper title is required");
       
       const response = await apiRequest("POST", "/api/question-papers", paperData);
       
@@ -211,29 +249,37 @@ export function usePapers() {
       const responseText = await response.text();
       console.log("API response text:", responseText);
       
-      let data;
       try {
-        data = JSON.parse(responseText);
+        return JSON.parse(responseText);
       } catch (parseError) {
         console.error("Error parsing JSON response:", parseError);
         throw new Error("Invalid JSON response from server");
       }
-      
+    },
+    onSuccess: () => {
       // Invalidate papers query cache
       queryClient.invalidateQueries({ queryKey: ['/api/question-papers'] });
-      
-      return data.paper;
-    } catch (error: any) {
+      toast({
+        title: "Success",
+        description: "Paper created successfully",
+      });
+    },
+    onError: (error: any) => {
       console.error("Error creating paper:", error);
-      const errorMessage = error.message || "Failed to create paper";
       toast({
         title: "Error",
-        description: errorMessage,
+        description: error.message || "Failed to create paper",
         variant: "destructive",
       });
-      throw new Error(errorMessage);
-    } finally {
-      setIsCreating(false);
+    }
+  });
+  
+  const createPaper = async (paperData: CreatePaperData) => {
+    try {
+      const result = await createPaperMutation.mutateAsync(paperData);
+      return result.paper;
+    } catch (error) {
+      throw error;
     }
   };
 
@@ -344,13 +390,13 @@ export function usePapers() {
   };
 
   return {
-    papers,
+    papers: papersQuery.data?.papers || [],
     currentPaper,
     paperQuestions,
     templates,
-    isLoading,
-    isLoadingDetails,
-    isCreating,
+    isLoading: papersQuery.isLoading,
+    isLoadingDetails: false,
+    isCreating: createPaperMutation.isPending,
     isGeneratingPdf,
     getPapers,
     getPaperDetails,
