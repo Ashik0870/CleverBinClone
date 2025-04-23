@@ -235,12 +235,11 @@ export default function StudentResults() {
                 </div>
                 <Progress 
                   value={percentageScore} 
-                  className="h-3 mb-2"
-                  indicatorClassName={
-                    percentageScore >= 70 ? 'bg-green-500' : 
-                    percentageScore >= 40 ? 'bg-amber-500' : 
-                    'bg-red-500'
-                  }
+                  className={`h-3 mb-2 ${
+                    percentageScore >= 70 ? '[&>div]:bg-green-500' : 
+                    percentageScore >= 40 ? '[&>div]:bg-amber-500' : 
+                    '[&>div]:bg-red-500'
+                  }`}
                 />
                 <div className="flex justify-between text-sm text-muted-foreground">
                   <span>0%</span>
@@ -290,7 +289,7 @@ export default function StudentResults() {
                       <CartesianGrid strokeDasharray="3 3" />
                       <XAxis dataKey="name" />
                       <YAxis domain={[0, 100]} />
-                      <Tooltip formatter={(value) => [`${value.toFixed(1)}%`, 'Score']} />
+                      <Tooltip formatter={(value) => [`${typeof value === 'number' ? value.toFixed(1) : value}%`, 'Score']} />
                       <Legend />
                       <Bar dataKey="percentage" name="Percentage Score" fill="#3b82f6" />
                     </BarChart>
@@ -355,12 +354,12 @@ export default function StudentResults() {
                         <div className="flex justify-between items-start p-4 bg-muted/30">
                           <div>
                             <h3 className="font-medium flex items-center">
-                              Question {question.order + 1}
+                              Question {question.questionNumber || (question.order !== undefined ? question.order + 1 : question.id)}
                               <span className="ml-2 text-xs bg-muted px-2 py-0.5 rounded-full">
                                 {question.marks} mark{question.marks > 1 ? 's' : ''}
                               </span>
                               <span className="ml-2 text-xs bg-muted px-2 py-0.5 rounded-full capitalize">
-                                {question.difficulty.toLowerCase()}
+                                {question.difficulty?.toLowerCase() || 'medium'}
                               </span>
                             </h3>
                             <p className="text-sm text-muted-foreground">
@@ -398,7 +397,11 @@ export default function StudentResults() {
                         
                         <div className="p-4">
                           <div className="mb-4 whitespace-pre-line">
-                            {question.text}
+                            {question.content || 
+                             question.text || 
+                             (question.question && typeof question.question === 'string' 
+                               ? question.question 
+                               : "Question text not available")}
                           </div>
                           
                           <Separator className="my-4" />
@@ -409,7 +412,15 @@ export default function StudentResults() {
                               <div className="bg-muted/30 p-3 rounded-md">
                                 {response?.response ? (
                                   question.type === "MCQ_SINGLE" && question.options ? (
-                                    <span>{question.options[response.response] || response.response}</span>
+                                    question.options.choices && Array.isArray(question.options.choices) ? (
+                                      // For choices array format
+                                      <span>
+                                        {question.options.choices.find(c => c.id === response.response)?.text || response.response}
+                                      </span>
+                                    ) : (
+                                      // For object format
+                                      <span>{question.options[response.response] || response.response}</span>
+                                    )
                                   ) : (
                                     <span>{response.response}</span>
                                   )
