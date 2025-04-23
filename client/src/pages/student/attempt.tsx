@@ -364,7 +364,28 @@ export default function StudentAttempt() {
                     <CardContent className="p-6">
                       <div className="mb-6">
                         <div className="text-lg font-medium mb-4 whitespace-pre-line">
-                          {currentQuestion.text}
+                          {currentQuestion.text || 
+                           (currentQuestion.question && typeof currentQuestion.question === 'string' 
+                             ? currentQuestion.question 
+                             : "Question text not available")}
+                          
+                          {/* Debug information during development */}
+                          {process.env.NODE_ENV !== 'production' && (
+                            <div className="mt-2 text-xs text-muted-foreground">
+                              <details>
+                                <summary className="cursor-pointer">Debug info</summary>
+                                <pre className="p-2 bg-muted rounded text-wrap mt-1">
+                                  {JSON.stringify({
+                                    id: currentQuestion.id,
+                                    type: currentQuestion.type,
+                                    hasText: !!currentQuestion.text,
+                                    hasQuestion: !!currentQuestion.question,
+                                    questionType: currentQuestion.question ? typeof currentQuestion.question : null
+                                  }, null, 2)}
+                                </pre>
+                              </details>
+                            </div>
+                          )}
                         </div>
                         
                         <Separator className="my-6" />
@@ -376,22 +397,43 @@ export default function StudentAttempt() {
                             onValueChange={(value) => handleResponseChange(currentQuestion.id, value)}
                             className="space-y-3"
                           >
-                            {Object.entries(currentQuestion.options).map(([key, value]) => {
-                              // Log the structure to understand the issue
-                              console.log("Option key:", key, "Option value:", value);
-                              // Handle both string values and object values with text property
-                              const optionText = typeof value === 'string' ? value : 
-                                value && typeof value === 'object' && 'text' in value ? value.text : '';
-                              
-                              return (
-                                <div key={key} className="flex items-start space-x-2 border p-3 rounded-md hover:bg-muted/50">
-                                  <RadioGroupItem id={`option-${key}`} value={key} />
-                                  <Label htmlFor={`option-${key}`} className="font-normal cursor-pointer flex-1">
-                                    {optionText}
+                            {/* Check if options has a choices array, which is what we're seeing in the logs */}
+                            {currentQuestion.options.choices && Array.isArray(currentQuestion.options.choices) ? (
+                              // Render choices array format
+                              currentQuestion.options.choices.map((choice) => (
+                                <div key={choice.id} className="flex items-start space-x-2 border p-3 rounded-md hover:bg-muted/50">
+                                  <RadioGroupItem id={`option-${choice.id}`} value={choice.id} />
+                                  <Label htmlFor={`option-${choice.id}`} className="font-normal cursor-pointer flex-1">
+                                    {choice.text}
                                   </Label>
                                 </div>
-                              );
-                            })}
+                              ))
+                            ) : (
+                              // Fallback to original format as a backup
+                              Object.entries(currentQuestion.options).map(([key, value]) => {
+                                // For debugging
+                                console.log("Option key:", key, "Option value:", value);
+                                
+                                // Skip non-option properties
+                                if (key === 'correctAnswers' || key === 'solution') {
+                                  return null;
+                                }
+                                
+                                // Handle different value formats
+                                const optionText = typeof value === 'string' ? value : 
+                                  value && typeof value === 'object' && 'text' in value ? value.text : 
+                                  JSON.stringify(value);
+                                
+                                return (
+                                  <div key={key} className="flex items-start space-x-2 border p-3 rounded-md hover:bg-muted/50">
+                                    <RadioGroupItem id={`option-${key}`} value={key} />
+                                    <Label htmlFor={`option-${key}`} className="font-normal cursor-pointer flex-1">
+                                      {optionText}
+                                    </Label>
+                                  </div>
+                                );
+                              }).filter(Boolean)
+                            )}
                           </RadioGroup>
                         )}
                         

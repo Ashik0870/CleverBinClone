@@ -105,7 +105,7 @@ export default function StudentPapers() {
                   <div className="flex flex-wrap gap-2 mt-2">
                     <Badge variant="outline" className="flex items-center">
                       <Calendar className="h-3.5 w-3.5 mr-1.5" />
-                      {paper.subject.name}
+                      {paper.subject?.name || 'No Subject'}
                     </Badge>
                     <Badge variant="outline" className="flex items-center">
                       <Clock className="h-3.5 w-3.5 mr-1.5" />
