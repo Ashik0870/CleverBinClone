@@ -105,7 +105,7 @@ export function LoginForm() {
 
         <div className="flex items-center justify-between">
           <div className="text-sm">
-            <Link href="/auth/reset-password">
+            <Link href="/auth/request-reset">
               <div className="font-medium text-primary-600 hover:text-primary-500 cursor-pointer">
                 Forgot your password?
               </div>

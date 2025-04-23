@@ -5,6 +5,7 @@ import NotFound from "@/pages/not-found";
 import Login from "./pages/auth/login";
 import Register from "./pages/auth/register";
 import ResetPassword from "./pages/auth/reset-password";
+import RequestPasswordReset from "./pages/auth/request-reset";
 import Dashboard from "./pages/dashboard";
 import QuestionBankIndex from "./pages/question-bank/index";
 import QuestionBankCreate from "./pages/question-bank/create";
@@ -36,6 +37,8 @@ function Router() {
       <Route path="/auth/login" component={Login} />
       <Route path="/auth/register" component={Register} />
       <Route path="/auth/reset-password" component={ResetPassword} />
+      <Route path="/auth/request-reset" component={RequestPasswordReset} />
+      <Route path="/auth" component={Login} />
       <Route path="/question-bank" component={QuestionBankIndex} />
       <Route path="/question-bank/create" component={QuestionBankCreate} />
       <Route path="/question-bank/edit/:id" component={EditQuestion} />
