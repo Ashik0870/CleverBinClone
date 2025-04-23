@@ -95,13 +95,18 @@ export default function StudentAnalytics() {
   }
   
   // Prepare data for charts
-  const subjectPerformanceData = Array.isArray(performance?.subjectPerformance) ? performance.subjectPerformance : [];
+  const subjectPerformanceData = Array.isArray(performance?.subjects) ? 
+    performance.subjects.map(subject => ({
+      name: subject.subjectName,
+      score: subject.averageScore
+    })) : [];
   
-  const difficultyData = [
-    { name: 'Easy', value: performance?.difficultyPerformance?.easy || 0 },
-    { name: 'Medium', value: performance?.difficultyPerformance?.medium || 0 },
-    { name: 'Hard', value: performance?.difficultyPerformance?.hard || 0 }
-  ];
+  // Extract question type performance 
+  const typesData = performance?.questionTypes || {};
+  const questionTypeData = Object.entries(typesData).map(([type, data]: [string, any]) => ({
+    name: type.replace(/_/g, ' '),
+    value: data.percentage || 0
+  }));
   
   // Prepare time series data from attempts
   const timeSeriesData = Array.isArray(studentAttempts) ? studentAttempts
@@ -143,10 +148,10 @@ export default function StudentAnalytics() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {performance?.totalQuestions || 0}
+                {Object.values(typesData).reduce((sum, type: any) => sum + (type.total || 0), 0)}
               </div>
               <p className="text-xs text-muted-foreground">
-                {performance?.correctAnswers || 0} correct answers
+                {Object.values(typesData).reduce((sum, type: any) => sum + (type.correct || 0), 0)} correct answers
               </p>
             </CardContent>
           </Card>
@@ -197,14 +202,14 @@ export default function StudentAnalytics() {
           
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Difficulty Performance</CardTitle>
+              <CardTitle className="text-lg">Question Type Performance</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="h-[300px] flex items-center justify-center">
                 <ResponsiveContainer width="100%" height="100%">
                   <RePieChart>
                     <Pie
-                      data={difficultyData}
+                      data={questionTypeData}
                       cx="50%"
                       cy="50%"
                       labelLine={true}
@@ -213,7 +218,7 @@ export default function StudentAnalytics() {
                       fill="#8884d8"
                       dataKey="value"
                     >
-                      {difficultyData.map((entry, index) => (
+                      {questionTypeData.map((entry, index) => (
                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                       ))}
                     </Pie>
