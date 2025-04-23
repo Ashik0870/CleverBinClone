@@ -52,11 +52,25 @@ export function useInstitutes() {
   const getInstitutes = async () => {
     setIsLoading(true);
     try {
-      const response = await apiRequest("GET", "/api/institutes");
-      const data = await response.json();
-      setInstitutes(data.institutes);
-      return data.institutes;
+      try {
+        // First try the regular API
+        const response = await apiRequest("GET", "/api/institutes");
+        const data = await response.json();
+        setInstitutes(data.institutes);
+        return data.institutes;
+      } catch (error) {
+        // If regular API fails, try the direct SQL API
+        console.log("Regular API failed, trying direct SQL API");
+        const directResponse = await fetch("/direct-sql-api/direct-institutes");
+        if (!directResponse.ok) {
+          throw new Error(`HTTP error! status: ${directResponse.status}`);
+        }
+        const directData = await directResponse.json();
+        setInstitutes(directData.institutes);
+        return directData.institutes;
+      }
     } catch (error: any) {
+      console.error("Both APIs failed:", error);
       toast({
         title: "Error",
         description: error.message || "Failed to fetch institutes",
@@ -71,10 +85,23 @@ export function useInstitutes() {
   const getInstitute = async (id: number) => {
     setIsLoading(true);
     try {
-      const response = await apiRequest("GET", `/api/institutes/${id}`);
-      const data = await response.json();
-      return data.institute;
+      try {
+        // First try the regular API
+        const response = await apiRequest("GET", `/api/institutes/${id}`);
+        const data = await response.json();
+        return data.institute;
+      } catch (error) {
+        // If regular API fails, try the direct SQL API
+        console.log("Regular API failed, trying direct SQL API for institute");
+        const directResponse = await fetch(`/direct-sql-api/direct-institutes/${id}`);
+        if (!directResponse.ok) {
+          throw new Error(`HTTP error! status: ${directResponse.status}`);
+        }
+        const directData = await directResponse.json();
+        return directData.institute;
+      }
     } catch (error: any) {
+      console.error("Both APIs failed for institute:", error);
       toast({
         title: "Error",
         description: error.message || "Failed to fetch institute",
