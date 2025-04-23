@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { usePapers } from "@/hooks/use-papers";
 import { useAuth } from "@/hooks/use-auth";
+import { useInstitutes } from "@/hooks/use-institutes";
 import { 
   FileText, 
   Plus, 
@@ -32,7 +33,7 @@ import {
 } from "@/components/ui/select";
 import { useQuestionBank } from "@/hooks/use-question-bank";
 import { Badge } from "@/components/ui/badge";
-import { PAPER_STATUS, PAPER_STATUS_COLORS, PAPER_STATUS_LABELS } from "@/lib/constants";
+import { PAPER_STATUS, PAPER_STATUS_COLORS, PAPER_STATUS_LABELS, USER_ROLES } from "@/lib/constants";
 import { PaperList } from "@/components/custom/paper-list";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -59,23 +60,52 @@ export default function PaperGeneratorIndex() {
     subjects, 
     isLoadingSubjects 
   } = useQuestionBank();
+  const {
+    institutes,
+    getInstitutes,
+    isLoading: isLoadingInstitutes,
+  } = useInstitutes();
   
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [activeTab, setActiveTab] = useState<string>("all");
+  const [selectedInstituteId, setSelectedInstituteId] = useState<number | null>(null);
+  
+  const isSuperAdmin = user?.role === USER_ROLES.SUPER_ADMIN;
 
+  // Load institutes if super admin
   useEffect(() => {
-    if (user?.instituteId) {
-      getSubjects(user.instituteId);
+    if (isSuperAdmin) {
+      getInstitutes();
+    }
+  }, [isSuperAdmin, getInstitutes]);
+
+  // Initialize selected institute based on user's institute or first available institute for super admin
+  useEffect(() => {
+    if (user) {
+      if (user.instituteId) {
+        // Regular user with an institute
+        setSelectedInstituteId(user.instituteId);
+      } else if (isSuperAdmin && institutes.length > 0) {
+        // Super admin without an institute - use the first available
+        setSelectedInstituteId(institutes[0].id);
+      }
+    }
+  }, [user, institutes, isSuperAdmin]);
+
+  // Load subjects when institute changes
+  useEffect(() => {
+    if (selectedInstituteId) {
+      getSubjects(selectedInstituteId);
       loadPapers();
     }
-  }, [user]);
+  }, [selectedInstituteId, getSubjects]);
 
   const loadPapers = async () => {
-    if (!user?.instituteId) return;
+    if (!selectedInstituteId) return;
     
-    const filters: any = { instituteId: user.instituteId };
+    const filters: any = { instituteId: selectedInstituteId };
     
     if (selectedSubject) {
       filters.subjectId = parseInt(selectedSubject);
@@ -88,20 +118,35 @@ export default function PaperGeneratorIndex() {
       filters.status = activeTab;
     }
     
+    console.log("Loading papers with filters:", filters);
     await getPapers(filters);
   };
 
   // Reload papers when filters change
   useEffect(() => {
     loadPapers();
-  }, [selectedSubject, selectedStatus, activeTab]);
+  }, [selectedSubject, selectedStatus, activeTab, selectedInstituteId]);
+
+  const handleInstituteChange = (value: string) => {
+    const instituteId = parseInt(value);
+    setSelectedInstituteId(instituteId);
+    setSelectedSubject(null); // Reset subject when institute changes
+  };
 
   const handleSubjectChange = (value: string) => {
-    setSelectedSubject(value);
+    if (value === "all_subjects") {
+      setSelectedSubject(null);
+    } else {
+      setSelectedSubject(value);
+    }
   };
 
   const handleStatusChange = (value: string) => {
-    setSelectedStatus(value);
+    if (value === "all_statuses") {
+      setSelectedStatus(null);
+    } else {
+      setSelectedStatus(value);
+    }
   };
 
   const handleUpdateStatus = async (paperId: number, status: keyof typeof PAPER_STATUS) => {
@@ -162,9 +207,35 @@ export default function PaperGeneratorIndex() {
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                  {isSuperAdmin && (
+                    <div>
+                      <label className="block text-sm font-medium text-neutral-700 mb-1">Institute</label>
+                      <Select 
+                        onValueChange={handleInstituteChange} 
+                        value={selectedInstituteId?.toString() || ""}
+                        disabled={isLoadingInstitutes}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select institute" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {institutes.map((institute) => (
+                            <SelectItem key={institute.id} value={institute.id.toString()}>
+                              {institute.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                  
                   <div>
                     <label className="block text-sm font-medium text-neutral-700 mb-1">Subject</label>
-                    <Select onValueChange={handleSubjectChange}>
+                    <Select 
+                      onValueChange={handleSubjectChange}
+                      value={selectedSubject || "all_subjects"}
+                      disabled={isLoadingSubjects || !selectedInstituteId}
+                    >
                       <SelectTrigger>
                         <SelectValue placeholder="All subjects" />
                       </SelectTrigger>
@@ -181,7 +252,10 @@ export default function PaperGeneratorIndex() {
 
                   <div>
                     <label className="block text-sm font-medium text-neutral-700 mb-1">Status</label>
-                    <Select onValueChange={handleStatusChange}>
+                    <Select 
+                      onValueChange={handleStatusChange}
+                      value={selectedStatus || "all_statuses"}
+                    >
                       <SelectTrigger>
                         <SelectValue placeholder="All statuses" />
                       </SelectTrigger>
