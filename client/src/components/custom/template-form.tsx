@@ -231,7 +231,7 @@ export function TemplateForm({
             };
             console.log("FINAL TEMPLATE DATA WITH FORCED USER ID:", JSON.stringify(finalTemplateData));
             
-            const response = await fetch('/direct-sql-api/direct-templates', {
+            const response = await fetch('/direct-templates', {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
