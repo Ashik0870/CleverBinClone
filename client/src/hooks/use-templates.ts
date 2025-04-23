@@ -231,15 +231,15 @@ export function useTemplates() {
       const { id, ...updateData } = templateData;
       const response = await apiRequest({
         method: 'PATCH',
-        url: `/direct-templates/${id}`,
+        url: `/direct-sql-api/direct-templates/${id}`,
         data: updateData,
       });
       const data = await response.json();
       return data.template;
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['/direct-templates'] });
-      queryClient.invalidateQueries({ queryKey: ['/direct-templates', variables.id] });
+      queryClient.invalidateQueries({ queryKey: ['/direct-sql-api/direct-templates'] });
+      queryClient.invalidateQueries({ queryKey: ['/direct-sql-api/direct-templates', variables.id] });
     },
   });
 
@@ -248,7 +248,7 @@ export function useTemplates() {
     mutationFn: async (id: number) => {
       const response = await apiRequest({
         method: 'DELETE',
-        url: `/direct-templates/${id}`
+        url: `/direct-sql-api/direct-templates/${id}`
       });
       const data = await response.json();
       return data;
