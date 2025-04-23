@@ -2028,16 +2028,17 @@ function generatePaperHTML(paper, institute, paperQuestions, subjectName, type) 
           <li class="question">
             <div class="question-content">${question.content}</div>`;
         
-        // Add options for MCQ
-        if (question.type.startsWith('mcq')) {
+        // Add options for MCQ (handle both uppercase and lowercase type values)
+        if (question.type.toUpperCase().includes('MCQ') || question.type.toUpperCase() === 'MULTIPLE_CHOICE') {
           contentHTML += `<div class="options">`;
-          const options = question.options.choices || [];
+          console.log('MCQ options:', JSON.stringify(question.options));
+          const options = question.options?.choices || [];
           options.forEach((option, idx) => {
             const optionLabel = String.fromCharCode(65 + idx); // A, B, C, D...
             contentHTML += `
               <div class="option">
                 <span class="option-label">${optionLabel}.</span>
-                <span class="option-text">${option.text}</span>
+                <span class="option-text">${option.text || ''}</span>
               </div>`;
           });
           contentHTML += `</div>`;
@@ -2100,31 +2101,39 @@ function generatePaperHTML(paper, institute, paperQuestions, subjectName, type) 
           <li class="question">
             <div class="question-number">Q${pq.questionNumber}.</div>`;
         
-        // Add answers based on question type
-        if (question.type === 'mcq_single') {
-          const correctOption = (question.options.choices || []).find(c => c.isCorrect);
+        // Add answers based on question type (case-insensitive checks)
+        const questionType = question.type.toUpperCase();
+        if (questionType === 'MCQ_SINGLE' || (questionType.includes('MCQ') && !questionType.includes('MULTIPLE'))) {
+          console.log('MCQ options for answer key:', JSON.stringify(question.options));
+          const choices = question.options?.choices || [];
+          const correctOption = choices.find(c => c.isCorrect);
           if (correctOption) {
-            const idx = (question.options.choices || []).findIndex(c => c.isCorrect);
+            const idx = choices.findIndex(c => c.isCorrect);
             const optionLabel = String.fromCharCode(65 + idx); // A, B, C, D...
             contentHTML += `<div class="answer">Answer: ${optionLabel}</div>`;
           }
-        } else if (question.type === 'mcq_multiple') {
-          const correctOptions = (question.options.choices || [])
+        } else if (questionType === 'MCQ_MULTIPLE' || questionType === 'MULTIPLE_CHOICE') {
+          console.log('Multiple choice options for answer key:', JSON.stringify(question.options));
+          const choices = question.options?.choices || [];
+          const correctOptions = choices
             .filter(c => c.isCorrect)
             .map((_, idx) => String.fromCharCode(65 + idx))
             .join(", ");
           contentHTML += `<div class="answer">Answer: ${correctOptions}</div>`;
-        } else if (question.type === 'match_following') {
+        } else if (questionType === 'MATCH_FOLLOWING') {
           contentHTML += `<div class="answer">Answers: `;
-          const matchItems = question.options.matchItems || [];
+          const matchItems = question.options?.matchItems || [];
           const mappings = matchItems.map((_, idx) => `${idx + 1} - ${String.fromCharCode(65 + idx)}`).join(", ");
           contentHTML += mappings;
           contentHTML += `</div>`;
-        } else if (question.type === 'short_answer' || question.type === 'long_answer' || question.type === 'fill_blanks') {
-          const answer = question.options.correctAnswers?.[0] || "";
+        } else if (questionType === 'SHORT_ANSWER' || questionType === 'LONG_ANSWER' || questionType === 'FILL_IN_BLANK' || questionType === 'FILL_BLANKS') {
+          const answer = question.options?.correctAnswers?.[0] || "";
           contentHTML += `<div class="answer">Answer: ${answer}</div>`;
-        } else if (question.type === 'assertion_reason') {
-          const answer = question.options.correctAnswers?.[0] || "";
+        } else if (questionType === 'ASSERTION_REASON') {
+          const answer = question.options?.correctAnswers?.[0] || "";
+          contentHTML += `<div class="answer">Answer: ${answer}</div>`;
+        } else if (questionType === 'TRUE_FALSE') {
+          const answer = question.options?.correctAnswers?.[0] || "True";
           contentHTML += `<div class="answer">Answer: ${answer}</div>`;
         }
         
@@ -2149,17 +2158,18 @@ function generatePaperHTML(paper, institute, paperQuestions, subjectName, type) 
           <li class="question">
             <div class="question-content">${question.content}</div>`;
         
-        // Add options for MCQ
-        if (question.type.startsWith('mcq')) {
+        // Add options for MCQ (handle both uppercase and lowercase type values)
+        if (question.type.toUpperCase().includes('MCQ') || question.type.toUpperCase() === 'MULTIPLE_CHOICE') {
           contentHTML += `<div class="options">`;
-          const options = question.options.choices || [];
+          console.log('MCQ options for solution:', JSON.stringify(question.options));
+          const options = question.options?.choices || [];
           options.forEach((option, idx) => {
             const optionLabel = String.fromCharCode(65 + idx); // A, B, C, D...
             const isCorrect = option.isCorrect ? ' correct-option' : '';
             contentHTML += `
               <div class="option${isCorrect}">
                 <span class="option-label">${optionLabel}.</span>
-                <span class="option-text">${option.text}</span>
+                <span class="option-text">${option.text || ''}</span>
                 ${option.isCorrect ? '<span class="correct-mark">✓</span>' : ''}
               </div>`;
           });
