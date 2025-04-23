@@ -75,14 +75,10 @@ router.post('/direct-templates', async (req: Request, res: Response) => {
   try {
     const templateData = req.body;
     
-    // Check if createdBy is provided
+    // Add fallback for createdBy if missing (use 1 as default for admin user)
     if (!templateData.createdBy) {
-      return res.status(400).json({
-        message: "Missing required field: createdBy",
-        errors: {
-          createdBy: ["Required"]
-        }
-      });
+      console.log("Warning: createdBy field was missing - using fallback value of 1");
+      templateData.createdBy = 1;
     }
     
     // Convert settings to JSON string if it's an object
@@ -150,6 +146,12 @@ router.patch('/direct-templates/:id', async (req: Request, res: Response) => {
       settings = typeof req.body.settings === 'object' 
         ? JSON.stringify(req.body.settings) 
         : req.body.settings;
+    }
+    
+    // Add fallback for createdBy if missing
+    if (!req.body.createdBy) {
+      console.log("Warning: createdBy field was missing in update - using fallback value of 1");
+      req.body.createdBy = 1;
     }
     
     // Update the template
