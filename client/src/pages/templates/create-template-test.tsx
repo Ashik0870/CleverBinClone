@@ -1,16 +1,48 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function CreateTemplateTest() {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [name, setName] = useState('Test Template');
   const [description, setDescription] = useState('A test template');
+  const [institutes, setInstitutes] = useState<{id: number; name: string}[]>([]);
+  const [selectedInstitute, setSelectedInstitute] = useState<string>("3"); // Default to the Demo Institute
+  
+  // Fetch institutes on component mount
+  useEffect(() => {
+    const fetchInstitutes = async () => {
+      try {
+        const response = await fetch('/direct-sql-api/direct-institutes');
+        if (response.ok) {
+          const data = await response.json();
+          setInstitutes(data.institutes || []);
+        } else {
+          console.error("Failed to fetch institutes");
+          // Set some default institutes
+          setInstitutes([
+            { id: 2, name: 'Suru Test' },
+            { id: 3, name: 'Demo Institute' }
+          ]);
+        }
+      } catch (error) {
+        console.error("Error fetching institutes:", error);
+        // Set some default institutes as fallback
+        setInstitutes([
+          { id: 2, name: 'Suru Test' },
+          { id: 3, name: 'Demo Institute' }
+        ]);
+      }
+    };
+    
+    fetchInstitutes();
+  }, []);
   
   const handleCreate = async () => {
     try {
@@ -18,7 +50,7 @@ export default function CreateTemplateTest() {
       
       // Create a simple template with the minimal required fields
       const templateData = {
-        instituteId: 1, // Default to first institute
+        instituteId: parseInt(selectedInstitute), // Use selected institute
         name: name,
         description: description,
         duration: 60,
@@ -104,6 +136,28 @@ export default function CreateTemplateTest() {
               onChange={(e) => setDescription(e.target.value)} 
               placeholder="Enter description"
             />
+          </div>
+          
+          <div className="space-y-2">
+            <Label htmlFor="institute">Institute</Label>
+            <Select 
+              value={selectedInstitute} 
+              onValueChange={setSelectedInstitute}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select an institute" />
+              </SelectTrigger>
+              <SelectContent>
+                {institutes.map(institute => (
+                  <SelectItem key={institute.id} value={institute.id.toString()}>
+                    {institute.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-gray-500">
+              Current selected institute ID: {selectedInstitute}
+            </p>
           </div>
         </CardContent>
         <CardFooter>
