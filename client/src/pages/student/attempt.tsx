@@ -288,7 +288,7 @@ export default function StudentAttempt() {
                   {Object.entries(sectionQuestions).map(([sectionId, questions]) => (
                     <TabsContent key={sectionId} value={sectionId} className="p-0 m-0">
                       <div className="grid grid-cols-4 gap-2 p-3">
-                        {questions.map((question) => (
+                        {questions.map((question, index) => (
                           <Button
                             key={question.id}
                             variant={activeQuestion === question.id ? "default" : 
@@ -301,7 +301,7 @@ export default function StudentAttempt() {
                               setActiveSection(sectionId);
                             }}
                           >
-                            {question.order + 1}
+                            {question.questionNumber || index + 1}
                           </Button>
                         ))}
                       </div>
@@ -335,7 +335,7 @@ export default function StudentAttempt() {
                       <div className="flex justify-between">
                         <div>
                           <CardTitle className="flex items-center gap-2">
-                            Question {currentQuestion.order + 1}
+                            Question {currentQuestion.questionNumber || getAllQuestionsFlattened().findIndex(q => q.id === currentQuestion.id) + 1}
                             <span className="text-sm bg-muted px-2 py-0.5 rounded-full">
                               {currentQuestion.marks} mark{currentQuestion.marks > 1 ? 's' : ''}
                             </span>
@@ -591,9 +591,14 @@ export default function StudentAttempt() {
   function getAllQuestionsFlattened() {
     return Object.entries(sectionQuestions).flatMap(([sectionId, questions]) => 
       questions.map(q => ({ ...q, sectionId }))
-    ).sort((a, b) => (a.sectionId === b.sectionId) 
-      ? a.order - b.order 
-      : parseInt(a.sectionId) - parseInt(b.sectionId)
+    ).sort((a, b) => {
+      // First sort by section name alphabetically
+      if (a.sectionName !== b.sectionName) {
+        return (a.sectionName || '').localeCompare(b.sectionName || '');
+      }
+      // Then by question number
+      return (a.questionNumber || 0) - (b.questionNumber || 0);
+    }
     );
   }
 }
