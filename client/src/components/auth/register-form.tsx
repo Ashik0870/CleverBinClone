@@ -173,6 +173,7 @@ export function RegisterForm() {
                   <SelectItem value="FACULTY">Faculty</SelectItem>
                   <SelectItem value="REVIEWER">Reviewer</SelectItem>
                   <SelectItem value="INSTITUTE_ADMIN">Institute Admin</SelectItem>
+                  <SelectItem value="STUDENT">Student</SelectItem>
                 </SelectContent>
               </Select>
               <FormDescription>

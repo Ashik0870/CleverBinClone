@@ -29,39 +29,47 @@ import StudentPaper from "./pages/student/paper";
 import StudentAttempt from "./pages/student/attempt";
 import StudentResults from "./pages/student/results";
 import { AuthProvider } from "./hooks/use-auth";
+import { ProtectedRoute, StudentRoute, AdminRoute, FacultyRoute } from "./components/auth/protected-route";
 
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={Dashboard} />
+      {/* Public Routes */}
       <Route path="/auth/login" component={Login} />
       <Route path="/auth/register" component={Register} />
       <Route path="/auth/reset-password" component={ResetPassword} />
       <Route path="/auth/request-reset" component={RequestPasswordReset} />
       <Route path="/auth" component={Login} />
-      <Route path="/question-bank" component={QuestionBankIndex} />
-      <Route path="/question-bank/create" component={QuestionBankCreate} />
-      <Route path="/question-bank/edit/:id" component={EditQuestion} />
-      <Route path="/question-bank/subjects" component={Subjects} />
-      <Route path="/question-bank/chapters" component={Chapters} />
-      <Route path="/question-bank/topics" component={Topics} />
-      <Route path="/paper-generator" component={PaperGeneratorIndex} />
-      <Route path="/paper-generator/create" component={PaperGeneratorCreate} />
-      <Route path="/paper-generator/:id" component={PaperGeneratorDetail} />
-      <Route path="/templates" component={TemplatesIndex} />
-      <Route path="/templates/test" component={TemplateTestPage} />
-      <Route path="/analytics" component={AnalyticsIndex} />
-      <Route path="/analytics/student/:studentId" component={StudentPerformance} />
-      <Route path="/administration/users" component={UsersAdministration} />
-      <Route path="/administration/institutes" component={InstitutesAdministration} />
-      <Route path="/administration/settings" component={SettingsAdministration} />
+      
+      {/* Admin & Faculty Routes */}
+      <ProtectedRoute path="/" component={Dashboard} />
+      <FacultyRoute path="/question-bank" component={QuestionBankIndex} />
+      <FacultyRoute path="/question-bank/create" component={QuestionBankCreate} />
+      <FacultyRoute path="/question-bank/edit/:id" component={EditQuestion} />
+      <FacultyRoute path="/question-bank/subjects" component={Subjects} />
+      <FacultyRoute path="/question-bank/chapters" component={Chapters} />
+      <FacultyRoute path="/question-bank/topics" component={Topics} />
+      <FacultyRoute path="/paper-generator" component={PaperGeneratorIndex} />
+      <FacultyRoute path="/paper-generator/create" component={PaperGeneratorCreate} />
+      <FacultyRoute path="/paper-generator/:id" component={PaperGeneratorDetail} />
+      <FacultyRoute path="/templates" component={TemplatesIndex} />
+      <FacultyRoute path="/templates/test" component={TemplateTestPage} />
+      <FacultyRoute path="/analytics" component={AnalyticsIndex} />
+      <FacultyRoute path="/analytics/student/:studentId" component={StudentPerformance} />
+      
+      {/* Admin-only Routes */}
+      <AdminRoute path="/administration/users" component={UsersAdministration} />
+      <AdminRoute path="/administration/institutes" component={InstitutesAdministration} />
+      <AdminRoute path="/administration/settings" component={SettingsAdministration} />
+      
+      {/* Testing Route */}
       <Route path="/api-test" component={ApiTest} />
       
       {/* Student Module Routes */}
-      <Route path="/student/dashboard" component={StudentDashboard} />
-      <Route path="/student/paper/:id" component={StudentPaper} />
-      <Route path="/student/attempt/:id" component={StudentAttempt} />
-      <Route path="/student/results/:id" component={StudentResults} />
+      <StudentRoute path="/student/dashboard" component={StudentDashboard} />
+      <StudentRoute path="/student/paper/:id" component={StudentPaper} />
+      <StudentRoute path="/student/attempt/:id" component={StudentAttempt} />
+      <StudentRoute path="/student/results/:id" component={StudentResults} />
       
       <Route component={NotFound} />
     </Switch>
