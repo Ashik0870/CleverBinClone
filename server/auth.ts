@@ -72,7 +72,7 @@ export const configureAuth = (app: any) => {
     session({
       secret: process.env.SESSION_SECRET || "qpg-session-secret",
       resave: false,
-      saveUninitialized: false,
+      saveUninitialized: true, // Changed to true to save new/unmodified sessions
       store: new MemoryStoreSession({
         checkPeriod: 86400000, // Prune expired entries every 24h
       }),
@@ -80,6 +80,7 @@ export const configureAuth = (app: any) => {
         secure: process.env.NODE_ENV === "production",
         httpOnly: true,
         maxAge: 24 * 60 * 60 * 1000, // 24 hours
+        sameSite: 'lax' // Added for better cookie security
       },
     })
   );

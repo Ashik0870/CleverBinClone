@@ -48,21 +48,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Authentication Routes
   app.post("/api/auth/login", (req, res, next) => {
+    console.log("Login attempt with:", { username: req.body.username });
+    
     passport.authenticate("local", (err, user, info) => {
       if (err) {
+        console.error("Login error:", err);
         return next(err);
       }
       if (!user) {
-        return res.status(401).json({ message: info.message || "Authentication failed" });
+        console.log("Authentication failed:", info?.message || "No user found");
+        return res.status(401).json({ message: info?.message || "Authentication failed" });
       }
-      req.logIn(user, async (err) => {
-        if (err) {
-          return next(err);
+      
+      req.logIn(user, async (loginErr) => {
+        if (loginErr) {
+          console.error("Login session error:", loginErr);
+          return next(loginErr);
+        }
+        
+        // Update last login timestamp
+        try {
+          await db
+            .update(users)
+            .set({ lastLoginAt: new Date() })
+            .where(eq(users.id, user.id));
+        } catch (updateErr) {
+          console.error("Error updating last login time:", updateErr);
+          // Continue even if update fails
         }
         
         // Remove password before sending user data
         const { password, ...userWithoutPassword } = user;
         
+        console.log("Login successful for user:", userWithoutPassword.username);
         return res.json({
           message: "Login successful",
           user: userWithoutPassword
