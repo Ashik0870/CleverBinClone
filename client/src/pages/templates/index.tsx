@@ -172,13 +172,9 @@ export default function TemplatesIndex() {
     if (!currentTemplate) return;
     
     try {
-      // Try the authenticated API first
-      try {
-        await deleteTemplate(currentTemplate.id);
-      } catch (error) {
-        // Fallback to direct SQL API
-        await deleteTemplateDirect.mutateAsync(currentTemplate.id);
-      }
+      // Only use the direct SQL API for deleting templates
+      console.log("Using direct API to delete template:", currentTemplate.id);
+      await deleteTemplateDirect.mutateAsync(currentTemplate.id);
       
       toast({
         title: "Success",
@@ -310,33 +306,26 @@ export default function TemplatesIndex() {
         settings: data.settings
       };
       
+      // Add createdBy to the template data
+      const userId = user?.id || 1;
+      templateData.createdBy = userId;
+      
       if (currentTemplate?.id) {
-        // Update existing template
-        try {
-          await updateTemplate({
-            id: currentTemplate.id,
-            ...templateData
-          });
-        } catch (error) {
-          // Fallback to direct SQL API
-          await updateTemplateDirect.mutateAsync({
-            id: currentTemplate.id,
-            ...templateData
-          });
-        }
+        // Update existing template using only direct API
+        console.log("Using direct API for template update");
+        await updateTemplateDirect.mutateAsync({
+          id: currentTemplate.id,
+          ...templateData
+        });
         
         toast({
           title: "Success",
           description: "Template updated successfully",
         });
       } else {
-        // Create new template
-        try {
-          await createTemplate(templateData);
-        } catch (error) {
-          // Fallback to direct SQL API
-          await createTemplateDirect.mutateAsync(templateData);
-        }
+        // Create new template using only direct API
+        console.log("Using direct API for template creation");
+        await createTemplateDirect.mutateAsync(templateData);
         
         toast({
           title: "Success",
