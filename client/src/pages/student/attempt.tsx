@@ -194,10 +194,19 @@ export default function StudentAttempt() {
   
   // Organize questions by section for display
   const sectionQuestions = paperData.sections;
+  
+  // Add debug logging to see the structure
+  console.log("Paper Data:", paperData);
+  console.log("Sections:", sectionQuestions);
+  
+  // Find the current question from all questions
   const currentQuestion = activeQuestion ? 
     Object.values(sectionQuestions)
       .flat()
       .find(q => q.id === activeQuestion) : null;
+      
+  // Debug the current question structure to see where the content is stored
+  console.log("Current Question:", currentQuestion);
   
   // Calculate progress
   const totalQuestions = Object.values(sectionQuestions).reduce((acc, questions) => acc + questions.length, 0);
@@ -364,10 +373,17 @@ export default function StudentAttempt() {
                     <CardContent className="p-6">
                       <div className="mb-6">
                         <div className="text-lg font-medium mb-4 whitespace-pre-line">
-                          {currentQuestion.text || 
+                          {/* Try all possible locations where question text might be found */}
+                          {currentQuestion.content || 
+                           currentQuestion.text || 
                            (currentQuestion.question && typeof currentQuestion.question === 'string' 
                              ? currentQuestion.question 
-                             : "Question text not available")}
+                             : currentQuestion.question_text ||
+                               (currentQuestion.questionData && currentQuestion.questionData.content) ||
+                               (currentQuestion.questionData && currentQuestion.questionData.text) ||
+                               (currentQuestion.data && currentQuestion.data.content) ||
+                               (currentQuestion.data && currentQuestion.data.text) ||
+                               "Question text not available")}
                           
                           {/* Debug information during development */}
                           {process.env.NODE_ENV !== 'production' && (
@@ -378,9 +394,10 @@ export default function StudentAttempt() {
                                   {JSON.stringify({
                                     id: currentQuestion.id,
                                     type: currentQuestion.type,
-                                    hasText: !!currentQuestion.text,
-                                    hasQuestion: !!currentQuestion.question,
-                                    questionType: currentQuestion.question ? typeof currentQuestion.question : null
+                                    content: currentQuestion.content,
+                                    text: currentQuestion.text,
+                                    question: currentQuestion.question,
+                                    allKeys: Object.keys(currentQuestion)
                                   }, null, 2)}
                                 </pre>
                               </details>
