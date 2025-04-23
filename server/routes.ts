@@ -36,6 +36,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Configure authentication
   configureAuth(app);
+  
+  // Setup dashboard and analytics routes
+  setupDashboardAndAnalyticsRoutes(app);
 
   // Authentication Routes
   app.post("/api/auth/login", (req, res, next) => {
@@ -2409,3 +2412,189 @@ function generatePaperHTML(paper, institute, paperQuestions, subjectName, type) 
 // Add the missing sql import
 import { sql } from "drizzle-orm";
 
+// Dashboard and Analytics Routes
+export function setupDashboardAndAnalyticsRoutes(app: Express) {
+  app.get("/api/dashboard", requireAuth, async (req, res) => {
+  try {
+    const user = req.user;
+    const instituteId = parseInt(req.query.instituteId as string);
+    
+    if (!instituteId) {
+      return res.status(400).json({ message: "Institute ID is required" });
+    }
+    
+    // Check institute access if not super admin
+    if (user.role !== USER_ROLES.SUPER_ADMIN && user.instituteId !== instituteId) {
+      return res.status(403).json({ message: "You don't have access to this institute" });
+    }
+    
+    // Get institute details
+    const institute = await db.select().from(institutes).where(eq(institutes.id, instituteId)).limit(1);
+    
+    if (institute.length === 0) {
+      return res.status(404).json({ message: "Institute not found" });
+    }
+    
+    // Get counts for dashboard
+    const subjectsQuery = db.select({ count: count() }).from(subjects).where(eq(subjects.instituteId, instituteId));
+    const questionsQuery = db.select({ count: count() }).from(questions).where(eq(questions.instituteId, instituteId));
+    const papersQuery = db.select({ count: count() }).from(questionPapers).where(eq(questionPapers.instituteId, instituteId));
+    const templatesQuery = db.select({ count: count() }).from(paperTemplates).where(eq(paperTemplates.instituteId, instituteId));
+    
+    // Recent activities
+    const recentActivitiesQuery = db.select()
+      .from(activities)
+      .where(eq(activities.instituteId, instituteId))
+      .orderBy(desc(activities.createdAt))
+      .limit(5);
+    
+    // Recent papers
+    const recentPapersQuery = db.select()
+      .from(questionPapers)
+      .where(eq(questionPapers.instituteId, instituteId))
+      .orderBy(desc(questionPapers.createdAt))
+      .limit(5);
+    
+    // Execute all queries in parallel
+    const [
+      subjectsResult,
+      questionsResult,
+      papersResult,
+      templatesResult,
+      recentActivities,
+      recentPapers
+    ] = await Promise.all([
+      subjectsQuery,
+      questionsQuery,
+      papersQuery,
+      templatesQuery,
+      recentActivitiesQuery,
+      recentPapersQuery
+    ]);
+    
+    // Get question distribution by type
+    const questionsByTypeQuery = await db.execute(sql`
+      SELECT type, COUNT(*) as count
+      FROM questions
+      WHERE institute_id = ${instituteId}
+      GROUP BY type
+    `);
+    
+    // Get question distribution by difficulty
+    const questionsByDifficultyQuery = await db.execute(sql`
+      SELECT difficulty, COUNT(*) as count
+      FROM questions
+      WHERE institute_id = ${instituteId}
+      GROUP BY difficulty
+    `);
+    
+    res.json({
+      counts: {
+        subjects: subjectsResult[0]?.count || 0,
+        questions: questionsResult[0]?.count || 0,
+        papers: papersResult[0]?.count || 0,
+        templates: templatesResult[0]?.count || 0
+      },
+      recentActivities,
+      recentPapers,
+      questionsByType: questionsByTypeQuery.rows,
+      questionsByDifficulty: questionsByDifficultyQuery.rows
+    });
+  } catch (error) {
+    console.error("Error fetching dashboard data:", error);
+    res.status(500).json({ message: "Error fetching dashboard data" });
+  }
+});
+
+  app.get("/api/analytics/dashboard", requireAuth, async (req, res) => {
+  try {
+    const user = req.user;
+    const instituteId = parseInt(req.query.instituteId as string);
+    
+    if (!instituteId) {
+      return res.status(400).json({ message: "Institute ID is required" });
+    }
+    
+    // Check institute access if not super admin
+    if (user.role !== USER_ROLES.SUPER_ADMIN && user.instituteId !== instituteId) {
+      return res.status(403).json({ message: "You don't have access to this institute" });
+    }
+    
+    // Get question distribution by type
+    const questionsByTypeQuery = await db.execute(sql`
+      SELECT type, COUNT(*) as count
+      FROM questions
+      WHERE institute_id = ${instituteId}
+      GROUP BY type
+    `);
+    
+    // Get question distribution by difficulty
+    const questionsByDifficultyQuery = await db.execute(sql`
+      SELECT difficulty, COUNT(*) as count
+      FROM questions
+      WHERE institute_id = ${instituteId}
+      GROUP BY difficulty
+    `);
+    
+    // Get papers created over time (last 6 months)
+    const papersOverTimeQuery = await db.execute(sql`
+      SELECT DATE_TRUNC('month', created_at) as month, COUNT(*) as count
+      FROM question_papers
+      WHERE institute_id = ${instituteId}
+      AND created_at > NOW() - INTERVAL '6 months'
+      GROUP BY DATE_TRUNC('month', created_at)
+      ORDER BY DATE_TRUNC('month', created_at)
+    `);
+    
+    // Get questions added over time (last 6 months)
+    const questionsOverTimeQuery = await db.execute(sql`
+      SELECT DATE_TRUNC('month', created_at) as month, COUNT(*) as count
+      FROM questions
+      WHERE institute_id = ${instituteId}
+      AND created_at > NOW() - INTERVAL '6 months'
+      GROUP BY DATE_TRUNC('month', created_at)
+      ORDER BY DATE_TRUNC('month', created_at)
+    `);
+    
+    // Get subjects with most questions
+    const subjectsWithMostQuestionsQuery = await db.execute(sql`
+      SELECT s.name, COUNT(q.id) as question_count
+      FROM subjects s
+      LEFT JOIN chapters c ON s.id = c.subject_id
+      LEFT JOIN topics t ON c.id = t.chapter_id
+      LEFT JOIN questions q ON t.id = q.topic_id
+      WHERE s.institute_id = ${instituteId}
+      GROUP BY s.id, s.name
+      ORDER BY question_count DESC
+      LIMIT 5
+    `);
+    
+    // Get most active users
+    const mostActiveUsersQuery = await db.execute(sql`
+      SELECT u.id, u.name, COUNT(a.id) as activity_count
+      FROM users u
+      JOIN activities a ON u.id = a.user_id
+      WHERE a.institute_id = ${instituteId}
+      GROUP BY u.id, u.name
+      ORDER BY activity_count DESC
+      LIMIT 5
+    `);
+    
+    res.json({
+      questionDistribution: {
+        byType: questionsByTypeQuery.rows,
+        byDifficulty: questionsByDifficultyQuery.rows
+      },
+      trendsOverTime: {
+        papers: papersOverTimeQuery.rows,
+        questions: questionsOverTimeQuery.rows
+      },
+      topSubjects: subjectsWithMostQuestionsQuery.rows,
+      activeUsers: mostActiveUsersQuery.rows
+    });
+  } catch (error) {
+    console.error("Error fetching analytics data:", error);
+    res.status(500).json({ message: "Error fetching analytics data" });
+  }
+});
+}
