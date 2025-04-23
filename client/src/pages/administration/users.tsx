@@ -389,6 +389,7 @@ export default function UsersPage({}: UsersPageProps) {
                               )}
                               <SelectItem value={USER_ROLES.FACULTY}>Faculty</SelectItem>
                               <SelectItem value={USER_ROLES.REVIEWER}>Reviewer</SelectItem>
+                              <SelectItem value={USER_ROLES.STUDENT}>Student</SelectItem>
                             </SelectContent>
                           </Select>
                           <FormMessage />
@@ -573,6 +574,7 @@ export default function UsersPage({}: UsersPageProps) {
                             )}
                             <SelectItem value={USER_ROLES.FACULTY}>Faculty</SelectItem>
                             <SelectItem value={USER_ROLES.REVIEWER}>Reviewer</SelectItem>
+                            <SelectItem value={USER_ROLES.STUDENT}>Student</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -642,8 +644,8 @@ export default function UsersPage({}: UsersPageProps) {
                       </FormItem>
                     )}
                   />
-                  <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? "Updating..." : "Update User"}
+                  <Button type="submit" disabled={updateUserMutation.isPending}>
+                    {updateUserMutation.isPending ? "Updating..." : "Update User"}
                   </Button>
                 </form>
               </Form>
