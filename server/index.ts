@@ -18,13 +18,117 @@ app.use('/direct-sql-api', directSqlInstitutesApi);
 app.use('/direct-sql-api', directSqlSubjectsApi);
 console.log("Direct SQL API endpoints registered at /direct-sql-api");
 
-// Add a direct login route that bypasses regular routing
-import { users } from "@shared/schema";
+// Import essential auth-related dependencies
+import { users, institutes } from "@shared/schema";
 import bcrypt from "bcrypt";
 import { eq } from "drizzle-orm";
 import { db } from "./db";
 import passport from "passport";
+import session from "express-session";
+import { Strategy as LocalStrategy } from "passport-local";
+import createMemoryStore from "memorystore";
 
+// Set up passport and session early
+const MemoryStoreSession = createMemoryStore(session);
+
+// Configure passport early for direct login
+app.use(
+  session({
+    secret: process.env.SESSION_SECRET || "qpg-direct-session-secret",
+    resave: false,
+    saveUninitialized: true,
+    store: new MemoryStoreSession({
+      checkPeriod: 86400000, // Prune expired entries every 24h
+    }),
+    cookie: {
+      secure: process.env.NODE_ENV === "production",
+      httpOnly: true,
+      maxAge: 24 * 60 * 60 * 1000, // 24 hours
+      sameSite: 'lax'
+    },
+  })
+);
+
+app.use(passport.initialize());
+app.use(passport.session());
+
+// Simple user serialization
+passport.serializeUser((user: any, done) => {
+  done(null, user.id);
+});
+
+passport.deserializeUser(async (id: number, done) => {
+  try {
+    // For test user
+    if (id === 999) {
+      const testUser = {
+        id: 999,
+        name: 'Test User',
+        username: 'test',
+        email: 'test@example.com',
+        role: 'SUPER_ADMIN',
+        instituteId: 2, 
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        lastLoginAt: new Date()
+      };
+      return done(null, testUser);
+    }
+    
+    // For real users
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    if (!user) {
+      return done(null, false);
+    }
+    done(null, user);
+  } catch (error) {
+    done(error);
+  }
+});
+
+// Add a direct test route to check authentication
+app.get('/direct-check-auth', (req, res) => {
+  console.log("Direct auth check - isAuthenticated:", req.isAuthenticated());
+  console.log("Direct auth check - session:", req.session);
+  console.log("Direct auth check - user:", req.user);
+  
+  if (req.isAuthenticated()) {
+    return res.json({
+      message: "Authenticated",
+      user: req.user
+    });
+  } else {
+    return res.status(401).json({
+      message: "Not authenticated"
+    });
+  }
+});
+
+// Add a direct route to get institutes that bypasses normal routing
+app.get('/direct-institutes', (req, res) => {
+  console.log("Direct institutes request - isAuthenticated:", req.isAuthenticated());
+  
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({
+      message: "Authentication required for direct-institutes"
+    });
+  }
+  
+  // Get institutes directly from DB
+  db.select().from(institutes)
+    .then(allInstitutes => {
+      res.json({ institutes: allInstitutes });
+    })
+    .catch(error => {
+      console.error("Error fetching institutes:", error);
+      res.status(500).json({
+        message: "Error fetching institutes"
+      });
+    });
+});
+
+// Add a direct login endpoint that creates a simple session
 app.post('/direct-login', async (req, res) => {
   try {
     console.log("Direct login attempt with:", { 
