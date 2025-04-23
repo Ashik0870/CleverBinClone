@@ -66,6 +66,8 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
   role: text("role").$type<keyof typeof USER_ROLES>().notNull(),
   isActive: boolean("is_active").default(true),
+  resetPasswordToken: text("reset_password_token"),
+  resetPasswordExpires: timestamp("reset_password_expires"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
   lastLoginAt: timestamp("last_login_at")
@@ -211,6 +213,8 @@ export const insertInstituteSchema = createInsertSchema(institutes).omit({
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   isActive: true,
+  resetPasswordToken: true,
+  resetPasswordExpires: true,
   createdAt: true,
   updatedAt: true,
   lastLoginAt: true
