@@ -20,55 +20,51 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { 
-  DIFFICULTY_LABELS, 
-  DIFFICULTY_LEVELS, 
-  QUESTION_TYPE_LABELS, 
-  QUESTION_TYPES 
+import {
+  DIFFICULTY_LABELS,
+  DIFFICULTY_LEVELS,
+  QUESTION_TYPE_LABELS,
+  QUESTION_TYPES,
 } from "@/lib/constants";
 import { usePapers } from "@/hooks/use-papers";
 import { useQuestionBank } from "@/hooks/use-question-bank";
 import { useToast } from "@/hooks/use-toast";
 import { useInstitutes } from "@/hooks/use-institutes";
 import { useTemplates, PaperTemplate } from "@/hooks/use-templates";
+import { useAuth } from "@/hooks/use-auth";
 import { useEffect, useState } from "react";
-import { 
-  Card, 
-  CardContent, 
-  CardDescription, 
-  CardHeader, 
-  CardTitle 
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
 } from "@/components/ui/card";
-import { 
-  Tabs, 
-  TabsContent, 
-  TabsList, 
-  TabsTrigger 
-} from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
-import { 
-  Table, 
-  TableBody, 
-  TableCell, 
-  TableHead, 
-  TableHeader, 
-  TableRow 
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@/components/ui/table";
-import { 
-  Accordion, 
-  AccordionContent, 
-  AccordionItem, 
-  AccordionTrigger 
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
 } from "@/components/ui/accordion";
 import { QuestionTypeRenderer } from "./question-type-renderer";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
 import { Calendar } from "@/components/ui/calendar";
-import { 
-  Popover, 
-  PopoverContent, 
-  PopoverTrigger 
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
 } from "@/components/ui/popover";
 import { CalendarIcon, Loader2 } from "lucide-react";
 import { format } from "date-fns";
@@ -90,21 +86,27 @@ const formSchema = z.object({
     difficultyDistribution: z.object({
       easy: z.number().min(0).max(100),
       medium: z.number().min(0).max(100),
-      hard: z.number().min(0).max(100)
+      hard: z.number().min(0).max(100),
     }),
     typeDistribution: z.record(z.number().min(0)),
     randomize: z.boolean().default(true),
-    showMarks: z.boolean().default(true)
+    showMarks: z.boolean().default(true),
   }),
   selectedQuestions: z.array(z.number()).optional(),
-  sectioning: z.object({
-    useSections: z.boolean().default(false),
-    sections: z.array(z.object({
-      name: z.string(),
-      marks: z.number(),
-      questionTypes: z.array(z.string())
-    })).optional()
-  }).optional()
+  sectioning: z
+    .object({
+      useSections: z.boolean().default(false),
+      sections: z
+        .array(
+          z.object({
+            name: z.string(),
+            marks: z.number(),
+            questionTypes: z.array(z.string()),
+          }),
+        )
+        .optional(),
+    })
+    .optional(),
 });
 
 export type PaperFormValues = z.infer<typeof formSchema>;
@@ -115,18 +117,43 @@ interface PaperGeneratorFormProps {
   onSuccess?: () => void;
 }
 
-export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: PaperGeneratorFormProps) {
+export function PaperGeneratorForm({
+  instituteId,
+  isSuperAdmin,
+  onSuccess,
+}: PaperGeneratorFormProps) {
+  const { user } = useAuth(); // Add the useAuth hook to get the current user
   const { createPaper, isCreating } = usePapers();
-  const { subjects, getSubjects, questions, getQuestions, isLoadingQuestions, questionsQuery } = useQuestionBank();
-  const { institutes, getInstitutes, isLoading: isLoadingInstitutes } = useInstitutes();
-  const { templates, getTemplates, isLoading: isLoadingTemplates, templatesQuery } = useTemplates();
+  const {
+    subjects,
+    getSubjects,
+    questions,
+    getQuestions,
+    isLoadingQuestions,
+    questionsQuery,
+  } = useQuestionBank();
+  const {
+    institutes,
+    getInstitutes,
+    isLoading: isLoadingInstitutes,
+  } = useInstitutes();
+  const {
+    templates,
+    getTemplates,
+    isLoading: isLoadingTemplates,
+    templatesQuery,
+  } = useTemplates();
   const { toast } = useToast();
-  const [selectedInstituteId, setSelectedInstituteId] = useState<number | undefined>(instituteId);
+  const [selectedInstituteId, setSelectedInstituteId] = useState<
+    number | undefined
+  >(instituteId);
   const [subjectId, setSubjectId] = useState<number | null>(null);
   const [selectedTab, setSelectedTab] = useState("auto");
   const [filteredQuestions, setFilteredQuestions] = useState<any[]>([]);
   const [selectedQuestions, setSelectedQuestions] = useState<number[]>([]);
-  const [selectedTemplateId, setSelectedTemplateId] = useState<number | null>(null);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<number | null>(
+    null,
+  );
 
   const form = useForm<PaperFormValues>({
     resolver: zodResolver(formSchema),
@@ -136,7 +163,8 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
       description: "",
       duration: 180,
       totalMarks: 100,
-      instructions: "1. Attempt all questions\n2. Each question carries marks as indicated\n3. Answers should be to the point",
+      instructions:
+        "1. Attempt all questions\n2. Each question carries marks as indicated\n3. Answers should be to the point",
       settings: {
         headerText: "",
         footerText: "",
@@ -144,7 +172,7 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
         difficultyDistribution: {
           easy: 30,
           medium: 50,
-          hard: 20
+          hard: 20,
         },
         typeDistribution: {
           [QUESTION_TYPES.MCQ_SINGLE]: 40,
@@ -153,10 +181,10 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
           [QUESTION_TYPES.LONG_ANSWER]: 20,
           [QUESTION_TYPES.ASSERTION_REASON]: 0,
           [QUESTION_TYPES.MATCH_FOLLOWING]: 0,
-          [QUESTION_TYPES.FILL_BLANKS]: 0
+          [QUESTION_TYPES.FILL_BLANKS]: 0,
         },
         randomize: true,
-        showMarks: true
+        showMarks: true,
       },
       selectedQuestions: [],
       sectioning: {
@@ -165,16 +193,22 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
           {
             name: "Section A",
             marks: 40,
-            questionTypes: [QUESTION_TYPES.MCQ_SINGLE, QUESTION_TYPES.MCQ_MULTIPLE]
+            questionTypes: [
+              QUESTION_TYPES.MCQ_SINGLE,
+              QUESTION_TYPES.MCQ_MULTIPLE,
+            ],
           },
           {
             name: "Section B",
             marks: 60,
-            questionTypes: [QUESTION_TYPES.SHORT_ANSWER, QUESTION_TYPES.LONG_ANSWER]
-          }
-        ]
-      }
-    }
+            questionTypes: [
+              QUESTION_TYPES.SHORT_ANSWER,
+              QUESTION_TYPES.LONG_ANSWER,
+            ],
+          },
+        ],
+      },
+    },
   });
 
   // Load institutes if super admin
@@ -195,7 +229,7 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
       form.unregister("templateId");
     }
   }, [getSubjects, selectedInstituteId, form]);
-  
+
   // Load templates when institute changes
   useEffect(() => {
     if (selectedInstituteId) {
@@ -218,7 +252,7 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
       setFilteredQuestions(questions);
     }
   }, [questions]);
-  
+
   // Keep track of the filtered questions when questionsQuery results change
   useEffect(() => {
     if (questionsQuery?.data?.length > 0) {
@@ -246,36 +280,42 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
     setSubjectId(numValue);
     form.setValue("subjectId", numValue);
   };
-  
+
   const handleTemplateChange = async (value: string) => {
     if (value === "none") {
       setSelectedTemplateId(null);
       form.unregister("templateId");
       return;
     }
-    
+
     const templateId = parseInt(value);
     setSelectedTemplateId(templateId);
     form.setValue("templateId", templateId);
-    
+
     // Find the selected template
-    const template = templates.find(t => t.id === templateId);
+    const template = templates.find((t) => t.id === templateId);
     if (template) {
       // Apply template settings to form
       if (template.subjectId) {
         form.setValue("subjectId", template.subjectId);
         setSubjectId(template.subjectId);
       }
-      
+
       form.setValue("duration", template.duration);
       form.setValue("totalMarks", template.totalMarks);
-      
+
       if (template.settings) {
         // Set header, footer, watermark if available
-        if (template.settings.headerText) form.setValue("settings.headerText", template.settings.headerText);
-        if (template.settings.footerText) form.setValue("settings.footerText", template.settings.footerText);
-        if (template.settings.watermarkText) form.setValue("settings.watermarkText", template.settings.watermarkText);
-        
+        if (template.settings.headerText)
+          form.setValue("settings.headerText", template.settings.headerText);
+        if (template.settings.footerText)
+          form.setValue("settings.footerText", template.settings.footerText);
+        if (template.settings.watermarkText)
+          form.setValue(
+            "settings.watermarkText",
+            template.settings.watermarkText,
+          );
+
         // Set difficulty distribution if available
         if (template.settings.difficultyDistribution) {
           const dist = template.settings.difficultyDistribution as any;
@@ -283,35 +323,42 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
           const easyValue = dist.easy || dist.EASY || 30;
           const mediumValue = dist.medium || dist.MEDIUM || 50;
           const hardValue = dist.hard || dist.HARD || 20;
-          
+
           form.setValue("settings.difficultyDistribution.easy", easyValue);
           form.setValue("settings.difficultyDistribution.medium", mediumValue);
           form.setValue("settings.difficultyDistribution.hard", hardValue);
         }
-        
+
         // Set question type distribution if available
         if (template.settings.typeDistribution) {
-          form.setValue("settings.typeDistribution", template.settings.typeDistribution);
+          form.setValue(
+            "settings.typeDistribution",
+            template.settings.typeDistribution,
+          );
         }
-        
+
         // Set instructions if available
-        if (template.settings.instructions) form.setValue("instructions", template.settings.instructions);
-        
+        if (template.settings.instructions)
+          form.setValue("instructions", template.settings.instructions);
+
         // Set selected questions if available
-        if (template.settings.selectedQuestions && Array.isArray(template.settings.selectedQuestions)) {
-          const questionIds = template.settings.selectedQuestions.map(q => 
-            typeof q === 'number' ? q : parseInt(q.toString())
-          ).filter(id => !isNaN(id));
-          
+        if (
+          template.settings.selectedQuestions &&
+          Array.isArray(template.settings.selectedQuestions)
+        ) {
+          const questionIds = template.settings.selectedQuestions
+            .map((q) => (typeof q === "number" ? q : parseInt(q.toString())))
+            .filter((id) => !isNaN(id));
+
           if (questionIds.length > 0) {
             setSelectedQuestions(questionIds);
             form.setValue("selectedQuestions", questionIds);
-            
+
             // If there are preselected questions, switch to manual mode
             if (selectedTab !== "manual") {
               setSelectedTab("manual");
             }
-            
+
             toast({
               title: "Questions Loaded",
               description: `${questionIds.length} questions from the template have been preselected`,
@@ -319,7 +366,7 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
           }
         }
       }
-      
+
       toast({
         title: "Template Applied",
         description: `Template "${template.name}" has been applied to the paper`,
@@ -329,9 +376,9 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
 
   const handleSelectQuestion = (questionId: number, isSelected: boolean) => {
     if (isSelected) {
-      setSelectedQuestions(prev => [...prev, questionId]);
+      setSelectedQuestions((prev) => [...prev, questionId]);
     } else {
-      setSelectedQuestions(prev => prev.filter(id => id !== questionId));
+      setSelectedQuestions((prev) => prev.filter((id) => id !== questionId));
     }
   };
 
@@ -339,7 +386,7 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
     try {
       console.log("Starting paper creation process...");
       console.log("Current user:", user);
-      
+
       if (!user) {
         toast({
           title: "Authentication Error",
@@ -348,13 +395,13 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
         });
         return;
       }
-      
+
       // Validate total distribution percentages
-      const totalDifficulty = 
-        values.settings.difficultyDistribution.easy + 
-        values.settings.difficultyDistribution.medium + 
+      const totalDifficulty =
+        values.settings.difficultyDistribution.easy +
+        values.settings.difficultyDistribution.medium +
         values.settings.difficultyDistribution.hard;
-      
+
       if (totalDifficulty !== 100) {
         toast({
           title: "Invalid Distribution",
@@ -364,7 +411,9 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
         return;
       }
 
-      const totalTypeDistribution = Object.values(values.settings.typeDistribution).reduce((sum, val) => sum + val, 0);
+      const totalTypeDistribution = Object.values(
+        values.settings.typeDistribution,
+      ).reduce((sum, val) => sum + val, 0);
       if (totalTypeDistribution !== 100) {
         toast({
           title: "Invalid Distribution",
@@ -375,7 +424,10 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
       }
 
       // For manual selection, ensure questions are selected
-      if (selectedTab === "manual" && (!selectedQuestions || selectedQuestions.length === 0)) {
+      if (
+        selectedTab === "manual" &&
+        (!selectedQuestions || selectedQuestions.length === 0)
+      ) {
         toast({
           title: "No Questions Selected",
           description: "Please select at least one question for the paper",
@@ -386,27 +438,34 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
 
       // Transform selectedQuestions into the format expected by the API
       let questions = [];
-      if (selectedTab === "manual" && selectedQuestions && selectedQuestions.length > 0) {
+      if (
+        selectedTab === "manual" &&
+        selectedQuestions &&
+        selectedQuestions.length > 0
+      ) {
         // Convert selectedQuestions array of IDs into array of question objects
         questions = selectedQuestions.map((questionId, index) => {
           return {
             questionId,
             questionNumber: index + 1,
             marks: Math.round(values.totalMarks / selectedQuestions.length), // Distribute marks evenly
-            sectionName: "Main" // Default section
+            sectionName: "Main", // Default section
           };
         });
       }
-      
+
       // Prepare paper data - IMPORTANT: Use the selectedQuestions from state, not from values
       const paperData = {
         ...values,
         mode: selectedTab,
         createdBy: user.id, // Use user ID from authenticated user
-        questions: questions // Add questions array in the format API expects
+        questions: questions, // Add questions array in the format API expects
       };
-      
-      console.log("Submitting paper with data:", JSON.stringify(paperData, null, 2));
+
+      console.log(
+        "Submitting paper with data:",
+        JSON.stringify(paperData, null, 2),
+      );
 
       try {
         const result = await createPaper(paperData);
@@ -422,6 +481,7 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
 
       if (onSuccess) onSuccess();
     } catch (error) {
+      console.log(error);
       toast({
         title: "Error",
         description: "Failed to create question paper. Please try again.",
@@ -436,7 +496,9 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
         <Card>
           <CardHeader>
             <CardTitle>Paper Details</CardTitle>
-            <CardDescription>Enter basic information about the question paper</CardDescription>
+            <CardDescription>
+              Enter basic information about the question paper
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             {isSuperAdmin && (
@@ -461,7 +523,10 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
                         </FormControl>
                         <SelectContent>
                           {institutes.map((institute) => (
-                            <SelectItem key={institute.id} value={institute.id.toString()}>
+                            <SelectItem
+                              key={institute.id}
+                              value={institute.id.toString()}
+                            >
                               {institute.name}
                             </SelectItem>
                           ))}
@@ -476,7 +541,7 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
                 />
               </div>
             )}
-            
+
             {/* Template Selection */}
             {selectedInstituteId && (
               <div className="mb-6">
@@ -493,26 +558,34 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder={
-                              isLoadingTemplates 
-                                ? "Loading templates..." 
-                                : templates.length === 0 
-                                  ? "No templates available" 
-                                  : "Select a template"
-                            } />
+                            <SelectValue
+                              placeholder={
+                                isLoadingTemplates
+                                  ? "Loading templates..."
+                                  : templates.length === 0
+                                    ? "No templates available"
+                                    : "Select a template"
+                              }
+                            />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="none">None (Create from scratch)</SelectItem>
+                          <SelectItem value="none">
+                            None (Create from scratch)
+                          </SelectItem>
                           {templates.map((template) => (
-                            <SelectItem key={template.id} value={template.id.toString()}>
+                            <SelectItem
+                              key={template.id}
+                              value={template.id.toString()}
+                            >
                               {template.name}
                             </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
                       <FormDescription>
-                        Selecting a template will pre-fill form fields with template settings
+                        Selecting a template will pre-fill form fields with
+                        template settings
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -520,7 +593,7 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
                 />
               </div>
             )}
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <FormField
                 control={form.control}
@@ -529,7 +602,10 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
                   <FormItem>
                     <FormLabel>Paper Title</FormLabel>
                     <FormControl>
-                      <Input placeholder="e.g. NEET Physics Mock Exam (June 2023)" {...field} />
+                      <Input
+                        placeholder="e.g. NEET Physics Mock Exam (June 2023)"
+                        {...field}
+                      />
                     </FormControl>
                     <FormDescription>
                       Enter a descriptive title for the question paper
@@ -555,18 +631,23 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
                     >
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder={
-                            !selectedInstituteId 
-                            ? "Select an institute first" 
-                            : subjects.length === 0 
-                              ? "No subjects available" 
-                              : "Select a subject"
-                          } />
+                          <SelectValue
+                            placeholder={
+                              !selectedInstituteId
+                                ? "Select an institute first"
+                                : subjects.length === 0
+                                  ? "No subjects available"
+                                  : "Select a subject"
+                            }
+                          />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
                         {subjects.map((subject) => (
-                          <SelectItem key={subject.id} value={subject.id.toString()}>
+                          <SelectItem
+                            key={subject.id}
+                            value={subject.id.toString()}
+                          >
                             {subject.name}
                           </SelectItem>
                         ))}
@@ -593,7 +674,9 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
                         type="number"
                         min={10}
                         {...field}
-                        onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                        onChange={(e) =>
+                          field.onChange(parseInt(e.target.value) || 0)
+                        }
                       />
                     </FormControl>
                     <FormMessage />
@@ -612,7 +695,9 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
                         type="number"
                         min={30}
                         {...field}
-                        onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                        onChange={(e) =>
+                          field.onChange(parseInt(e.target.value) || 0)
+                        }
                       />
                     </FormControl>
                     <FormMessage />
@@ -701,19 +786,27 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
         <Card>
           <CardHeader>
             <CardTitle>Question Selection</CardTitle>
-            <CardDescription>Choose how questions should be selected for the paper</CardDescription>
+            <CardDescription>
+              Choose how questions should be selected for the paper
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <Tabs defaultValue="auto" onValueChange={setSelectedTab}>
               <TabsList className="w-full mb-6">
-                <TabsTrigger value="auto" className="flex-1">Automatic Generation</TabsTrigger>
-                <TabsTrigger value="manual" className="flex-1">Manual Selection</TabsTrigger>
+                <TabsTrigger value="auto" className="flex-1">
+                  Automatic Generation
+                </TabsTrigger>
+                <TabsTrigger value="manual" className="flex-1">
+                  Manual Selection
+                </TabsTrigger>
               </TabsList>
-              
+
               <TabsContent value="auto">
                 <div className="space-y-8">
                   <div>
-                    <h3 className="text-lg font-medium mb-4">Difficulty Distribution (%)</h3>
+                    <h3 className="text-lg font-medium mb-4">
+                      Difficulty Distribution (%)
+                    </h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                       <FormField
                         control={form.control}
@@ -727,7 +820,9 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
                                 min={0}
                                 max={100}
                                 step={5}
-                                onValueChange={(value) => field.onChange(value[0])}
+                                onValueChange={(value) =>
+                                  field.onChange(value[0])
+                                }
                               />
                             </FormControl>
                             <FormMessage />
@@ -747,7 +842,9 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
                                 min={0}
                                 max={100}
                                 step={5}
-                                onValueChange={(value) => field.onChange(value[0])}
+                                onValueChange={(value) =>
+                                  field.onChange(value[0])
+                                }
                               />
                             </FormControl>
                             <FormMessage />
@@ -767,7 +864,9 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
                                 min={0}
                                 max={100}
                                 step={5}
-                                onValueChange={(value) => field.onChange(value[0])}
+                                onValueChange={(value) =>
+                                  field.onChange(value[0])
+                                }
                               />
                             </FormControl>
                             <FormMessage />
@@ -775,57 +874,72 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
                         )}
                       />
                     </div>
-                    
+
                     <div className="text-sm text-right mt-2">
-                      Total: {
-                        form.watch("settings.difficultyDistribution.easy") +
+                      Total:{" "}
+                      {form.watch("settings.difficultyDistribution.easy") +
                         form.watch("settings.difficultyDistribution.medium") +
-                        form.watch("settings.difficultyDistribution.hard")
-                      }% 
-                      {
-                        (form.watch("settings.difficultyDistribution.easy") +
-                         form.watch("settings.difficultyDistribution.medium") +
-                         form.watch("settings.difficultyDistribution.hard")) !== 100 && 
-                        <span className="text-red-500 ml-2">(Must be 100%)</span>
-                      }
+                        form.watch("settings.difficultyDistribution.hard")}
+                      %
+                      {form.watch("settings.difficultyDistribution.easy") +
+                        form.watch("settings.difficultyDistribution.medium") +
+                        form.watch("settings.difficultyDistribution.hard") !==
+                        100 && (
+                        <span className="text-red-500 ml-2">
+                          (Must be 100%)
+                        </span>
+                      )}
                     </div>
                   </div>
 
                   <div>
-                    <h3 className="text-lg font-medium mb-4">Question Type Distribution (%)</h3>
+                    <h3 className="text-lg font-medium mb-4">
+                      Question Type Distribution (%)
+                    </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      {Object.entries(QUESTION_TYPE_LABELS).map(([type, label]) => (
-                        <FormField
-                          key={type}
-                          control={form.control}
-                          name={`settings.typeDistribution.${type}`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>{label} ({field.value}%)</FormLabel>
-                              <FormControl>
-                                <Slider
-                                  value={[field.value]}
-                                  min={0}
-                                  max={100}
-                                  step={5}
-                                  onValueChange={(value) => field.onChange(value[0])}
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      ))}
+                      {Object.entries(QUESTION_TYPE_LABELS).map(
+                        ([type, label]) => (
+                          <FormField
+                            key={type}
+                            control={form.control}
+                            name={`settings.typeDistribution.${type}`}
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>
+                                  {label} ({field.value}%)
+                                </FormLabel>
+                                <FormControl>
+                                  <Slider
+                                    value={[field.value]}
+                                    min={0}
+                                    max={100}
+                                    step={5}
+                                    onValueChange={(value) =>
+                                      field.onChange(value[0])
+                                    }
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        ),
+                      )}
                     </div>
-                    
+
                     <div className="text-sm text-right mt-2">
-                      Total: {
-                        Object.values(form.watch("settings.typeDistribution")).reduce((sum, val) => sum + val, 0)
-                      }% 
-                      {
-                        Object.values(form.watch("settings.typeDistribution")).reduce((sum, val) => sum + val, 0) !== 100 && 
-                        <span className="text-red-500 ml-2">(Must be 100%)</span>
-                      }
+                      Total:{" "}
+                      {Object.values(
+                        form.watch("settings.typeDistribution"),
+                      ).reduce((sum, val) => sum + val, 0)}
+                      %
+                      {Object.values(
+                        form.watch("settings.typeDistribution"),
+                      ).reduce((sum, val) => sum + val, 0) !== 100 && (
+                        <span className="text-red-500 ml-2">
+                          (Must be 100%)
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -874,19 +988,18 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
                   </div>
                 </div>
               </TabsContent>
-              
+
               <TabsContent value="manual">
                 <div className="space-y-6">
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-medium">Available Questions</h3>
                     <div className="text-sm">
-                      Selected: {selectedQuestions.length} questions | 
-                      Total marks: {
-                        selectedQuestions.reduce((sum, id) => {
-                          const question = questions.find(q => q.id === id);
-                          return sum + (question?.marks || 0);
-                        }, 0)
-                      }
+                      Selected: {selectedQuestions.length} questions | Total
+                      marks:{" "}
+                      {selectedQuestions.reduce((sum, id) => {
+                        const question = questions.find((q) => q.id === id);
+                        return sum + (question?.marks || 0);
+                      }, 0)}
                     </div>
                   </div>
 
@@ -897,7 +1010,8 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
                     </div>
                   ) : filteredQuestions.length === 0 ? (
                     <div className="text-center py-8 text-neutral-500">
-                      No questions found. Please select a subject or add questions to your question bank.
+                      No questions found. Please select a subject or add
+                      questions to your question bank.
                     </div>
                   ) : (
                     <div className="border rounded-md">
@@ -907,7 +1021,9 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
                             <TableHead className="w-[50px]">Select</TableHead>
                             <TableHead>Question</TableHead>
                             <TableHead className="w-[120px]">Type</TableHead>
-                            <TableHead className="w-[100px]">Difficulty</TableHead>
+                            <TableHead className="w-[100px]">
+                              Difficulty
+                            </TableHead>
                             <TableHead className="w-[80px]">Marks</TableHead>
                           </TableRow>
                         </TableHeader>
@@ -915,40 +1031,67 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
                           {filteredQuestions.map((question) => (
                             <TableRow key={question.id}>
                               <TableCell>
-                                <Checkbox 
-                                  checked={selectedQuestions.includes(question.id)} 
-                                  onCheckedChange={(checked) => handleSelectQuestion(question.id, !!checked)}
+                                <Checkbox
+                                  checked={selectedQuestions.includes(
+                                    question.id,
+                                  )}
+                                  onCheckedChange={(checked) =>
+                                    handleSelectQuestion(question.id, !!checked)
+                                  }
                                 />
                               </TableCell>
                               <TableCell>
-                                <Accordion type="single" collapsible className="w-full">
-                                  <AccordionItem value={`question-${question.id}`} className="border-none">
+                                <Accordion
+                                  type="single"
+                                  collapsible
+                                  className="w-full"
+                                >
+                                  <AccordionItem
+                                    value={`question-${question.id}`}
+                                    className="border-none"
+                                  >
                                     <AccordionTrigger className="py-0">
                                       <div className="text-left">
                                         {question.content.substring(0, 100)}
-                                        {question.content.length > 100 ? "..." : ""}
+                                        {question.content.length > 100
+                                          ? "..."
+                                          : ""}
                                       </div>
                                     </AccordionTrigger>
                                     <AccordionContent>
                                       <div className="py-2">
-                                        <QuestionTypeRenderer question={question} />
+                                        <QuestionTypeRenderer
+                                          question={question}
+                                        />
                                       </div>
                                     </AccordionContent>
                                   </AccordionItem>
                                 </Accordion>
                               </TableCell>
                               <TableCell>
-                                {QUESTION_TYPE_LABELS[question.type as keyof typeof QUESTION_TYPE_LABELS]}
+                                {
+                                  QUESTION_TYPE_LABELS[
+                                    question.type as keyof typeof QUESTION_TYPE_LABELS
+                                  ]
+                                }
                               </TableCell>
                               <TableCell>
-                                <Badge variant={
-                                  question.difficulty === DIFFICULTY_LEVELS.EASY 
-                                    ? "success" 
-                                    : question.difficulty === DIFFICULTY_LEVELS.MEDIUM 
-                                      ? "warning" 
-                                      : "destructive"
-                                }>
-                                  {DIFFICULTY_LABELS[question.difficulty as keyof typeof DIFFICULTY_LABELS]}
+                                <Badge
+                                  variant={
+                                    question.difficulty ===
+                                    DIFFICULTY_LEVELS.EASY
+                                      ? "success"
+                                      : question.difficulty ===
+                                          DIFFICULTY_LEVELS.MEDIUM
+                                        ? "warning"
+                                        : "destructive"
+                                  }
+                                >
+                                  {
+                                    DIFFICULTY_LABELS[
+                                      question.difficulty as keyof typeof DIFFICULTY_LABELS
+                                    ]
+                                  }
                                 </Badge>
                               </TableCell>
                               <TableCell>{question.marks}</TableCell>
@@ -967,7 +1110,9 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
         <Card>
           <CardHeader>
             <CardTitle>Branding and Formatting</CardTitle>
-            <CardDescription>Customize the appearance of your question paper</CardDescription>
+            <CardDescription>
+              Customize the appearance of your question paper
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -978,7 +1123,10 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
                   <FormItem>
                     <FormLabel>Header Text (Optional)</FormLabel>
                     <FormControl>
-                      <Input placeholder="e.g. Annual Examination 2023" {...field} />
+                      <Input
+                        placeholder="e.g. Annual Examination 2023"
+                        {...field}
+                      />
                     </FormControl>
                     <FormDescription>
                       Text to display in the paper header
@@ -1028,7 +1176,11 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
         </Card>
 
         <div className="flex justify-end">
-          <Button type="submit" disabled={isCreating} className="w-full md:w-auto">
+          <Button
+            type="submit"
+            disabled={isCreating}
+            className="w-full md:w-auto"
+          >
             {isCreating ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
