@@ -487,19 +487,25 @@ router.patch('/direct-questions/:id', async (req: Request, res: Response) => {
     // Get the original data
     const original = checkResult.rows[0];
     
-    // Merge the updated data with the original
+    // Merge the updated data with the original, properly handling undefined values
     const updatedData = {
-      institute_id: req.body.instituteId || original.institute_id,
-      subject_id: req.body.subjectId || original.subject_id,
-      chapter_id: req.body.chapterId || original.chapter_id,
-      topic_id: req.body.topicId || original.topic_id,
-      type: req.body.type || original.type,
-      difficulty: req.body.difficulty || original.difficulty,
-      marks: req.body.marks || original.marks,
-      content: req.body.content || original.content,
-      options: req.body.options ? JSON.stringify(req.body.options) : original.options,
+      institute_id: req.body.instituteId !== undefined ? req.body.instituteId : original.institute_id,
+      subject_id: req.body.subjectId !== undefined ? req.body.subjectId : original.subject_id,
+      chapter_id: req.body.chapterId !== undefined ? req.body.chapterId : original.chapter_id,
+      topic_id: req.body.topicId !== undefined ? req.body.topicId : original.topic_id,
+      type: req.body.type !== undefined ? req.body.type : original.type,
+      difficulty: req.body.difficulty !== undefined ? req.body.difficulty : original.difficulty,
+      marks: req.body.marks !== undefined ? req.body.marks : original.marks,
+      content: req.body.content !== undefined ? req.body.content : original.content,
+      options: req.body.options !== undefined ? JSON.stringify(req.body.options) : original.options,
       updated_at: new Date()
     };
+    
+    // Log the update operation
+    console.log("[DIRECT SQL] Updating question with new data:", {
+      original: { ...original, options: JSON.parse(original.options) },
+      updated: { ...updatedData, options: typeof updatedData.options === 'string' ? JSON.parse(updatedData.options) : updatedData.options }
+    });
     
     // Execute the update query
     const updateQuery = `
@@ -556,11 +562,13 @@ router.patch('/direct-questions/:id', async (req: Request, res: Response) => {
       difficulty: row.difficulty,
       marks: row.marks,
       content: row.content,
-      options: row.options,
+      options: JSON.parse(row.options),
       createdAt: row.created_at,
       updatedAt: row.updated_at,
       usageCount: row.usage_count
     };
+    
+    console.log("[DIRECT SQL] Updated question successfully:", question);
     
     return res.json({
       success: true,

@@ -67,15 +67,35 @@ export default function EditQuestion() {
 
     setSaving(true);
     try {
-      // Prepare the question data for update
+      console.log('Submitting update for question:', formData);
+      
+      // Prepare the question data for update, ensuring required fields are present
       const updatedQuestion = {
         ...formData,
         id: question.id,
         instituteId: question.instituteId,
+        createdBy: question.createdBy || 1, // Make sure createdBy is included
       };
 
-      // Update the question
-      await updateQuestion(questionId, updatedQuestion);
+      // Update the question using the direct SQL API
+      console.log('Sending update to API:', updatedQuestion);
+      
+      // Use a direct fetch to ensure we're hitting the correct endpoint
+      const response = await fetch(`/direct-sql-api/direct-questions/${questionId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(updatedQuestion),
+      });
+      
+      const result = await response.json();
+      
+      if (!result.success) {
+        throw new Error(result.message || "Failed to update question");
+      }
+      
+      console.log('Update response:', result);
 
       toast({
         title: "Question updated",
@@ -85,6 +105,7 @@ export default function EditQuestion() {
       // Navigate back to the question bank
       navigate("/question-bank");
     } catch (error: any) {
+      console.error('Error updating question:', error);
       toast({
         title: "Error updating question",
         description: error.message || "Failed to update the question",
