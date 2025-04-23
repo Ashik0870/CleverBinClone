@@ -582,7 +582,7 @@ export default function TemplatesIndex() {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="any_subject">Any Subject</SelectItem>
+                          <SelectItem value="_none_">Any Subject</SelectItem>
                           {subjects.map((subject) => (
                             <SelectItem key={subject.id} value={subject.id.toString()}>
                               {subject.name}

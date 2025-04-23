@@ -373,7 +373,7 @@ export function TemplateForm({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="">Any Subject</SelectItem>
+                      <SelectItem value="_none_">Any Subject</SelectItem>
                       {subjects.map((subject) => (
                         <SelectItem key={subject.id} value={subject.id.toString()}>
                           {subject.name}
