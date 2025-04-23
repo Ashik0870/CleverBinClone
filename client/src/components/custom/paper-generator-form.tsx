@@ -337,6 +337,18 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
 
   const onSubmit = async (values: PaperFormValues) => {
     try {
+      console.log("Starting paper creation process...");
+      console.log("Current user:", user);
+      
+      if (!user) {
+        toast({
+          title: "Authentication Error",
+          description: "You must be logged in to create a paper",
+          variant: "destructive",
+        });
+        return;
+      }
+      
       // Validate total distribution percentages
       const totalDifficulty = 
         values.settings.difficultyDistribution.easy + 
@@ -363,7 +375,7 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
       }
 
       // For manual selection, ensure questions are selected
-      if (selectedTab === "manual" && (!values.selectedQuestions || values.selectedQuestions.length === 0)) {
+      if (selectedTab === "manual" && (!selectedQuestions || selectedQuestions.length === 0)) {
         toast({
           title: "No Questions Selected",
           description: "Please select at least one question for the paper",
@@ -374,29 +386,35 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
 
       // Transform selectedQuestions into the format expected by the API
       let questions = [];
-      if (selectedTab === "manual" && values.selectedQuestions && values.selectedQuestions.length > 0) {
+      if (selectedTab === "manual" && selectedQuestions && selectedQuestions.length > 0) {
         // Convert selectedQuestions array of IDs into array of question objects
-        questions = values.selectedQuestions.map((questionId, index) => {
+        questions = selectedQuestions.map((questionId, index) => {
           return {
             questionId,
             questionNumber: index + 1,
-            marks: Math.round(values.totalMarks / values.selectedQuestions.length), // Distribute marks evenly
+            marks: Math.round(values.totalMarks / selectedQuestions.length), // Distribute marks evenly
             sectionName: "Main" // Default section
           };
         });
       }
       
-      // Prepare paper data
+      // Prepare paper data - IMPORTANT: Use the selectedQuestions from state, not from values
       const paperData = {
         ...values,
         mode: selectedTab,
-        createdBy: user?.id || 1, // Add createdBy field with current user ID
-        questions: questions // Add questions array
+        createdBy: user.id, // Use user ID from authenticated user
+        questions: questions // Add questions array in the format API expects
       };
       
-      console.log("Submitting paper with data:", paperData);
+      console.log("Submitting paper with data:", JSON.stringify(paperData, null, 2));
 
-      await createPaper(paperData);
+      try {
+        const result = await createPaper(paperData);
+        console.log("Paper creation result:", result);
+      } catch (err) {
+        console.error("Error in createPaper function:", err);
+        throw err;
+      }
       toast({
         title: "Success",
         description: "Question paper created successfully",

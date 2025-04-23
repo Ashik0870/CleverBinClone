@@ -180,14 +180,51 @@ export function usePapers() {
   const createPaper = async (paperData: CreatePaperData) => {
     setIsCreating(true);
     try {
+      console.log("Creating paper with data:", JSON.stringify(paperData, null, 2));
+      
+      // Explicitly check JSON before sending
+      if (!paperData.questions || !Array.isArray(paperData.questions)) {
+        throw new Error("Questions must be a valid array");
+      }
+      
+      if (!paperData.instituteId) {
+        throw new Error("Institute ID is required");
+      }
+      
+      if (!paperData.subjectId) {
+        throw new Error("Subject ID is required");
+      }
+      
+      if (!paperData.title) {
+        throw new Error("Paper title is required");
+      }
+      
+      if (!paperData.createdBy) {
+        throw new Error("Created by user ID is required");
+      }
+      
       const response = await apiRequest("POST", "/api/question-papers", paperData);
-      const data = await response.json();
+      
+      // Log the raw response before parsing
+      console.log("API response status:", response.status);
+      
+      const responseText = await response.text();
+      console.log("API response text:", responseText);
+      
+      let data;
+      try {
+        data = JSON.parse(responseText);
+      } catch (parseError) {
+        console.error("Error parsing JSON response:", parseError);
+        throw new Error("Invalid JSON response from server");
+      }
       
       // Invalidate papers query cache
       queryClient.invalidateQueries({ queryKey: ['/api/question-papers'] });
       
       return data.paper;
     } catch (error: any) {
+      console.error("Error creating paper:", error);
       const errorMessage = error.message || "Failed to create paper";
       toast({
         title: "Error",
