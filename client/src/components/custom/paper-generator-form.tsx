@@ -372,11 +372,29 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
         return;
       }
 
+      // Transform selectedQuestions into the format expected by the API
+      let questions = [];
+      if (selectedTab === "manual" && values.selectedQuestions && values.selectedQuestions.length > 0) {
+        // Convert selectedQuestions array of IDs into array of question objects
+        questions = values.selectedQuestions.map((questionId, index) => {
+          return {
+            questionId,
+            questionNumber: index + 1,
+            marks: Math.round(values.totalMarks / values.selectedQuestions.length), // Distribute marks evenly
+            sectionName: "Main" // Default section
+          };
+        });
+      }
+      
       // Prepare paper data
       const paperData = {
         ...values,
         mode: selectedTab,
+        createdBy: user?.id || 1, // Add createdBy field with current user ID
+        questions: questions // Add questions array
       };
+      
+      console.log("Submitting paper with data:", paperData);
 
       await createPaper(paperData);
       toast({

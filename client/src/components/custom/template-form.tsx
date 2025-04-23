@@ -213,6 +213,9 @@ export function TemplateForm({
       const userId = user?.id || 1;
       
       // Prepare the template data with the EXACT format expected by the API
+      // Make sure we include selectedQuestions if they exist
+      const selectedQuestions = values.settings?.selectedQuestions || [];
+      
       const templateData = {
         instituteId: instituteId,
         name: values.name,
@@ -232,7 +235,7 @@ export function TemplateForm({
             hard: values.settings?.difficultyDistribution?.hard || 20
           },
           typeDistribution: useSections ? {} : typeDistribution,
-          selectedQuestions: values.settings?.selectedQuestions || [],
+          selectedQuestions: selectedQuestions,
           sections: useSections ? sections : []
         }
       };
