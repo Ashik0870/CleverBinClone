@@ -110,33 +110,8 @@ export default function TemplatesIndex() {
     user?.instituteId || null
   );
   
-  // Form setup for create/edit template
-  const form = useForm<CreateTemplateFormValues>({
-    resolver: zodResolver(createTemplateSchema),
-    defaultValues: {
-      name: "",
-      description: "",
-      subjectId: undefined,
-      duration: 180,
-      totalMarks: 100,
-      settings: {
-        instructions: "",
-        headerText: "",
-        footerText: "",
-        watermarkText: "",
-        difficultyDistribution: {
-          easy: 30,
-          medium: 50,
-          hard: 20
-        },
-        typeDistribution: {}
-      }
-    }
-  });
-  
   const [searchTerm, setSearchTerm] = useState("");
-  const [showCreateDialog, setShowCreateDialog] = useState(false);
-  const [showEditDialog, setShowEditDialog] = useState(false);
+  const [showTemplateDialog, setShowTemplateDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [currentTemplate, setCurrentTemplate] = useState<PaperTemplate | null>(null);
 
@@ -158,9 +133,13 @@ export default function TemplatesIndex() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedInstituteId, user?.instituteId]);
 
-  const handleOpenEditDialog = (template: PaperTemplate) => {
-    setCurrentTemplate(template);
-    setShowEditDialog(true);
+  const handleOpenTemplateDialog = (template?: PaperTemplate) => {
+    if (template) {
+      setCurrentTemplate(template);
+    } else {
+      setCurrentTemplate(null);
+    }
+    setShowTemplateDialog(true);
   };
 
   const handleOpenDeleteDialog = (template: PaperTemplate) => {
@@ -210,7 +189,7 @@ export default function TemplatesIndex() {
     };
     
     setCurrentTemplate(duplicatedTemplate as PaperTemplate);
-    setShowCreateDialog(true);
+    setShowTemplateDialog(true);
   };
 
   const filteredTemplates = searchTerm.length > 0
@@ -358,7 +337,7 @@ export default function TemplatesIndex() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
           <div className="flex items-center justify-between">
             <h1 className="text-2xl font-semibold text-neutral-900">Paper Templates</h1>
-            <Button onClick={() => setShowCreateDialog(true)}>
+            <Button onClick={() => handleOpenTemplateDialog()}>
               <Plus className="mr-2 h-4 w-4" /> Create Template
             </Button>
           </div>
