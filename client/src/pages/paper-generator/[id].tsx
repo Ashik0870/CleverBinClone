@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -30,13 +30,40 @@ export default function PaperDetail() {
     isLoading: papersLoading
   } = usePapers();
   
+  // Load paper details when component mounts
+  useEffect(() => {
+    const loadPaper = async () => {
+      try {
+        await getPaperDetails(paperId);
+      } catch (error) {
+        console.error("Error loading paper details on mount:", error);
+      }
+    };
+    
+    loadPaper();
+  }, [paperId, getPaperDetails]);
+  
   // Get list of institutes for finding the institute name
   const { institutes } = useInstitutes();
   
-  // Get subject information using React Query
+  // Use React Query to fetch subject data
   const { data: subjectData, isLoading: subjectLoading } = useQuery({
-    queryKey: ['/api/direct-sql-api/direct-subjects/' + (currentPaper?.subjectId || 0)],
+    queryKey: [`/api/direct-subjects/${currentPaper?.subjectId || 0}`],
+    queryFn: async () => {
+      if (!currentPaper?.subjectId) return { subject: null };
+      try {
+        const response = await fetch(`/api/direct-subjects/${currentPaper.subjectId}`);
+        if (!response.ok) {
+          throw new Error('Failed to fetch subject data');
+        }
+        return response.json();
+      } catch (error) {
+        console.error('Error fetching subject:', error);
+        return { subject: null };
+      }
+    },
     enabled: !!currentPaper?.subjectId && currentPaper.subjectId > 0,
+    staleTime: 5 * 60 * 1000, // 5 minutes cache
   });
   
   // Find institute name from the list of institutes
