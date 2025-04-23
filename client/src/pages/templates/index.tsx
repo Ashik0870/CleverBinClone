@@ -1058,29 +1058,31 @@ export default function TemplatesIndex() {
                 });
               }}
               customSubmit={async (values) => {
-                if (!user?.instituteId || !currentTemplate) return;
+                if (!currentTemplate) return;
                 
                 try {
+                  // Calculate the correct institute ID
+                  const instituteId = selectedInstituteId || user?.instituteId || 3;
+                  const userId = user?.id || 1;
+                  
                   // Convert subjectId from string to number if not undefined
                   const subjectId = values.subjectId ? parseInt(values.subjectId) : undefined;
                   
                   const templateData = {
                     id: currentTemplate.id,
-                    instituteId: user.instituteId,
+                    instituteId,
                     name: values.name,
                     description: values.description,
                     subjectId,
                     duration: values.duration,
                     totalMarks: values.totalMarks,
+                    createdBy: userId,
                     settings: values.settings
                   };
                   
-                  try {
-                    await updateTemplate(templateData);
-                  } catch (error) {
-                    // Fallback to direct SQL API
-                    await updateTemplateDirect.mutateAsync(templateData);
-                  }
+                  // Always use direct SQL API
+                  console.log("Using direct API for template update");
+                  await updateTemplateDirect.mutateAsync(templateData);
                 } catch (error: any) {
                   toast({
                     title: "Error",

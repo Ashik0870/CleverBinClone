@@ -26,6 +26,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { toast } from '@/hooks/use-toast';
 import { useTemplates, type CreateTemplateData, type PaperTemplate } from '@/hooks/use-templates';
 import { useInstitutes } from '@/hooks/use-institutes';
+import { queryClient } from '@/lib/queryClient';
 import { X, Save, Plus, Minus } from 'lucide-react';
 
 interface Subject {
