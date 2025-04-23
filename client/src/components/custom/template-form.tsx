@@ -174,6 +174,11 @@ export function TemplateForm({
       // Debug the user object
       console.log("User object:", user);
       
+      // Force a valid user ID to resolve the issue
+      const userId = user?.id || 1;  // Fallback to 1 if user.id is not available
+      
+      console.log("Using user ID for createdBy:", userId);
+      
       // Prepare the template data
       const templateData: CreateTemplateData = {
         instituteId: user.instituteId,
@@ -182,8 +187,7 @@ export function TemplateForm({
         subjectId: values.subjectId ? parseInt(values.subjectId) : undefined,
         duration: values.duration,
         totalMarks: values.totalMarks,
-        // Make sure we have a valid createdBy field
-        createdBy: user.id || 1, // Fallback to user ID 1 if user.id is not available
+        createdBy: userId,
         settings: {
           ...values.settings,
           sections: useSections ? sections : [],
@@ -192,7 +196,7 @@ export function TemplateForm({
       };
       
       // Debug the template data being sent
-      console.log("Sending template data:", templateData);
+      console.log("Sending template data:", JSON.stringify(templateData));
 
       if (customSubmit) {
         await customSubmit(templateData);

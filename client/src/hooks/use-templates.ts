@@ -105,13 +105,24 @@ export function useTemplates() {
   // Create template mutation
   const createTemplateMutation = useMutation({
     mutationFn: async (templateData: CreateTemplateData) => {
-      const response = await apiRequest({
-        method: 'POST',
-        url: '/api/paper-templates',
-        data: templateData,
-      });
-      const data = await response.json();
-      return data.template;
+      console.log("Sending template data to API:", JSON.stringify(templateData));
+      try {
+        const response = await apiRequest({
+          method: 'POST',
+          url: '/api/paper-templates',
+          data: templateData,
+        });
+        const data = await response.json();
+        if (response.ok) {
+          return data.template;
+        } else {
+          console.error("API error response:", data);
+          throw new Error(data.message || "Failed to create template");
+        }
+      } catch (error) {
+        console.error("Error creating template:", error);
+        throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/paper-templates'] });
@@ -189,13 +200,25 @@ export function useTemplates() {
   // Create template using direct API
   const createTemplateDirectMutation = useMutation({
     mutationFn: async (templateData: CreateTemplateData) => {
-      const response = await apiRequest({
-        method: 'POST',
-        url: '/direct-templates',
-        data: templateData,
-      });
-      const data = await response.json();
-      return data.template;
+      console.log("Sending template data to Direct API:", JSON.stringify(templateData));
+      try {
+        const response = await apiRequest({
+          method: 'POST',
+          url: '/direct-templates',
+          data: templateData,
+        });
+        const data = await response.json();
+        if (response.ok) {
+          console.log("Direct API success response:", data);
+          return data.template;
+        } else {
+          console.error("Direct API error response:", data);
+          throw new Error(data.message || "Failed to create template via direct API");
+        }
+      } catch (error) {
+        console.error("Error creating template via direct API:", error);
+        throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/direct-templates'] });

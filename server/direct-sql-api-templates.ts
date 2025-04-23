@@ -113,8 +113,11 @@ router.post('/direct-templates', async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error("Error creating template:", error);
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
     res.status(500).json({
-      message: "Error creating template"
+      message: "Error creating template",
+      error: errorMessage,
+      details: error
     });
   }
 });
