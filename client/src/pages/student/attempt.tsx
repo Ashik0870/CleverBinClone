@@ -192,13 +192,6 @@ export default function StudentAttempt() {
     );
   }
   
-  // Handle completed attempts - redirect to results
-  useEffect(() => {
-    if (attemptData?.attempt?.status === "COMPLETED") {
-      navigate(`/student/results/${attemptId}`);
-    }
-  }, [attemptData?.attempt?.status, attemptId, navigate]);
-  
   // Organize questions by section for display
   const sectionQuestions = paperData.sections;
   const currentQuestion = activeQuestion ? 
