@@ -1488,11 +1488,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Generate PDF
-  app.post("/api/question-papers/:id/generate-pdf", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY, USER_ROLES.REVIEWER]), async (req, res) => {
+  app.get("/api/question-papers/:id/generate-pdf", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY, USER_ROLES.REVIEWER]), async (req, res) => {
     try {
       const user = req.user as any;
       const id = parseInt(req.params.id);
-      const { type } = req.body; // 'paper', 'answer_key', 'solution'
+      const type = req.query.type as string || 'paper'; // 'paper', 'answer_key', 'solution'
       
       // Get the paper
       const [paper] = await db
