@@ -128,10 +128,10 @@ export default function StudentAnalytics() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {performance.averageScore ? performance.averageScore.toFixed(1) : 0}%
+                {performance?.averageScore ? performance.averageScore.toFixed(1) : 0}%
               </div>
               <p className="text-xs text-muted-foreground">
-                Across {performance.totalAttempts} completed quizzes
+                Across {performance?.totalAttempts || 0} completed quizzes
               </p>
             </CardContent>
           </Card>
@@ -143,10 +143,10 @@ export default function StudentAnalytics() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {performance.totalQuestions || 0}
+                {performance?.totalQuestions || 0}
               </div>
               <p className="text-xs text-muted-foreground">
-                {performance.correctAnswers || 0} correct answers
+                {performance?.correctAnswers || 0} correct answers
               </p>
             </CardContent>
           </Card>
