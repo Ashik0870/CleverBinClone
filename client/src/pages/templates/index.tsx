@@ -2,10 +2,12 @@ import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { FileText, Plus, Search, Copy, Calendar, Clock, Edit, Trash2, ChevronDown, Copy as DuplicateIcon } from "lucide-react";
+import { FileText, Plus, Search, Copy, Calendar, Clock, Edit, Trash2, ChevronDown, Copy as DuplicateIcon, Building } from "lucide-react";
 import { useQuestionBank } from "@/hooks/use-question-bank";
 import { TemplateForm } from "@/components/custom/template-form";
 import { useTemplates, type PaperTemplate } from "@/hooks/use-templates";
+import { useInstitutes, type Institute } from "@/hooks/use-institutes";
+import { USER_ROLES } from "@shared/schema";
 import {
   Card,
   CardContent,
@@ -101,6 +103,12 @@ export default function TemplatesIndex() {
     updateTemplateDirect, 
     deleteTemplateDirect 
   } = useTemplates();
+  const { institutes, getInstitutes } = useInstitutes();
+  
+  // State for super admin institute selection
+  const [selectedInstituteId, setSelectedInstituteId] = useState<number | null>(
+    user?.instituteId || null
+  );
   
   // Form setup for create/edit template
   const form = useForm<CreateTemplateFormValues>({
@@ -132,12 +140,21 @@ export default function TemplatesIndex() {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [currentTemplate, setCurrentTemplate] = useState<PaperTemplate | null>(null);
 
+  // Fetch institutes for SUPER_ADMIN
   useEffect(() => {
-    if (user?.instituteId) {
-      getSubjects(user.instituteId);
-      getTemplates(user.instituteId);
+    if (user?.role === USER_ROLES.SUPER_ADMIN) {
+      getInstitutes();
     }
-  }, [user, getSubjects, getTemplates]);
+  }, [user, getInstitutes]);
+
+  // Handle institute change for super admin
+  useEffect(() => {
+    const instituteId = selectedInstituteId || user?.instituteId;
+    if (instituteId) {
+      getSubjects(instituteId);
+      getTemplates(instituteId);
+    }
+  }, [user, getSubjects, getTemplates, selectedInstituteId]);
 
   const handleOpenEditDialog = (template: PaperTemplate) => {
     setCurrentTemplate(template);
@@ -167,8 +184,12 @@ export default function TemplatesIndex() {
       });
       
       // Refresh templates and close dialog
-      if (user?.instituteId) {
-        getTemplates(user.instituteId);
+      const instituteId = user?.role === USER_ROLES.SUPER_ADMIN 
+        ? selectedInstituteId 
+        : user?.instituteId;
+      
+      if (instituteId) {
+        getTemplates(instituteId);
       }
       setShowDeleteDialog(false);
     } catch (error: any) {
@@ -259,10 +280,15 @@ export default function TemplatesIndex() {
   
   // Handle form submission for creating a template
   const handleCreateTemplate = async (data: CreateTemplateFormValues) => {
-    if (!user?.instituteId) {
+    // For super admin, use the selected institute
+    const instituteId = user?.role === USER_ROLES.SUPER_ADMIN 
+      ? selectedInstituteId 
+      : user?.instituteId;
+      
+    if (!instituteId) {
       toast({
         title: "Error",
-        description: "User institution not found",
+        description: "Please select an institution",
         variant: "destructive",
       });
       return;
@@ -273,7 +299,7 @@ export default function TemplatesIndex() {
       const subjectId = data.subjectId ? parseInt(data.subjectId) : undefined;
       
       const templateData = {
-        instituteId: user.instituteId,
+        instituteId,
         name: data.name,
         description: data.description,
         subjectId: subjectId,
@@ -317,7 +343,13 @@ export default function TemplatesIndex() {
       }
       
       // Refresh templates and close dialog
-      getTemplates(user.instituteId);
+      const refreshInstituteId = user?.role === USER_ROLES.SUPER_ADMIN 
+        ? selectedInstituteId 
+        : user?.instituteId;
+        
+      if (refreshInstituteId) {
+        getTemplates(refreshInstituteId);
+      }
       setShowCreateDialog(false);
       setCurrentTemplate(null);
     } catch (error: any) {
@@ -339,6 +371,39 @@ export default function TemplatesIndex() {
               <Plus className="mr-2 h-4 w-4" /> Create Template
             </Button>
           </div>
+          
+          {/* Institute selector for super admin */}
+          {user?.role === USER_ROLES.SUPER_ADMIN && (
+            <div className="mt-4">
+              <Card>
+                <CardContent className="pt-6">
+                  <div className="flex items-center gap-4">
+                    <Building className="h-5 w-5 text-primary" />
+                    <div className="flex-1">
+                      <label htmlFor="institute-select" className="text-sm font-medium mb-1 block">
+                        Select Institution
+                      </label>
+                      <Select
+                        value={selectedInstituteId?.toString() || ""}
+                        onValueChange={(value) => setSelectedInstituteId(parseInt(value))}
+                      >
+                        <SelectTrigger id="institute-select">
+                          <SelectValue placeholder="Select an institution" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {institutes.map((institute) => (
+                            <SelectItem key={institute.id} value={institute.id.toString()}>
+                              {institute.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
 
           <div className="mt-6">
             <Card>
