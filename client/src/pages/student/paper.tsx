@@ -104,12 +104,13 @@ export default function StudentPaperView() {
     );
   }
   
-  const { paper, sections } = paperData;
+  const { paper, sections = {} } = paperData || {};
   
-  // Count total questions
-  const totalQuestions = sections && Object.values(sections).reduce((acc, sectionQuestions: any) => 
-    acc + sectionQuestions.length, 0
-  );
+  // Count total questions with a default value of 0
+  const totalQuestions = sections && Object.values(sections).length > 0 ? 
+    Object.values(sections).reduce((acc, sectionQuestions: any) => 
+      acc + (sectionQuestions && Array.isArray(sectionQuestions) ? sectionQuestions.length : 0), 0
+    ) : 0;
   
   // Debug paper data - this helps diagnose issues with paper status
   console.log("Paper data:", paper);
