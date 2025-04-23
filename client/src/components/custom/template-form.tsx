@@ -151,13 +151,21 @@ export function TemplateForm({
   });
 
   useEffect(() => {
-    if (existingTemplate?.settings?.sections && existingTemplate.settings.sections.length > 0) {
-      setUseSections(true);
-      setSections(existingTemplate.settings.sections);
-    }
-    
-    if (existingTemplate?.settings?.typeDistribution) {
-      setTypeDistribution(existingTemplate.settings.typeDistribution);
+    if (existingTemplate) {
+      // Set the selected institute based on the existing template
+      if (existingTemplate.instituteId) {
+        setSelectedInstitute(existingTemplate.instituteId.toString());
+      }
+      
+      // Handle sections and type distribution
+      if (existingTemplate.settings?.sections && existingTemplate.settings.sections.length > 0) {
+        setUseSections(true);
+        setSections(existingTemplate.settings.sections);
+      }
+      
+      if (existingTemplate.settings?.typeDistribution) {
+        setTypeDistribution(existingTemplate.settings.typeDistribution);
+      }
     }
   }, [existingTemplate]);
 
@@ -174,8 +182,8 @@ export function TemplateForm({
     setIsSubmitting(true);
 
     try {
-      // Force a valid institute and user ID 
-      const instituteId = user?.instituteId || 1;
+      // Use the selected institute or fall back to user's institute or demo institute
+      const instituteId = parseInt(selectedInstitute) || user?.instituteId || 3;
       const userId = user?.id || 1;
       
       // Prepare the template data with the EXACT format expected by the API
@@ -370,6 +378,38 @@ export function TemplateForm({
                 </FormItem>
               )}
             />
+          </div>
+          
+          <div className="space-y-2 my-4">
+            <FormLabel htmlFor="institute">Institute*</FormLabel>
+            <Select
+              value={selectedInstitute}
+              onValueChange={setSelectedInstitute}
+            >
+              <SelectTrigger id="institute">
+                <SelectValue placeholder="Select an institute" />
+              </SelectTrigger>
+              <SelectContent>
+                {isLoadingInstitutes ? (
+                  <div className="p-2 text-center">Loading...</div>
+                ) : (
+                  institutes.map((institute) => (
+                    <SelectItem key={institute.id} value={institute.id.toString()}>
+                      {institute.name}
+                    </SelectItem>
+                  ))
+                )}
+                {!isLoadingInstitutes && (!institutes || institutes.length === 0) && (
+                  <>
+                    <SelectItem value="2">Suru Test</SelectItem>
+                    <SelectItem value="3">Demo Institute</SelectItem>
+                  </>
+                )}
+              </SelectContent>
+            </Select>
+            <p className="text-[0.8rem] text-muted-foreground">
+              Select the institute this template belongs to
+            </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
