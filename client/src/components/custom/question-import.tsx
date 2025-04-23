@@ -37,24 +37,44 @@ const SAMPLE_DATA = [
     "type": "MULTIPLE_CHOICE",
     "difficulty": "EASY",
     "marks": 1,
-    "options": {
+    "options": JSON.stringify({
       "choices": [
         {"id": "a", "text": "London", "isCorrect": false},
         {"id": "b", "text": "Paris", "isCorrect": true},
         {"id": "c", "text": "Berlin", "isCorrect": false},
         {"id": "d", "text": "Madrid", "isCorrect": false}
       ]
-    }
+    })
   },
   {
     "content": "Solve the equation: 2x + 5 = 15",
     "type": "SHORT_ANSWER",
     "difficulty": "MEDIUM",
     "marks": 2,
-    "options": {
+    "options": JSON.stringify({
       "correctAnswers": ["5"],
-      "solution": "2x + 5 = 15\\n2x = 10\\nx = 5"
-    }
+      "solution": "2x + 5 = 15\n2x = 10\nx = 5"
+    })
+  },
+  {
+    "content": "The earth rotates around the sun.",
+    "type": "TRUE_FALSE",
+    "difficulty": "EASY",
+    "marks": 1,
+    "options": JSON.stringify({
+      "correctAnswer": true
+    })
+  },
+  {
+    "content": "Complete the sentence: The capital of Italy is ___.",
+    "type": "FILL_IN_BLANK",
+    "difficulty": "EASY",
+    "marks": 1,
+    "options": JSON.stringify({
+      "blanks": [
+        {"id": 1, "answer": "Rome"}
+      ]
+    })
   }
 ];
 
@@ -168,6 +188,34 @@ export function QuestionImport({ instituteId, subjectId, onImportComplete }: Que
         const questionData = importedQuestions[i];
         
         try {
+          // Handle the options field which might be a string or an object
+          let optionsData;
+          if (typeof questionData.options === 'string') {
+            try {
+              // Try to parse as JSON string
+              optionsData = JSON.parse(questionData.options);
+            } catch (e) {
+              // If not valid JSON, create a default structure based on question type
+              if (questionData.type === 'MULTIPLE_CHOICE' || questionData.type === 'MULTIPLE_SELECT') {
+                optionsData = {
+                  choices: [
+                    { id: 'a', text: questionData.options, isCorrect: true }
+                  ]
+                };
+              } else {
+                optionsData = {
+                  correctAnswers: [questionData.options]
+                };
+              }
+            }
+          } else if (typeof questionData.options === 'object') {
+            // If already an object, use it directly
+            optionsData = questionData.options;
+          } else {
+            // Default empty object
+            optionsData = {};
+          }
+          
           // Convert the imported data to the format expected by the API
           const formattedData = {
             instituteId,
@@ -176,13 +224,14 @@ export function QuestionImport({ instituteId, subjectId, onImportComplete }: Que
             type: questionData.type || "MULTIPLE_CHOICE",
             difficulty: questionData.difficulty || "MEDIUM",
             marks: parseInt(questionData.marks) || 1,
-            options: JSON.parse(questionData.options || "{}"),
+            options: optionsData,
           };
           
           // Create the question
           await createQuestion(formattedData);
           successCount++;
         } catch (error: any) {
+          console.error("Error processing row:", error, questionData);
           errors.push(`Row ${i + 1}: ${error.message || "Unknown error"}`);
         }
         
@@ -267,10 +316,12 @@ export function QuestionImport({ instituteId, subjectId, onImportComplete }: Que
                 <AlertDescription className="text-amber-700">
                   <p className="mb-2">Your file must have these columns: <strong>content, type, difficulty, marks, options</strong></p>
                   <ul className="list-disc pl-5 space-y-1">
-                    <li>The <strong>options</strong> field must be a valid JSON string appropriate for the question type</li>
-                    <li>For multiple choice questions, include choices with <code>isCorrect</code> flags</li>
-                    <li>For short answer questions, include <code>correctAnswers</code> and optional <code>solution</code></li>
+                    <li>The <strong>options</strong> column must contain a JSON string</li>
+                    <li>See the downloadable template for example formats by question type</li>
+                    <li>Make sure to use double quotes for all property names in the JSON</li>
+                    <li>The structure depends on the question type (MCQ, short answer, etc.)</li>
                   </ul>
+                  <p className="mt-2 text-sm font-medium">Download the template file to see working examples:</p>
                   <Button 
                     variant="secondary" 
                     size="sm" 
