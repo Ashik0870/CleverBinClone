@@ -63,11 +63,17 @@ export const PAPER_STATUS_COLORS = {
 };
 
 export const NAV_ITEMS = [
-  { name: "Dashboard", path: "/", icon: "home", roles: Object.values(USER_ROLES) },
-  { name: "Question Bank", path: "/question-bank", icon: "database", roles: Object.values(USER_ROLES) },
-  { name: "Paper Generator", path: "/paper-generator", icon: "file-text", roles: Object.values(USER_ROLES) },
-  { name: "Templates", path: "/templates", icon: "layout-template", roles: Object.values(USER_ROLES) },
-  { name: "Analytics", path: "/analytics", icon: "bar-chart", roles: Object.values(USER_ROLES) }
+  { name: "Dashboard", path: "/", icon: "home", roles: [USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY, USER_ROLES.REVIEWER] },
+  { name: "Question Bank", path: "/question-bank", icon: "database", roles: [USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY, USER_ROLES.REVIEWER] },
+  { name: "Paper Generator", path: "/paper-generator", icon: "file-text", roles: [USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY] },
+  { name: "Templates", path: "/templates", icon: "layout-template", roles: [USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY] },
+  { name: "Analytics", path: "/analytics", icon: "bar-chart", roles: [USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY] }
+];
+
+export const STUDENT_NAV_ITEMS = [
+  { name: "Dashboard", path: "/student/dashboard", icon: "home", roles: [USER_ROLES.STUDENT] },
+  { name: "My Quizzes", path: "/student/dashboard", icon: "file-text", roles: [USER_ROLES.STUDENT] },
+  { name: "My Performance", path: "/student/analytics", icon: "bar-chart", roles: [USER_ROLES.STUDENT] }
 ];
 
 export const ADMIN_NAV_ITEMS = [

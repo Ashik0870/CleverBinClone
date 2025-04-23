@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import { Link, useLocation } from "wouter";
-import { ADMIN_NAV_ITEMS, APP_SHORT_NAME, NAV_ITEMS } from "@/lib/constants";
+import { ADMIN_NAV_ITEMS, APP_SHORT_NAME, NAV_ITEMS, STUDENT_NAV_ITEMS, USER_ROLES } from "@/lib/constants";
 import { useAuth } from "@/hooks/use-auth";
 import {
   BarChart,
@@ -11,6 +11,8 @@ import {
   LayoutTemplate,
   Settings,
   Users,
+  BookOpen,
+  GraduationCap,
 } from "lucide-react";
 
 interface SidebarItemProps {
@@ -30,6 +32,8 @@ const SidebarItem = ({ name, path, icon, active }: SidebarItemProps) => {
     users: <Users className="mr-3 h-6 w-6" />,
     building: <Building className="mr-3 h-6 w-6" />,
     settings: <Settings className="mr-3 h-6 w-6" />,
+    book: <BookOpen className="mr-3 h-6 w-6" />,
+    graduation: <GraduationCap className="mr-3 h-6 w-6" />,
   };
 
   return (
@@ -54,8 +58,12 @@ export function Sidebar() {
   const { user } = useAuth();
 
   const userRoles = user ? [user.role] : [];
+  const isStudent = user?.role === USER_ROLES.STUDENT;
 
-  const filteredNavItems = NAV_ITEMS.filter((item) =>
+  // Use student nav items for student users, otherwise use regular nav items
+  const navItems = isStudent ? STUDENT_NAV_ITEMS : NAV_ITEMS;
+
+  const filteredNavItems = navItems.filter((item) =>
     item.roles.some((role) => userRoles.includes(role))
   );
 
@@ -82,6 +90,7 @@ export function Sidebar() {
             </svg>
             <span className="ml-2 text-white font-semibold text-lg">
               {APP_SHORT_NAME}
+              {isStudent && <span className="ml-1 text-neutral-400 text-xs">(Student)</span>}
             </span>
           </div>
           <div className="flex-1 flex flex-col overflow-y-auto">
