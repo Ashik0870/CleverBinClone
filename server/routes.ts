@@ -2441,35 +2441,33 @@ export function setupDashboardAndAnalyticsRoutes(app: Express) {
     const papersQuery = db.select({ count: count() }).from(questionPapers).where(eq(questionPapers.instituteId, instituteId));
     const templatesQuery = db.select({ count: count() }).from(paperTemplates).where(eq(paperTemplates.instituteId, instituteId));
     
-    // Recent activities
-    const recentActivitiesQuery = db.select()
-      .from(activities)
-      .where(eq(activities.instituteId, instituteId))
-      .orderBy(sql`${activities.createdAt} DESC`)
-      .limit(5);
+    // Recent activities - use raw SQL instead due to ORDER BY issues
+    const recentActivitiesResult = await db.execute(sql`
+      SELECT * FROM activities 
+      WHERE institute_id = ${instituteId}
+      ORDER BY created_at DESC
+      LIMIT 5
+    `);
     
-    // Recent papers
-    const recentPapersQuery = db.select()
-      .from(questionPapers)
-      .where(eq(questionPapers.instituteId, instituteId))
-      .orderBy(sql`${questionPapers.createdAt} DESC`)
-      .limit(5);
+    // Recent papers - use raw SQL instead due to ORDER BY issues
+    const recentPapersResult = await db.execute(sql`
+      SELECT * FROM question_papers
+      WHERE institute_id = ${instituteId}
+      ORDER BY created_at DESC
+      LIMIT 5
+    `);
     
-    // Execute all queries in parallel
+    // Execute count queries in parallel
     const [
       subjectsResult,
       questionsResult,
       papersResult,
-      templatesResult,
-      recentActivities,
-      recentPapers
+      templatesResult
     ] = await Promise.all([
       subjectsQuery,
       questionsQuery,
       papersQuery,
-      templatesQuery,
-      recentActivitiesQuery,
-      recentPapersQuery
+      templatesQuery
     ]);
     
     // Get question distribution by type
@@ -2495,10 +2493,10 @@ export function setupDashboardAndAnalyticsRoutes(app: Express) {
         papers: papersResult[0]?.count || 0,
         templates: templatesResult[0]?.count || 0
       },
-      recentActivities,
-      recentPapers,
-      questionsByType: questionsByTypeQuery.rows,
-      questionsByDifficulty: questionsByDifficultyQuery.rows
+      recentActivities: recentActivitiesResult.rows || [],
+      recentPapers: recentPapersResult.rows || [],
+      questionsByType: questionsByTypeQuery.rows || [],
+      questionsByDifficulty: questionsByDifficultyQuery.rows || []
     });
   } catch (error) {
     console.error("Error fetching dashboard data:", error);
