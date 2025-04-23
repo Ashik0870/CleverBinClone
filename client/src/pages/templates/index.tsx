@@ -2,7 +2,7 @@ import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { FileText, Plus, Search, Copy, Calendar, Clock, Edit, Trash2, Copy as DuplicateIcon } from "lucide-react";
+import { FileText, Plus, Search, Copy, Calendar, Clock, Edit, Trash2, ChevronDown, Copy as DuplicateIcon } from "lucide-react";
 import { useQuestionBank } from "@/hooks/use-question-bank";
 import { TemplateForm } from "@/components/custom/template-form";
 import { useTemplates, type PaperTemplate } from "@/hooks/use-templates";
@@ -452,7 +452,26 @@ export default function TemplatesIndex() {
                         </div>
                       </div>
                     </CardContent>
-                    <CardFooter className="flex justify-end space-x-2">
+                    <CardFooter className="flex justify-between space-x-2">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="outline" size="sm">
+                            Actions <ChevronDown className="ml-2 h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start">
+                          <DropdownMenuItem onClick={() => handleOpenEditDialog(template)}>
+                            <Edit className="mr-2 h-4 w-4" /> Edit Template
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleDuplicateTemplate(template)}>
+                            <DuplicateIcon className="mr-2 h-4 w-4" /> Duplicate
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem onClick={() => handleOpenDeleteDialog(template)} className="text-red-600">
+                            <Trash2 className="mr-2 h-4 w-4" /> Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                       <Link href={`/paper-generator/create?templateId=${template.id}`}>
                         <Button>
                           <Copy className="mr-2 h-4 w-4" /> Use Template
@@ -471,9 +490,9 @@ export default function TemplatesIndex() {
       <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Create New Paper Template</DialogTitle>
+            <DialogTitle>{currentTemplate?.id ? "Edit Template" : "Create New Paper Template"}</DialogTitle>
             <DialogDescription>
-              Define a reusable template for generating question papers
+              {currentTemplate?.id ? "Update template settings" : "Define a reusable template for generating question papers"}
             </DialogDescription>
           </DialogHeader>
           
@@ -908,10 +927,13 @@ export default function TemplatesIndex() {
               </div>
 
               <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setShowCreateDialog(false)}>
+                <Button type="button" variant="outline" onClick={() => {
+                  setShowCreateDialog(false);
+                  setCurrentTemplate(null);
+                }}>
                   Cancel
                 </Button>
-                <Button type="submit">Create Template</Button>
+                <Button type="submit">{currentTemplate?.id ? "Update Template" : "Create Template"}</Button>
               </DialogFooter>
             </form>
           </Form>
