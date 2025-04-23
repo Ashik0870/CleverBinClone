@@ -1566,10 +1566,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const outputPath = path.join(outputDir, `${type}_${nanoid()}.pdf`);
       
-      // Launch puppeteer to generate PDF
+      // Launch puppeteer to generate PDF using the system Chromium installation
       const browser = await puppeteer.launch({
         args: ['--no-sandbox', '--disable-setuid-sandbox'],
-        headless: 'new'
+        headless: 'new',
+        executablePath: '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium'
       });
       const page = await browser.newPage();
       await page.setContent(htmlContent);
