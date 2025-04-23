@@ -119,7 +119,7 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
   const { createPaper, isCreating } = usePapers();
   const { subjects, getSubjects, questions, getQuestions, isLoadingQuestions } = useQuestionBank();
   const { institutes, getInstitutes, isLoading: isLoadingInstitutes } = useInstitutes();
-  const { templates, getTemplates, isLoading: isLoadingTemplates } = useTemplates();
+  const { templates, getTemplates, isLoading: isLoadingTemplates, templatesQuery } = useTemplates();
   const { toast } = useToast();
   const [selectedInstituteId, setSelectedInstituteId] = useState<number | undefined>(instituteId);
   const [subjectId, setSubjectId] = useState<number | null>(null);
@@ -184,18 +184,24 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
     }
   }, [isSuperAdmin, getInstitutes]);
 
-  // Load subjects and templates when institute changes
+  // Load subjects when institute changes
   useEffect(() => {
     if (selectedInstituteId) {
       getSubjects(selectedInstituteId);
-      getTemplates(selectedInstituteId);
       // Update form institute value
       form.setValue("instituteId", selectedInstituteId);
       // Reset selected template when institute changes
       setSelectedTemplateId(null);
       form.unregister("templateId");
     }
-  }, [getSubjects, getTemplates, selectedInstituteId, form]);
+  }, [getSubjects, selectedInstituteId, form]);
+  
+  // Load templates when institute changes (using React Query pattern)
+  useEffect(() => {
+    if (selectedInstituteId) {
+      getTemplates(selectedInstituteId);
+    }
+  }, [getTemplates, selectedInstituteId]);
 
   // Load questions when subject changes
   useEffect(() => {
