@@ -30,6 +30,7 @@ import { usePapers } from "@/hooks/use-papers";
 import { useQuestionBank } from "@/hooks/use-question-bank";
 import { useToast } from "@/hooks/use-toast";
 import { useInstitutes } from "@/hooks/use-institutes";
+import { useTemplates, PaperTemplate } from "@/hooks/use-templates";
 import { useEffect, useState } from "react";
 import { 
   Card, 
@@ -118,12 +119,14 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
   const { createPaper, isCreating } = usePapers();
   const { subjects, getSubjects, questions, getQuestions, isLoadingQuestions } = useQuestionBank();
   const { institutes, getInstitutes, isLoading: isLoadingInstitutes } = useInstitutes();
+  const { templates, getTemplates, isLoading: isLoadingTemplates } = useTemplates();
   const { toast } = useToast();
   const [selectedInstituteId, setSelectedInstituteId] = useState<number | undefined>(instituteId);
   const [subjectId, setSubjectId] = useState<number | null>(null);
   const [selectedTab, setSelectedTab] = useState("auto");
   const [filteredQuestions, setFilteredQuestions] = useState<any[]>([]);
   const [selectedQuestions, setSelectedQuestions] = useState<number[]>([]);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<number | null>(null);
 
   const form = useForm<PaperFormValues>({
     resolver: zodResolver(formSchema),
@@ -181,14 +184,18 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
     }
   }, [isSuperAdmin, getInstitutes]);
 
-  // Load subjects when institute changes
+  // Load subjects and templates when institute changes
   useEffect(() => {
     if (selectedInstituteId) {
       getSubjects(selectedInstituteId);
+      getTemplates(selectedInstituteId);
       // Update form institute value
       form.setValue("instituteId", selectedInstituteId);
+      // Reset selected template when institute changes
+      setSelectedTemplateId(null);
+      form.unregister("templateId");
     }
-  }, [getSubjects, selectedInstituteId, form]);
+  }, [getSubjects, getTemplates, selectedInstituteId, form]);
 
   // Load questions when subject changes
   useEffect(() => {
@@ -223,6 +230,64 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
     const numValue = parseInt(value);
     setSubjectId(numValue);
     form.setValue("subjectId", numValue);
+  };
+  
+  const handleTemplateChange = async (value: string) => {
+    if (value === "none") {
+      setSelectedTemplateId(null);
+      form.unregister("templateId");
+      return;
+    }
+    
+    const templateId = parseInt(value);
+    setSelectedTemplateId(templateId);
+    form.setValue("templateId", templateId);
+    
+    // Find the selected template
+    const template = templates.find(t => t.id === templateId);
+    if (template) {
+      // Apply template settings to form
+      if (template.subjectId) {
+        form.setValue("subjectId", template.subjectId);
+        setSubjectId(template.subjectId);
+      }
+      
+      form.setValue("duration", template.duration);
+      form.setValue("totalMarks", template.totalMarks);
+      
+      if (template.settings) {
+        // Set header, footer, watermark if available
+        if (template.settings.headerText) form.setValue("settings.headerText", template.settings.headerText);
+        if (template.settings.footerText) form.setValue("settings.footerText", template.settings.footerText);
+        if (template.settings.watermarkText) form.setValue("settings.watermarkText", template.settings.watermarkText);
+        
+        // Set difficulty distribution if available
+        if (template.settings.difficultyDistribution) {
+          const dist = template.settings.difficultyDistribution as any;
+          // Handle both lowercase and uppercase keys
+          const easyValue = dist.easy || dist.EASY || 30;
+          const mediumValue = dist.medium || dist.MEDIUM || 50;
+          const hardValue = dist.hard || dist.HARD || 20;
+          
+          form.setValue("settings.difficultyDistribution.easy", easyValue);
+          form.setValue("settings.difficultyDistribution.medium", mediumValue);
+          form.setValue("settings.difficultyDistribution.hard", hardValue);
+        }
+        
+        // Set question type distribution if available
+        if (template.settings.typeDistribution) {
+          form.setValue("settings.typeDistribution", template.settings.typeDistribution);
+        }
+        
+        // Set instructions if available
+        if (template.settings.instructions) form.setValue("instructions", template.settings.instructions);
+      }
+      
+      toast({
+        title: "Template Applied",
+        description: `Template "${template.name}" has been applied to the paper`,
+      });
+    }
   };
 
   const handleSelectQuestion = (questionId: number, isSelected: boolean) => {
@@ -331,6 +396,50 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
                       </Select>
                       <FormDescription>
                         Choose the institute for this question paper
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            )}
+            
+            {/* Template Selection */}
+            {selectedInstituteId && (
+              <div className="mb-6">
+                <FormField
+                  control={form.control}
+                  name="templateId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Use Template (Optional)</FormLabel>
+                      <Select
+                        onValueChange={handleTemplateChange}
+                        defaultValue={selectedTemplateId?.toString() || "none"}
+                        disabled={isLoadingTemplates || templates.length === 0}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder={
+                              isLoadingTemplates 
+                                ? "Loading templates..." 
+                                : templates.length === 0 
+                                  ? "No templates available" 
+                                  : "Select a template"
+                            } />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="none">None (Create from scratch)</SelectItem>
+                          {templates.map((template) => (
+                            <SelectItem key={template.id} value={template.id.toString()}>
+                              {template.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormDescription>
+                        Selecting a template will pre-fill form fields with template settings
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
