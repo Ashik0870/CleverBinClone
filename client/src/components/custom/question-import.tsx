@@ -225,6 +225,7 @@ export function QuestionImport({ instituteId, subjectId, onImportComplete }: Que
             difficulty: questionData.difficulty || "MEDIUM",
             marks: parseInt(questionData.marks) || 1,
             options: optionsData,
+            createdBy: user?.id || 1, // Add the current user's ID as the creator
           };
           
           // Create the question

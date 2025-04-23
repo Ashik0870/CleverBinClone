@@ -222,17 +222,33 @@ export function useQuestionBank() {
   // Create a new question
   const { mutateAsync: createQuestion, isPending: isCreatingQuestion } = useMutation({
     mutationFn: async (questionData: any) => {
-      const response = await apiRequest({
-        method: 'POST',
-        url: '/api/questions',
-        data: questionData,
-      });
-      return response.json();
+      try {
+        // Use direct SQL API for testing
+        const response = await fetch('/direct-sql-api/direct-questions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(questionData),
+        });
+        const result = await response.json();
+        if (!result.success) {
+          throw new Error(result.message || "Failed to create question");
+        }
+        return result;
+      } catch (error) {
+        console.error('Error creating question:', error);
+        throw error;
+      }
     },
     onSuccess: () => {
       // Invalidate and reload questions
       queryClient.invalidateQueries({ queryKey: ['/api/questions'] });
+      console.log("Question created successfully");
     },
+    onError: (error) => {
+      console.error("Error in create mutation:", error);
+    }
   });
 
   // Update an existing question
