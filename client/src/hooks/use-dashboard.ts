@@ -78,7 +78,19 @@ export function useDashboard(instituteId?: number) {
     queryFn: async ({ queryKey }) => {
       const [_, instituteIdParam] = queryKey;
       if (!instituteIdParam) {
-        throw new Error("Institute ID is required");
+        // Return empty data structure instead of throwing error
+        return {
+          counts: {
+            subjects: 0,
+            questions: 0,
+            papers: 0,
+            templates: 0
+          },
+          recentActivities: [],
+          recentPapers: [],
+          questionsByType: [],
+          questionsByDifficulty: []
+        };
       }
       
       const response = await fetch(`/api/dashboard?instituteId=${instituteIdParam}`);
@@ -89,7 +101,7 @@ export function useDashboard(instituteId?: number) {
       
       return response.json();
     },
-    enabled: !!instituteId,
+    enabled: true, // Always enabled, handle missing instituteId inside the queryFn
     onError: (error: Error) => {
       console.error("Error fetching dashboard data:", error);
       toast({
@@ -109,7 +121,19 @@ export function useAnalytics(instituteId?: number) {
     queryFn: async ({ queryKey }) => {
       const [_, instituteIdParam] = queryKey;
       if (!instituteIdParam) {
-        throw new Error("Institute ID is required");
+        // Return empty data structure instead of throwing error
+        return {
+          questionDistribution: {
+            byType: [],
+            byDifficulty: []
+          },
+          trendsOverTime: {
+            papers: [],
+            questions: []
+          },
+          topSubjects: [],
+          activeUsers: []
+        };
       }
       
       const response = await fetch(`/api/analytics/dashboard?instituteId=${instituteIdParam}`);
@@ -120,7 +144,7 @@ export function useAnalytics(instituteId?: number) {
       
       return response.json();
     },
-    enabled: !!instituteId,
+    enabled: true, // Always enabled, handle missing instituteId inside the queryFn
     onError: (error: Error) => {
       console.error("Error fetching analytics data:", error);
       toast({

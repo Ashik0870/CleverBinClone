@@ -31,11 +31,16 @@ const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884d8", "#82ca9d"
 
 const Dashboard = () => {
   const { user } = useAuth();
-  const { institutes } = useInstitutes();
+  const { institutes, getInstitutes } = useInstitutes();
   const [selectedInstitute, setSelectedInstitute] = useState<number | undefined>(
     user?.role === USER_ROLES.SUPER_ADMIN ? undefined : user?.instituteId
   );
   const [activeTab, setActiveTab] = useState("overview");
+
+  // Load institutes on mount
+  useEffect(() => {
+    getInstitutes();
+  }, [getInstitutes]);
 
   // Update selected institute when user or institutes change
   useEffect(() => {
