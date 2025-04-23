@@ -253,7 +253,7 @@ const Dashboard = () => {
                       {activity.action}
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      {format(new Date(activity.createdAt), "MMM d, yyyy 'at' h:mm a")}
+                      {activity.timestamp ? format(new Date(activity.timestamp), "MMM d, yyyy 'at' h:mm a") : 'Unknown date'}
                     </p>
                   </div>
                 </div>
@@ -308,7 +308,7 @@ const Dashboard = () => {
                   </Link>
                   <div className="flex justify-between items-center mt-1">
                     <p className="text-sm text-muted-foreground">
-                      {format(new Date(paper.createdAt), "MMM d, yyyy")}
+                      {paper.createdAt ? format(new Date(paper.createdAt), "MMM d, yyyy") : 'Unknown date'}
                     </p>
                     <span
                       className={`text-xs px-2 py-1 rounded-full ${
