@@ -1,16 +1,19 @@
-import { Router, Request, Response } from "express";
-import { eq, and } from "drizzle-orm";
-import { db } from "./db";
-import { users } from "@shared/schema";
-import { hashPassword } from "./auth";
-import { nanoid } from "nanoid";
+import { Router, Request, Response } from 'express';
+import { nanoid } from 'nanoid';
+import { db } from './db';
+import { users } from '@shared/schema';
+import { eq, and } from 'drizzle-orm';
+import { hashPassword } from './auth';
 
-// Create a router specifically for public auth routes
 const router = Router();
 
-// Password Reset Routes - NO AUTH required
+/**
+ * Public endpoint to request a password reset
+ * This endpoint doesn't require authentication
+ */
 router.post("/auth/request-reset", async (req: Request, res: Response) => {
   try {
+    console.log("Auth router: Password reset request received");
     const { email } = req.body;
     
     if (!email) {
@@ -60,8 +63,13 @@ router.post("/auth/request-reset", async (req: Request, res: Response) => {
   }
 });
 
+/**
+ * Public endpoint to reset a password with a token
+ * This endpoint doesn't require authentication
+ */
 router.post("/auth/reset-password", async (req: Request, res: Response) => {
   try {
+    console.log("Auth router: Password reset submission received");
     const { token, email, password } = req.body;
     
     if (!token || !email || !password) {
@@ -108,6 +116,8 @@ router.post("/auth/reset-password", async (req: Request, res: Response) => {
       })
       .where(eq(users.id, user.id));
     
+    console.log("Password successfully reset for user:", user.username);
+    
     return res.status(200).json({
       message: "Password has been reset successfully"
     });
@@ -119,4 +129,4 @@ router.post("/auth/reset-password", async (req: Request, res: Response) => {
   }
 });
 
-export const authRouter = router;
+export { router as authRouter };

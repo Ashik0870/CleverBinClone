@@ -5,6 +5,7 @@ import directSqlApi from "./direct-sql-api";
 import directSqlTemplatesApi from "./direct-sql-api-templates";
 import directSqlInstitutesApi from "./direct-sql-api-institutes";
 import directSqlSubjectsApi from "./direct-sql-api-subjects";
+import { authRouter } from "./auth-routes";
 
 const app = express();
 app.use(express.json());
@@ -17,6 +18,10 @@ app.use('/direct-sql-api', directSqlTemplatesApi);
 app.use('/direct-sql-api', directSqlInstitutesApi);
 app.use('/direct-sql-api', directSqlSubjectsApi);
 console.log("Direct SQL API endpoints registered at /direct-sql-api");
+
+// Mount public auth routes before authentication middleware is applied
+app.use('/api', authRouter);
+console.log("Public authentication routes registered at /api/auth");
 
 // Import essential auth-related dependencies
 import { users, institutes } from "@shared/schema";

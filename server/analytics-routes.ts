@@ -14,8 +14,17 @@ import { requireAuth, requireRole, requireInstituteAccess } from "./auth";
 
 const router = Router();
 
-// Set up protected routes
-router.use(requireAuth);
+// Set up protected routes - except for specific paths
+router.use((req, res, next) => {
+  // Skip authentication for specific auth routes
+  if (req.path.startsWith('/auth/request-reset') || 
+      req.path.startsWith('/auth/reset-password')) {
+    return next();
+  }
+  
+  // For all other routes, require authentication
+  requireAuth(req, res, next);
+});
 
 // Get overall analytics for an institute (admin and faculty only)
 router.get("/analytics/institute/:instituteId", requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY]), requireInstituteAccess, async (req: Request, res: Response) => {
