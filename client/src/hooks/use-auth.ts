@@ -51,7 +51,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         title: "Login Successful",
         description: `Welcome back, ${loggedInUser.name}!`,
       });
-      setLocation("/");
+      
+      // Redirect based on user role
+      if (loggedInUser.role === 'STUDENT') {
+        setLocation("/student/dashboard");
+      } else {
+        setLocation("/");
+      }
     },
     onError: (error: any) => {
       console.error("Login error:", error);
