@@ -40,7 +40,7 @@ export default function PaperGeneratorCreate() {
           </div>
 
           <div className="mt-6">
-            {!user?.instituteId ? (
+            {!user?.instituteId && user?.role !== 'SUPER_ADMIN' ? (
               <Alert variant="destructive">
                 <AlertTitle>Error</AlertTitle>
                 <AlertDescription>
@@ -49,7 +49,8 @@ export default function PaperGeneratorCreate() {
               </Alert>
             ) : (
               <PaperGeneratorForm
-                instituteId={user.instituteId}
+                instituteId={user?.instituteId}
+                isSuperAdmin={user?.role === 'SUPER_ADMIN'}
                 onSuccess={handleSuccess}
               />
             )}
