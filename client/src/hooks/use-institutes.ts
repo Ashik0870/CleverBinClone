@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback, useRef } from "react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "./use-toast";
 import { queryClient } from "@/lib/queryClient";
@@ -49,7 +49,15 @@ export function useInstitutes() {
   const [institutes, setInstitutes] = useState<Institute[]>([]);
   const { toast } = useToast();
 
-  const getInstitutes = async () => {
+  // Keep track of whether institutes have been loaded already
+  const institutesLoadedRef = useRef(false);
+  
+  const getInstitutes = useCallback(async () => {
+    // Return cached institutes if already loaded
+    if (institutesLoadedRef.current && institutes.length > 0) {
+      return institutes;
+    }
+    
     setIsLoading(true);
     try {
       try {
@@ -57,6 +65,7 @@ export function useInstitutes() {
         const response = await apiRequest("GET", "/api/institutes");
         const data = await response.json();
         setInstitutes(data.institutes);
+        institutesLoadedRef.current = true;
         return data.institutes;
       } catch (error) {
         // If regular API fails, try the direct SQL API
@@ -67,6 +76,7 @@ export function useInstitutes() {
         }
         const directData = await directResponse.json();
         setInstitutes(directData.institutes);
+        institutesLoadedRef.current = true;
         return directData.institutes;
       }
     } catch (error: any) {
@@ -80,9 +90,17 @@ export function useInstitutes() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [institutes, toast]);
 
-  const getInstitute = async (id: number) => {
+  const getInstitute = useCallback(async (id: number) => {
+    // Check if we already have this institute in our institutes array
+    if (institutes.length > 0) {
+      const cachedInstitute = institutes.find(institute => institute.id === id);
+      if (cachedInstitute) {
+        return cachedInstitute;
+      }
+    }
+    
     setIsLoading(true);
     try {
       try {
@@ -111,7 +129,7 @@ export function useInstitutes() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [institutes, toast]);
 
   const createInstitute = async (instituteData: CreateInstituteData) => {
     setIsCreating(true);

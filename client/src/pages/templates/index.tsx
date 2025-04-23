@@ -140,12 +140,13 @@ export default function TemplatesIndex() {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [currentTemplate, setCurrentTemplate] = useState<PaperTemplate | null>(null);
 
-  // Fetch institutes for SUPER_ADMIN
+  // Fetch institutes for SUPER_ADMIN (only once when component mounts)
   useEffect(() => {
     if (user?.role === USER_ROLES.SUPER_ADMIN) {
       getInstitutes();
     }
-  }, [user, getInstitutes]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.role]);
 
   // Handle institute change for super admin
   useEffect(() => {
@@ -154,7 +155,8 @@ export default function TemplatesIndex() {
       getSubjects(instituteId);
       getTemplates(instituteId);
     }
-  }, [user, getSubjects, getTemplates, selectedInstituteId]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedInstituteId, user?.instituteId]);
 
   const handleOpenEditDialog = (template: PaperTemplate) => {
     setCurrentTemplate(template);
