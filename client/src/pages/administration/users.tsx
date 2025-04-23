@@ -154,7 +154,19 @@ export default function UsersPage({}: UsersPageProps) {
   const updateUserMutation = useMutation({
     mutationFn: async ({ id, data }: { id: number, data: Partial<UserFormValues> }) => {
       try {
-        const res = await apiRequest('PATCH', `/api/users/${id}`, data);
+        // Ensure instituteId is a number (if provided)
+        const formattedData = {
+          ...data,
+          instituteId: data.instituteId !== undefined 
+            ? (typeof data.instituteId === 'string' 
+                ? parseInt(data.instituteId) 
+                : data.instituteId)
+            : undefined
+        };
+        
+        console.log('Sending update data:', formattedData);
+        
+        const res = await apiRequest('PATCH', `/api/users/${id}`, formattedData);
         // The server might not return JSON for successful updates
         if (!res.ok) {
           const errorText = await res.text();
@@ -234,13 +246,20 @@ export default function UsersPage({}: UsersPageProps) {
 
   const handleEditClick = (user: any) => {
     setSelectedUser(user);
+    // Make sure instituteId is properly parsed to a number
+    const instituteId = user.instituteId !== null && user.instituteId !== undefined
+      ? Number(user.instituteId)
+      : undefined;
+    
+    console.log('Setting edit form with instituteId:', instituteId, 'from user:', user);
+    
     editForm.reset({
       name: user.name,
       username: user.username,
       email: user.email,
       role: user.role,
       isActive: user.isActive,
-      instituteId: user.instituteId,
+      instituteId: instituteId,
     });
     setIsEditDialogOpen(true);
   };
@@ -624,8 +643,11 @@ export default function UsersPage({}: UsersPageProps) {
                         <FormItem>
                           <FormLabel>Institute</FormLabel>
                           <Select
-                            onValueChange={(value) => field.onChange(Number(value))}
-                            value={field.value?.toString()}
+                            onValueChange={(value) => {
+                              console.log('Edit form institute changed to:', value);
+                              field.onChange(Number(value));
+                            }}
+                            value={field.value ? field.value.toString() : undefined}
                           >
                             <FormControl>
                               <SelectTrigger>
