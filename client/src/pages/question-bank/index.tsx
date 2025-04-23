@@ -369,192 +369,191 @@ export default function QuestionBankIndex() {
 
   return (
     <DashboardLayout>
-      <div className="py-6">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-semibold text-neutral-900">Question Bank</h1>
-              <div className="flex mt-2 space-x-4">
-                <Link href="/question-bank/subjects">
-                  <span className="text-sm text-primary hover:text-primary/80 transition-colors">
-                    Manage Subjects
-                  </span>
-                </Link>
-                <Link href="/question-bank/chapters">
-                  <span className="text-sm text-primary hover:text-primary/80 transition-colors">
-                    Manage Chapters
-                  </span>
-                </Link>
-                <Link href="/question-bank/topics">
-                  <span className="text-sm text-primary hover:text-primary/80 transition-colors">
-                    Manage Topics
-                  </span>
-                </Link>
-              </div>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Button 
-                variant="outline" 
-                className="mr-2"
-                onClick={() => setShowImport(true)}
-                disabled={!selectedSubject}
-              >
-                <FileUp className="mr-2 h-4 w-4" /> Import Questions
-              </Button>
-              <Link href="/question-bank/create">
-                <Button>
-                  <Plus className="mr-2 h-4 w-4" /> Add Question
-                </Button>
+      <div className="container mx-auto px-4 py-8">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-semibold text-neutral-900">Question Bank</h1>
+            <div className="flex mt-2 space-x-4">
+              <Link href="/question-bank/subjects">
+                <span className="text-sm text-primary hover:text-primary/80 transition-colors">
+                  Manage Subjects
+                </span>
+              </Link>
+              <Link href="/question-bank/chapters">
+                <span className="text-sm text-primary hover:text-primary/80 transition-colors">
+                  Manage Chapters
+                </span>
+              </Link>
+              <Link href="/question-bank/topics">
+                <span className="text-sm text-primary hover:text-primary/80 transition-colors">
+                  Manage Topics
+                </span>
               </Link>
             </div>
           </div>
+          <div className="flex items-center space-x-2">
+            <Button 
+              variant="outline" 
+              className="mr-2"
+              onClick={() => setShowImport(true)}
+              disabled={!selectedSubject}
+            >
+              <FileUp className="mr-2 h-4 w-4" /> Import Questions
+            </Button>
+            <Link href="/question-bank/create">
+              <Button>
+                <Plus className="mr-2 h-4 w-4" /> Add Question
+              </Button>
+            </Link>
+          </div>
+        </div>
 
-          <div className="mt-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Question Filters</CardTitle>
-                <CardDescription>Filter questions by subject, difficulty, and type</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className={`grid grid-cols-1 gap-4 ${user?.role === 'SUPER_ADMIN' ? 'md:grid-cols-3 lg:grid-cols-5' : 'md:grid-cols-4'}`}>
-                  {/* Institute selector for super admin */}
-                  {user?.role === 'SUPER_ADMIN' && (
-                    <div className="md:col-span-1 lg:col-span-1">
-                      <label className="block text-sm font-medium text-neutral-700 mb-1">Institute <span className="text-red-500">*</span></label>
-                      <Select 
-                        onValueChange={handleInstituteChange}
-                        value={selectedInstitute || undefined}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select an institute" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {institutes.map((institute) => (
-                            <SelectItem key={institute.id} value={institute.id.toString()}>
-                              {institute.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  )}
-
-                  <div>
-                    <label className="block text-sm font-medium text-neutral-700 mb-1">Subject</label>
-                    <Select onValueChange={handleSubjectChange} value={selectedSubject || undefined}>
+        <div className="mt-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Question Filters</CardTitle>
+              <CardDescription>Filter questions by subject, difficulty, and type</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className={`grid grid-cols-1 gap-4 ${user?.role === 'SUPER_ADMIN' ? 'md:grid-cols-3 lg:grid-cols-5' : 'md:grid-cols-4'}`}>
+                {/* Institute selector for super admin */}
+                {user?.role === 'SUPER_ADMIN' && (
+                  <div className="md:col-span-1 lg:col-span-1">
+                    <label className="block text-sm font-medium text-neutral-700 mb-1">Institute <span className="text-red-500">*</span></label>
+                    <Select 
+                      onValueChange={handleInstituteChange}
+                      value={selectedInstitute || undefined}
+                    >
                       <SelectTrigger>
-                        <SelectValue placeholder="Select a subject" />
+                        <SelectValue placeholder="Select an institute" />
                       </SelectTrigger>
                       <SelectContent>
-                        {subjects.map((subject) => (
-                          <SelectItem key={subject.id} value={subject.id.toString()}>
-                            {subject.name}
+                        {institutes.map((institute) => (
+                          <SelectItem key={institute.id} value={institute.id.toString()}>
+                            {institute.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
+                )}
 
-                  <div>
-                    <label className="block text-sm font-medium text-neutral-700 mb-1">Difficulty</label>
-                    <Select onValueChange={handleDifficultyChange}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="All difficulties" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all_difficulties">All difficulties</SelectItem>
-                        {Object.entries(DIFFICULTY_LABELS).map(([value, label]) => (
-                          <SelectItem key={value} value={value}>
-                            {label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                <div>
+                  <label className="block text-sm font-medium text-neutral-700 mb-1">Subject</label>
+                  <Select onValueChange={handleSubjectChange} value={selectedSubject || undefined}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a subject" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {subjects.map((subject) => (
+                        <SelectItem key={subject.id} value={subject.id.toString()}>
+                          {subject.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-neutral-700 mb-1">Question Type</label>
-                    <Select onValueChange={handleTypeChange}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="All types" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all_types">All types</SelectItem>
-                        {Object.entries(QUESTION_TYPE_LABELS).map(([value, label]) => (
-                          <SelectItem key={value} value={value}>
-                            {label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                <div>
+                  <label className="block text-sm font-medium text-neutral-700 mb-1">Difficulty</label>
+                  <Select onValueChange={handleDifficultyChange}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="All difficulties" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all_difficulties">All difficulties</SelectItem>
+                      {Object.entries(DIFFICULTY_LABELS).map(([value, label]) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-neutral-700 mb-1">Search</label>
-                    <div className="relative">
-                      <Input
-                        placeholder="Search questions..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="pr-10"
-                      />
-                      <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-neutral-400" />
-                    </div>
+                <div>
+                  <label className="block text-sm font-medium text-neutral-700 mb-1">Question Type</label>
+                  <Select onValueChange={handleTypeChange}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="All types" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all_types">All types</SelectItem>
+                      {Object.entries(QUESTION_TYPE_LABELS).map(([value, label]) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-neutral-700 mb-1">Search</label>
+                  <div className="relative">
+                    <Input
+                      type="text"
+                      placeholder="Search questions..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pr-10"
+                    />
+                    <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-neutral-400" />
                   </div>
                 </div>
-              </CardContent>
-            </Card>
-          </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
 
-          <div className="mt-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Questions</CardTitle>
-                <CardDescription>
-                  {filteredQuestions.length} questions found
-                  {selectedSubject && subjects.find(s => s.id.toString() === selectedSubject)?.name && 
-                    ` in ${subjects.find(s => s.id.toString() === selectedSubject)?.name}`}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {user?.role === 'SUPER_ADMIN' && !selectedInstitute ? (
-                  <div className="text-center py-10 text-neutral-500">
-                    <Filter className="mx-auto h-12 w-12 text-neutral-400 mb-4" />
-                    <h3 className="text-lg font-medium mb-1">Select an Institute</h3>
-                    <p>As a Super Admin, you need to select an institute first</p>
-                  </div>
-                ) : !selectedSubject ? (
-                  <div className="text-center py-10 text-neutral-500">
-                    <Filter className="mx-auto h-12 w-12 text-neutral-400 mb-4" />
-                    <h3 className="text-lg font-medium mb-1">Select a Subject</h3>
-                    <p>Please select a subject to view questions</p>
-                  </div>
-                ) : isLoadingQuestions ? (
-                  <div className="flex justify-center items-center py-10">
-                    <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div>
-                  </div>
-                ) : filteredQuestions.length === 0 ? (
-                  <div className="text-center py-10 text-neutral-500">
-                    <Search className="mx-auto h-12 w-12 text-neutral-400 mb-4" />
-                    <h3 className="text-lg font-medium mb-1">No Questions Found</h3>
-                    <p>Try adjusting your filters or add new questions</p>
-                    <Link href="/question-bank/create">
-                      <Button className="mt-4">
-                        <Plus className="mr-2 h-4 w-4" /> Add Question
-                      </Button>
-                    </Link>
-                  </div>
-                ) : (
-                  <DataTable
-                    columns={columns}
-                    data={filteredQuestions}
-                    searchColumn="content"
-                    searchPlaceholder="Search questions..."
-                  />
-                )}
-              </CardContent>
-            </Card>
-          </div>
+        <div className="mt-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Questions</CardTitle>
+              <CardDescription>
+                {filteredQuestions.length} questions found
+                {selectedSubject && subjects.find(s => s.id.toString() === selectedSubject)?.name && 
+                  ` in ${subjects.find(s => s.id.toString() === selectedSubject)?.name}`}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {user?.role === 'SUPER_ADMIN' && !selectedInstitute ? (
+                <div className="text-center py-10 text-neutral-500">
+                  <Filter className="mx-auto h-12 w-12 text-neutral-400 mb-4" />
+                  <h3 className="text-lg font-medium mb-1">Select an Institute</h3>
+                  <p>As a Super Admin, you need to select an institute first</p>
+                </div>
+              ) : !selectedSubject ? (
+                <div className="text-center py-10 text-neutral-500">
+                  <Filter className="mx-auto h-12 w-12 text-neutral-400 mb-4" />
+                  <h3 className="text-lg font-medium mb-1">Select a Subject</h3>
+                  <p>Please select a subject to view questions</p>
+                </div>
+              ) : isLoadingQuestions ? (
+                <div className="flex justify-center items-center py-10">
+                  <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div>
+                </div>
+              ) : filteredQuestions.length === 0 ? (
+                <div className="text-center py-10 text-neutral-500">
+                  <Search className="mx-auto h-12 w-12 text-neutral-400 mb-4" />
+                  <h3 className="text-lg font-medium mb-1">No Questions Found</h3>
+                  <p>Try adjusting your filters or add new questions</p>
+                  <Link href="/question-bank/create">
+                    <Button className="mt-4">
+                      <Plus className="mr-2 h-4 w-4" /> Add Question
+                    </Button>
+                  </Link>
+                </div>
+              ) : (
+                <DataTable
+                  columns={columns}
+                  data={filteredQuestions}
+                  searchColumn="content"
+                  searchPlaceholder="Search questions..."
+                />
+              )}
+            </CardContent>
+          </Card>
         </div>
       </div>
 
