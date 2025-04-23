@@ -81,17 +81,13 @@ router.get("/student/papers/:id", async (req: Request, res: Response) => {
     const questionIds = paperQuestions.map(pq => pq.questionId);
     
     // Get question details
-    const questionDetails = await db.select({
-      id: questions.id,
-      text: questions.text,
-      type: questions.type,
-      options: questions.options,
-      marks: questions.marks,
-      difficulty: questions.difficulty
-    })
-    .from(questions)
-    .where(eq(questions.instituteId, student.instituteId))
-    .where(questionIds.length > 0 ? inArray(questions.id, questionIds) : sql`FALSE`);
+    let questionDetails = [];
+    if (questionIds.length > 0) {
+      questionDetails = await db.select()
+        .from(questions)
+        .where(eq(questions.instituteId, student.instituteId))
+        .where(inArray(questions.id, questionIds));
+    }
     
     // Map questions with section and order info
     const questionsWithMetadata = paperQuestions.map(pq => {
@@ -331,9 +327,12 @@ router.post("/student/attempts/:id/submit", async (req: Request, res: Response) 
     const questionIds = paperQuestions.map(pq => pq.questionId);
     
     // Get all questions with correct answers
-    const questionDetails = await db.select()
-      .from(questions)
-      .where(questionIds.length > 0 ? inArray(questions.id, questionIds) : sql`FALSE`);
+    let questionDetails = [];
+    if (questionIds.length > 0) {
+      questionDetails = await db.select()
+        .from(questions)
+        .where(inArray(questions.id, questionIds));
+    }
       
     // Map questions by ID for easier lookup
     const questionsById = Object.fromEntries(
