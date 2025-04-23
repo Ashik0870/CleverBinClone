@@ -186,7 +186,7 @@ export default function StudentAnalytics() {
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="name" />
                     <YAxis domain={[0, 100]} />
-                    <Tooltip formatter={(value) => [`${value.toFixed(1)}%`, 'Score']} />
+                    <Tooltip formatter={(value) => [`${typeof value === 'number' ? value.toFixed(1) : value}%`, 'Score']} />
                     <Legend />
                     <Bar dataKey="score" name="Average Score (%)" fill="#3b82f6" />
                   </BarChart>
@@ -217,7 +217,7 @@ export default function StudentAnalytics() {
                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                       ))}
                     </Pie>
-                    <Tooltip formatter={(value) => [`${value.toFixed(1)}%`, 'Score']} />
+                    <Tooltip formatter={(value) => [`${typeof value === 'number' ? value.toFixed(1) : value}%`, 'Score']} />
                     <Legend />
                   </RePieChart>
                 </ResponsiveContainer>
@@ -240,7 +240,7 @@ export default function StudentAnalytics() {
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="name" />
                   <YAxis domain={[0, 100]} />
-                  <Tooltip formatter={(value) => [`${value.toFixed(1)}%`, 'Score']} />
+                  <Tooltip formatter={(value) => [`${typeof value === 'number' ? value.toFixed(1) : value}%`, 'Score']} />
                   <Legend />
                   <Line
                     type="monotone"
