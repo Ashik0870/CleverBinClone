@@ -302,3 +302,47 @@ export type InsertPaperTemplate = z.infer<typeof insertPaperTemplateSchema>;
 
 export type Activity = typeof activities.$inferSelect;
 export type InsertActivity = z.infer<typeof insertActivitySchema>;
+
+// Student quiz/exam related schemas
+export const studentAttempts = pgTable("student_attempts", {
+  id: serial("id").primaryKey(),
+  studentId: integer("student_id").notNull().references(() => users.id),
+  paperId: integer("paper_id").notNull().references(() => questionPapers.id),
+  instituteId: integer("institute_id").notNull().references(() => institutes.id),
+  status: text("status", { enum: ["STARTED", "IN_PROGRESS", "COMPLETED", "TIMED_OUT"] }).notNull().default("STARTED"),
+  startTime: timestamp("start_time").notNull().defaultNow(),
+  endTime: timestamp("end_time"),
+  totalScore: integer("total_score"),
+  maxScore: integer("max_score").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const studentResponses = pgTable("student_responses", {
+  id: serial("id").primaryKey(),
+  attemptId: integer("attempt_id").notNull().references(() => studentAttempts.id),
+  questionId: integer("question_id").notNull().references(() => questions.id),
+  response: text("response"),
+  isCorrect: boolean("is_correct"),
+  score: integer("score"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const insertStudentAttemptSchema = createInsertSchema(studentAttempts).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertStudentResponseSchema = createInsertSchema(studentResponses).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type StudentAttempt = typeof studentAttempts.$inferSelect;
+export type InsertStudentAttempt = z.infer<typeof insertStudentAttemptSchema>;
+
+export type StudentResponse = typeof studentResponses.$inferSelect;
+export type InsertStudentResponse = z.infer<typeof insertStudentResponseSchema>;
