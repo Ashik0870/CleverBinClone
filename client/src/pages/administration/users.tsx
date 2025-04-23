@@ -108,12 +108,29 @@ export default function UsersPage({}: UsersPageProps) {
   // Create user mutation
   const createUserMutation = useMutation({
     mutationFn: async (userData: UserFormValues) => {
-      const res = await apiRequest('POST', '/api/users', userData);
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.message || 'Failed to create user');
+      try {
+        const res = await apiRequest('POST', '/api/users', userData);
+        // The server might not return JSON for successful creations
+        if (!res.ok) {
+          const errorText = await res.text();
+          let errorMessage = 'Failed to create user';
+          try {
+            const errorData = JSON.parse(errorText);
+            errorMessage = errorData.message || errorMessage;
+          } catch (e) {
+            // If can't parse as JSON, use the error text directly
+            if (errorText) errorMessage = errorText;
+          }
+          throw new Error(errorMessage);
+        }
+        
+        // Try to parse as JSON if there's content, otherwise return empty object
+        if (res.headers.get('content-length') === '0') return {};
+        return await res.json().catch(() => ({}));
+      } catch (error) {
+        console.error('Create user error:', error);
+        throw error;
       }
-      return await res.json();
     },
     onSuccess: () => {
       setIsAddDialogOpen(false);
@@ -136,12 +153,29 @@ export default function UsersPage({}: UsersPageProps) {
   // Update user mutation
   const updateUserMutation = useMutation({
     mutationFn: async ({ id, data }: { id: number, data: Partial<UserFormValues> }) => {
-      const res = await apiRequest('PATCH', `/api/users/${id}`, data);
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.message || 'Failed to update user');
+      try {
+        const res = await apiRequest('PATCH', `/api/users/${id}`, data);
+        // The server might not return JSON for successful updates
+        if (!res.ok) {
+          const errorText = await res.text();
+          let errorMessage = 'Failed to update user';
+          try {
+            const errorData = JSON.parse(errorText);
+            errorMessage = errorData.message || errorMessage;
+          } catch (e) {
+            // If can't parse as JSON, use the error text directly
+            if (errorText) errorMessage = errorText;
+          }
+          throw new Error(errorMessage);
+        }
+        
+        // Try to parse as JSON if there's content, otherwise return empty object
+        if (res.headers.get('content-length') === '0') return {};
+        return await res.json().catch(() => ({}));
+      } catch (error) {
+        console.error('Update user error:', error);
+        throw error;
       }
-      return await res.json();
     },
     onSuccess: () => {
       setIsEditDialogOpen(false);
