@@ -25,6 +25,7 @@ import { Slider } from '@/components/ui/slider';
 import { useAuth } from '@/hooks/use-auth';
 import { toast } from '@/hooks/use-toast';
 import { useTemplates, type CreateTemplateData, type PaperTemplate } from '@/hooks/use-templates';
+import { useInstitutes } from '@/hooks/use-institutes';
 import { X, Save, Plus, Minus } from 'lucide-react';
 
 interface Subject {
@@ -81,8 +82,10 @@ export function TemplateForm({
 }: TemplateFormProps) {
   const { user } = useAuth();
   const { createTemplate, updateTemplate, createTemplateDirect, updateTemplateDirect } = useTemplates();
+  const { institutes, isLoading: isLoadingInstitutes } = useInstitutes();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [useSections, setUseSections] = useState(false);
+  const [selectedInstitute, setSelectedInstitute] = useState<string>("3"); // Default to Demo Institute
   const [sections, setSections] = useState<Array<{name: string, marks: number, questionTypes: string[]}>>([]);
   const [typeDistribution, setTypeDistribution] = useState<Record<string, number>>({
     MULTIPLE_CHOICE: 30,
