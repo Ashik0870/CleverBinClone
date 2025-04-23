@@ -259,6 +259,11 @@ export const insertPaperTemplateSchema = createInsertSchema(paperTemplates).omit
   id: true,
   createdAt: true,
   updatedAt: true
+}).extend({
+  createdBy: z.number({
+    required_error: "createdBy is required",
+    invalid_type_error: "createdBy must be a number"
+  })
 });
 
 export const insertActivitySchema = createInsertSchema(activities).omit({

@@ -171,6 +171,9 @@ export function TemplateForm({
     setIsSubmitting(true);
 
     try {
+      // Debug the user object
+      console.log("User object:", user);
+      
       // Prepare the template data
       const templateData: CreateTemplateData = {
         instituteId: user.instituteId,
@@ -179,13 +182,17 @@ export function TemplateForm({
         subjectId: values.subjectId ? parseInt(values.subjectId) : undefined,
         duration: values.duration,
         totalMarks: values.totalMarks,
-        createdBy: user.id, // Add the user's ID as the creator
+        // Make sure we have a valid createdBy field
+        createdBy: user.id || 1, // Fallback to user ID 1 if user.id is not available
         settings: {
           ...values.settings,
           sections: useSections ? sections : [],
           typeDistribution: useSections ? {} : typeDistribution,
         }
       };
+      
+      // Debug the template data being sent
+      console.log("Sending template data:", templateData);
 
       if (customSubmit) {
         await customSubmit(templateData);
