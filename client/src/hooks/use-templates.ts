@@ -187,7 +187,7 @@ export function useTemplates() {
   // Get a single template query from direct API
   const getTemplateDirectQuery = (id: number) => {
     return useQuery({
-      queryKey: ['/direct-templates', id],
+      queryKey: ['/direct-sql-api/direct-templates', id],
       queryFn: async () => {
         const response = await apiRequest(`/direct-sql-api/direct-templates/${id}`);
         const data = await response.json();
@@ -221,7 +221,7 @@ export function useTemplates() {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/direct-templates'] });
+      queryClient.invalidateQueries({ queryKey: ['/direct-sql-api/direct-templates'] });
     },
   });
 
@@ -254,7 +254,7 @@ export function useTemplates() {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/direct-templates'] });
+      queryClient.invalidateQueries({ queryKey: ['/direct-sql-api/direct-templates'] });
     },
   });
 
