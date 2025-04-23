@@ -164,8 +164,29 @@ export function TemplateForm({
         setSections(existingTemplate.settings.sections);
       }
       
+      // Make sure we load the type distribution from the template
       if (existingTemplate.settings?.typeDistribution) {
-        setTypeDistribution(existingTemplate.settings.typeDistribution);
+        console.log("Loading type distribution:", existingTemplate.settings.typeDistribution);
+        
+        // Convert all keys to uppercase to match our constants
+        const normalizedTypeDistribution: Record<string, number> = {};
+        
+        // Handle different naming formats from server and normalize to uppercase 
+        Object.entries(existingTemplate.settings.typeDistribution).forEach(([key, value]) => {
+          // Map back from database format (mcq_single, etc.) to our constants
+          let normalizedKey = key.toUpperCase();
+          
+          // Handle common variations in naming
+          if (key === 'mcq_single' || key === 'mcq_multiple') normalizedKey = 'MULTIPLE_CHOICE';
+          if (key === 'short_answer') normalizedKey = 'SHORT_ANSWER';
+          if (key === 'long_answer') normalizedKey = 'LONG_ANSWER';
+          if (key === 'match_following') normalizedKey = 'MATCHING';
+          if (key === 'assertion_reason') normalizedKey = 'TRUE_FALSE';
+          
+          normalizedTypeDistribution[normalizedKey] = value;
+        });
+        
+        setTypeDistribution(normalizedTypeDistribution);
       }
     }
   }, [existingTemplate]);
@@ -579,7 +600,7 @@ export function TemplateForm({
                     </div>
                     <FormControl>
                       <Slider
-                        defaultValue={[field.value]}
+                        value={[field.value]}
                         min={0}
                         max={100}
                         step={5}
@@ -601,7 +622,7 @@ export function TemplateForm({
                     </div>
                     <FormControl>
                       <Slider
-                        defaultValue={[field.value]}
+                        value={[field.value]}
                         min={0}
                         max={100}
                         step={5}
@@ -664,7 +685,7 @@ export function TemplateForm({
                       <span className="text-sm font-medium">{typeDistribution[type.value] || 0}%</span>
                     </div>
                     <Slider
-                      defaultValue={[typeDistribution[type.value] || 0]}
+                      value={[typeDistribution[type.value] || 0]}
                       min={0}
                       max={100}
                       step={5}
