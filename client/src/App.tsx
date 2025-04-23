@@ -14,6 +14,7 @@ import Topics from "./pages/question-bank/topics";
 import PaperGeneratorIndex from "./pages/paper-generator/index";
 import PaperGeneratorCreate from "./pages/paper-generator/create";
 import TemplatesIndex from "./pages/templates/index";
+import TemplateTestPage from "./pages/templates/create-template-test";
 import AnalyticsIndex from "./pages/analytics/index";
 import UsersAdministration from "./pages/administration/users";
 import InstitutesAdministration from "./pages/administration/institutes";
@@ -36,6 +37,7 @@ function Router() {
       <Route path="/paper-generator" component={PaperGeneratorIndex} />
       <Route path="/paper-generator/create" component={PaperGeneratorCreate} />
       <Route path="/templates" component={TemplatesIndex} />
+      <Route path="/templates/test" component={TemplateTestPage} />
       <Route path="/analytics" component={AnalyticsIndex} />
       <Route path="/administration/users" component={UsersAdministration} />
       <Route path="/administration/institutes" component={InstitutesAdministration} />
