@@ -2445,14 +2445,14 @@ export function setupDashboardAndAnalyticsRoutes(app: Express) {
     const recentActivitiesQuery = db.select()
       .from(activities)
       .where(eq(activities.instituteId, instituteId))
-      .orderBy(desc(activities.createdAt))
+      .orderBy(sql`${activities.createdAt} DESC`)
       .limit(5);
     
     // Recent papers
     const recentPapersQuery = db.select()
       .from(questionPapers)
       .where(eq(questionPapers.instituteId, instituteId))
-      .orderBy(desc(questionPapers.createdAt))
+      .orderBy(sql`${questionPapers.createdAt} DESC`)
       .limit(5);
     
     // Execute all queries in parallel
