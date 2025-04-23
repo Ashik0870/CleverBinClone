@@ -16,6 +16,8 @@ import puppeteer from "puppeteer";
 import fs from "fs";
 import path from "path";
 import { nanoid } from "nanoid";
+import { studentRouter } from "./student-routes";
+import { analyticsRouter } from "./analytics-routes";
 
 // Helper function to log activity
 async function logActivity(userId: number, instituteId: number, action: string, details?: any) {
@@ -39,6 +41,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Setup dashboard and analytics routes
   setupDashboardAndAnalyticsRoutes(app);
+  
+  // Register student and analytics API routes
+  app.use("/api", studentRouter);
+  app.use("/api", analyticsRouter);
 
   // Authentication Routes
   app.post("/api/auth/login", (req, res, next) => {
