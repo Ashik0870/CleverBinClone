@@ -1,5 +1,6 @@
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { FileText, Plus, Search, Copy, Calendar, Clock, Edit, Trash2, ChevronDown, Copy as DuplicateIcon, Building } from "lucide-react";
@@ -114,6 +115,30 @@ export default function TemplatesIndex() {
   const [showTemplateDialog, setShowTemplateDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [currentTemplate, setCurrentTemplate] = useState<PaperTemplate | null>(null);
+  
+  // Initialize form
+  const form = useForm<CreateTemplateFormValues>({
+    resolver: zodResolver(createTemplateSchema),
+    defaultValues: {
+      name: "",
+      description: "",
+      subjectId: undefined,
+      duration: 180,
+      totalMarks: 100,
+      settings: {
+        instructions: "",
+        headerText: "",
+        footerText: "",
+        watermarkText: "",
+        difficultyDistribution: {
+          easy: 30,
+          medium: 50,
+          hard: 20
+        },
+        typeDistribution: {}
+      }
+    }
+  });
 
   // Fetch institutes for SUPER_ADMIN (only once when component mounts)
   useEffect(() => {
