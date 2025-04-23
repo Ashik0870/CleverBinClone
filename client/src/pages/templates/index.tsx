@@ -988,7 +988,7 @@ export default function TemplatesIndex() {
 
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => {
-                  setShowCreateDialog(false);
+                  setShowTemplateDialog(false);
                   setCurrentTemplate(null);
                 }}>
                   Cancel
@@ -1021,75 +1021,7 @@ export default function TemplatesIndex() {
         </AlertDialogContent>
       </AlertDialog>
       
-      {/* Edit Template Dialog */}
-      <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Edit Template</DialogTitle>
-            <DialogDescription>
-              Update template settings
-            </DialogDescription>
-          </DialogHeader>
-          
-          {currentTemplate && (
-            <TemplateForm
-              subjects={subjects}
-              existingTemplate={currentTemplate}
-              onCancel={() => {
-                setShowEditDialog(false);
-                setCurrentTemplate(null);
-              }}
-              onSuccess={() => {
-                setShowEditDialog(false);
-                setCurrentTemplate(null);
-                if (user?.instituteId) {
-                  getTemplates(user.instituteId);
-                }
-                toast({
-                  title: "Success",
-                  description: "Template updated successfully",
-                });
-              }}
-              customSubmit={async (values) => {
-                if (!currentTemplate) return;
-                
-                try {
-                  // Calculate the correct institute ID
-                  const instituteId = selectedInstituteId || user?.instituteId || 3;
-                  const userId = user?.id || 1;
-                  
-                  // Convert subjectId from string to number if not undefined
-                  const subjectId = values.subjectId ? parseInt(values.subjectId) : undefined;
-                  
-                  const templateData = {
-                    id: currentTemplate.id,
-                    instituteId,
-                    name: values.name,
-                    description: values.description,
-                    subjectId,
-                    duration: values.duration,
-                    totalMarks: values.totalMarks,
-                    createdBy: userId,
-                    settings: values.settings
-                  };
-                  
-                  // Always use direct SQL API
-                  console.log("Using direct API for template update");
-                  await updateTemplateDirect.mutateAsync(templateData);
-                } catch (error: any) {
-                  toast({
-                    title: "Error",
-                    description: error.message || "Failed to update template",
-                    variant: "destructive",
-                  });
-                  throw error;
-                }
-              }}
-              submitButtonLabel="Update Template"
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+
     </DashboardLayout>
   );
 }
