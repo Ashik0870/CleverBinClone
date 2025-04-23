@@ -52,6 +52,8 @@ const templateSchema = z.object({
     }).optional(),
     typeDistribution: z.record(z.string(), z.number()).optional(),
     instructions: z.string().optional(),
+    // Add selectedQuestions field to store question IDs
+    selectedQuestions: z.array(z.number()).optional(),
     sections: z.array(
       z.object({
         name: z.string(),
@@ -122,6 +124,7 @@ export function TemplateForm({
       },
       typeDistribution: typeDistribution,
       instructions: 'Answer all questions. Each question carries marks as indicated.',
+      selectedQuestions: [],
       sections: [],
     },
   };
@@ -146,6 +149,7 @@ export function TemplateForm({
         },
         typeDistribution: existingTemplate.settings?.typeDistribution || typeDistribution,
         instructions: existingTemplate.settings?.instructions || 'Answer all questions. Each question carries marks as indicated.',
+        selectedQuestions: existingTemplate.settings?.selectedQuestions || [],
         sections: existingTemplate.settings?.sections || [],
       },
     } : defaultValues
@@ -228,6 +232,7 @@ export function TemplateForm({
             hard: values.settings?.difficultyDistribution?.hard || 20
           },
           typeDistribution: useSections ? {} : typeDistribution,
+          selectedQuestions: values.settings?.selectedQuestions || [],
           sections: useSections ? sections : []
         }
       };

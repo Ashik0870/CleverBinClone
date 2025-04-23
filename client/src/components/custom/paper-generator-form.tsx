@@ -296,6 +296,28 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
         
         // Set instructions if available
         if (template.settings.instructions) form.setValue("instructions", template.settings.instructions);
+        
+        // Set selected questions if available
+        if (template.settings.selectedQuestions && Array.isArray(template.settings.selectedQuestions)) {
+          const questionIds = template.settings.selectedQuestions.map(q => 
+            typeof q === 'number' ? q : parseInt(q.toString())
+          ).filter(id => !isNaN(id));
+          
+          if (questionIds.length > 0) {
+            setSelectedQuestions(questionIds);
+            form.setValue("selectedQuestions", questionIds);
+            
+            // If there are preselected questions, switch to manual mode
+            if (selectedTab !== "manual") {
+              setSelectedTab("manual");
+            }
+            
+            toast({
+              title: "Questions Loaded",
+              description: `${questionIds.length} questions from the template have been preselected`,
+            });
+          }
+        }
       }
       
       toast({
