@@ -9,7 +9,7 @@ export interface SubmitResponseData {
 
 export function useStudent() {
   // Get available papers for a student
-  const { data: availablePapers = [], isLoading: isPapersLoading, error: papersError } = useQuery({
+  const { data: papersResponse, isLoading: isPapersLoading, error: papersError } = useQuery({
     queryKey: ['/api/student/papers'],
     queryFn: async () => {
       const res = await apiRequest('GET', '/api/student/papers');
@@ -17,6 +17,9 @@ export function useStudent() {
       return await res.json();
     },
   });
+  
+  // Extract the papers array from the response
+  const availablePapers = papersResponse?.papers || [];
 
   // Get a specific paper with questions
   const getPaper = (paperId: number) => {
@@ -84,7 +87,7 @@ export function useStudent() {
   });
 
   // Get student attempts
-  const { data: studentAttempts = [], isLoading: isAttemptsLoading, error: attemptsError } = useQuery({
+  const { data: attemptsResponse, isLoading: isAttemptsLoading, error: attemptsError } = useQuery({
     queryKey: ['/api/student/attempts'],
     queryFn: async () => {
       const res = await apiRequest('GET', '/api/student/attempts');
@@ -92,6 +95,9 @@ export function useStudent() {
       return await res.json();
     },
   });
+  
+  // Extract the attempts array from the response
+  const studentAttempts = attemptsResponse?.attempts || [];
 
   // Get student performance analytics
   const { data: performance = null, isLoading: isPerformanceLoading, error: performanceError } = useQuery({

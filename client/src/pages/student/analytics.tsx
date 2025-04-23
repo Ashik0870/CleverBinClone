@@ -95,22 +95,22 @@ export default function StudentAnalytics() {
   }
   
   // Prepare data for charts
-  const subjectPerformanceData = performance.subjectPerformance || [];
+  const subjectPerformanceData = Array.isArray(performance?.subjectPerformance) ? performance.subjectPerformance : [];
   
   const difficultyData = [
-    { name: 'Easy', value: performance.difficultyPerformance?.easy || 0 },
-    { name: 'Medium', value: performance.difficultyPerformance?.medium || 0 },
-    { name: 'Hard', value: performance.difficultyPerformance?.hard || 0 }
+    { name: 'Easy', value: performance?.difficultyPerformance?.easy || 0 },
+    { name: 'Medium', value: performance?.difficultyPerformance?.medium || 0 },
+    { name: 'Hard', value: performance?.difficultyPerformance?.hard || 0 }
   ];
   
   // Prepare time series data from attempts
-  const timeSeriesData = studentAttempts
+  const timeSeriesData = Array.isArray(studentAttempts) ? studentAttempts
     .filter(attempt => attempt.status === 'COMPLETED')
     .sort((a, b) => new Date(a.endTime || '').getTime() - new Date(b.endTime || '').getTime())
     .map(attempt => ({
       name: new Date(attempt.endTime || '').toLocaleDateString(),
       score: attempt.totalScore ? (attempt.totalScore / attempt.maxScore) * 100 : 0
-    }));
+    })) : [];
   
   // Define colors for charts
   const COLORS = ['#4CAF50', '#2196F3', '#FFC107', '#F44336'];
