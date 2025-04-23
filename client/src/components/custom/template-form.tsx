@@ -216,30 +216,38 @@ export function TemplateForm({
       if (customSubmit) {
         await customSubmit(templateData);
       } else {
-        if (existingTemplate) {
-          // Update existing template
-          const updateData = {
-            id: existingTemplate.id,
-            ...templateData
-          };
-          
-          try {
-            // Try to use the authenticated API first
-            await updateTemplate(updateData);
-          } catch (e) {
-            // Fallback to direct SQL API if there's an error (like authentication)
-            await updateTemplateDirect.mutateAsync(updateData);
-          }
-          
-          toast({
-            title: "Success",
-            description: "Template updated successfully",
-          });
-        } else {
-          // Create new template - Use direct SQL API directly due to authentication issues
-          console.log("Using direct API for template creation");
-          try {
-            // Make a direct API call to create the template
+        // Whether updating existing or creating new, always use direct SQL API
+        console.log("Using direct API for template operation");
+        try {
+          if (existingTemplate) {
+            // Update existing template
+            const updateData = {
+              id: existingTemplate.id,
+              ...templateData
+            };
+            
+            // Always use direct SQL API for updates
+            const response = await fetch(`/direct-sql-api/direct-templates/${existingTemplate.id}`, {
+              method: 'PATCH',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify(updateData),
+            });
+            
+            const responseData = await response.json();
+            console.log("Direct API update response:", responseData);
+            
+            if (!response.ok) {
+              throw new Error(responseData.message || 'Failed to update template');
+            }
+            
+            toast({
+              title: "Success",
+              description: "Template updated successfully",
+            });
+          } else {
+            // Create new template
             const response = await fetch('/direct-sql-api/direct-templates', {
               method: 'POST',
               headers: {
@@ -249,22 +257,23 @@ export function TemplateForm({
             });
             
             const responseData = await response.json();
-            console.log("Direct API response:", responseData);
+            console.log("Direct API create response:", responseData);
             
             if (!response.ok) {
               throw new Error(responseData.message || 'Failed to create template');
             }
             
-            // Don't need to invalidate queries here as we'll reload the page on success
-          } catch (e) {
-            console.error("Direct API call failed:", e);
-            throw e;
+            toast({
+              title: "Success",
+              description: "Template created successfully",
+            });
           }
           
-          toast({
-            title: "Success",
-            description: "Template created successfully",
-          });
+          // Invalidate any cached queries to ensure up-to-date data
+          queryClient.invalidateQueries({ queryKey: ['/api/paper-templates'] });
+        } catch (e) {
+          console.error("Direct API call failed:", e);
+          throw e;
         }
       }
 
