@@ -644,7 +644,7 @@ export function TemplateForm({
                     </div>
                     <FormControl>
                       <Slider
-                        defaultValue={[field.value]}
+                        value={[field.value]}
                         min={0}
                         max={100}
                         step={5}
