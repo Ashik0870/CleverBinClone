@@ -47,20 +47,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use("/api", analyticsRouter);
 
   // Authentication Routes
+  // Directly handle login without requireAuth middleware
   app.post("/api/auth/login", (req, res, next) => {
-    console.log("Login attempt with:", { username: req.body.username });
+    console.log("Login attempt with:", { username: req.body.username, bodyData: req.body });
+    
+    if (!req.body.username || !req.body.password) {
+      console.log("Missing credentials in request");
+      return res.status(400).json({ message: "Username and password are required" });
+    }
     
     passport.authenticate("local", (err, user, info) => {
       if (err) {
         console.error("Login error:", err);
         return next(err);
       }
+      
       if (!user) {
         console.log("Authentication failed:", info?.message || "No user found");
         return res.status(401).json({ message: info?.message || "Authentication failed" });
       }
       
-      req.logIn(user, async (loginErr) => {
+      console.log("User authenticated, setting up session...");
+      req.login(user, async (loginErr) => {
         if (loginErr) {
           console.error("Login session error:", loginErr);
           return next(loginErr);
@@ -81,6 +89,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const { password, ...userWithoutPassword } = user;
         
         console.log("Login successful for user:", userWithoutPassword.username);
+        console.log("Session ID:", req.sessionID);
+        
         return res.json({
           message: "Login successful",
           user: userWithoutPassword

@@ -14,33 +14,38 @@ const MemoryStoreSession = MemoryStore(session);
 passport.use(
   new LocalStrategy(async (username, password, done) => {
     try {
+      console.log(`LocalStrategy: Authenticating user ${username}`);
+      
       const [user] = await db
         .select()
         .from(users)
         .where(eq(users.username, username));
 
       if (!user) {
+        console.log(`LocalStrategy: User not found: ${username}`);
         return done(null, false, { message: "Invalid username or password" });
       }
 
+      console.log(`LocalStrategy: User found: ${username}, comparing passwords`);
+      console.log(`LocalStrategy: Stored password hash: ${user.password.substring(0, 10)}...`);
+      
       const isMatch = await bcrypt.compare(password, user.password);
 
       if (!isMatch) {
+        console.log(`LocalStrategy: Password mismatch for user: ${username}`);
         return done(null, false, { message: "Invalid username or password" });
       }
 
       if (!user.isActive) {
+        console.log(`LocalStrategy: Account deactivated: ${username}`);
         return done(null, false, { message: "Account is deactivated" });
       }
 
-      // Update last login timestamp
-      await db
-        .update(users)
-        .set({ lastLoginAt: new Date() })
-        .where(eq(users.id, user.id));
-
+      console.log(`LocalStrategy: Authentication successful for: ${username}`);
+      
       return done(null, user);
     } catch (error) {
+      console.error(`LocalStrategy error:`, error);
       return done(error);
     }
   })
