@@ -40,41 +40,36 @@ export type UpdateTemplateData = CreateTemplateData & {
 export type { PaperTemplate };
 
 export function useTemplates() {
-  const [templates, setTemplates] = useState<PaperTemplate[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-
-  // Get templates query
-  const getTemplates = async (instituteId: number) => {
-    setIsLoading(true);
-    try {
+  const [lastInstituteId, setLastInstituteId] = useState<number | null>(null);
+  
+  // Get templates query using react-query
+  const templatesQuery = useQuery({
+    queryKey: ['paper-templates', lastInstituteId],
+    queryFn: async () => {
+      if (!lastInstituteId) return [];
+      
       try {
         // First try regular API
-        const response = await apiRequest(`/api/paper-templates?instituteId=${instituteId}`);
+        const response = await apiRequest(`/api/paper-templates?instituteId=${lastInstituteId}`);
         const data = await response.json();
-        setTemplates(data.templates || []);
-        return data.templates;
+        return data.templates || [];
       } catch (error) {
         // If regular API fails, try direct SQL API
         console.log("Regular API failed, trying direct SQL API for templates");
-        const directResponse = await fetch(`/direct-sql-api/direct-templates?instituteId=${instituteId}`);
+        const directResponse = await fetch(`/direct-sql-api/direct-templates?instituteId=${lastInstituteId}`);
         if (!directResponse.ok) {
           throw new Error(`HTTP error! status: ${directResponse.status}`);
         }
         const directData = await directResponse.json();
-        setTemplates(directData.templates || []);
-        return directData.templates;
+        return directData.templates || [];
       }
-    } catch (error: any) {
-      console.error('Both APIs failed for templates:', error);
-      toast({
-        title: 'Error',
-        description: 'Failed to load templates. Please try again later.',
-        variant: 'destructive',
-      });
-      return [];
-    } finally {
-      setIsLoading(false);
-    }
+    },
+    enabled: !!lastInstituteId
+  });
+  
+  // Helper function to trigger template loading for a specific institute
+  const getTemplates = (instituteId: number) => {
+    setLastInstituteId(instituteId);
   };
 
   // Get a single template query
@@ -165,12 +160,10 @@ export function useTemplates() {
   // Direct API functions (used when authenticated API fails)
   // Get templates from direct API
   const getTemplatesDirect = async (instituteId: number) => {
-    setIsLoading(true);
     try {
       const response = await apiRequest(`/direct-sql-api/direct-templates?instituteId=${instituteId}`);
       const data = await response.json();
-      setTemplates(data.templates || []);
-      return data.templates;
+      return data.templates || [];
     } catch (error) {
       console.error('Error fetching templates from direct API:', error);
       toast({
@@ -179,8 +172,6 @@ export function useTemplates() {
         variant: 'destructive',
       });
       return [];
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -309,8 +300,8 @@ export function useTemplates() {
 
   return {
     // State
-    templates,
-    isLoading,
+    templates: templatesQuery.data || [],
+    isLoading: templatesQuery.isLoading,
     
     // Regular API functions
     getTemplates,
@@ -325,5 +316,8 @@ export function useTemplates() {
     createTemplateDirect: createTemplateDirectMutation,
     updateTemplateDirect: updateTemplateDirectMutation,
     deleteTemplateDirect: deleteTemplateDirectMutation,
+    
+    // React query
+    templatesQuery
   };
 }
