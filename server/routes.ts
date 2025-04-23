@@ -2445,7 +2445,7 @@ export function setupDashboardAndAnalyticsRoutes(app: Express) {
     const recentActivitiesResult = await db.execute(sql`
       SELECT * FROM activities 
       WHERE institute_id = ${instituteId}
-      ORDER BY created_at DESC
+      ORDER BY timestamp DESC
       LIMIT 5
     `);
     
