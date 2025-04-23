@@ -116,7 +116,7 @@ export function QuestionForm({
   showCancelButton,
   onCancel
 }: QuestionFormProps) {
-  const { createQuestion, updateQuestion, deleteQuestion, isCreating } = useQuestionBank();
+  const { createQuestion, updateQuestion, deleteQuestion, isCreatingQuestion } = useQuestionBank();
   const { toast } = useToast();
   
   // Use either the initialData or defaultValues prop
@@ -539,16 +539,17 @@ export function QuestionForm({
         </Card>
 
         <div className="flex justify-between">
-          {initialData?.id && (
+          {/* Delete button for existing questions */}
+          {formValues?.id !== undefined && !showCancelButton && (
             <Button 
               type="button" 
               variant="destructive" 
               disabled={isDeleting}
               onClick={async () => {
-                if (confirm("Are you sure you want to delete this question?")) {
+                if (confirm("Are you sure you want to delete this question?") && formValues.id !== undefined) {
                   try {
                     setIsDeleting(true);
-                    await deleteQuestion(initialData.id);
+                    await deleteQuestion(formValues.id);
                     toast({
                       title: "Success",
                       description: "Question deleted successfully",
@@ -565,8 +566,25 @@ export function QuestionForm({
               {isDeleting ? "Deleting..." : "Delete Question"}
             </Button>
           )}
-          <Button type="submit" disabled={isCreating}>
-            {isCreating ? "Creating..." : initialData?.id ? "Update Question" : "Create Question"}
+          
+          {/* Cancel button for edit page */}
+          {showCancelButton && (
+            <Button 
+              type="button" 
+              variant="outline"
+              onClick={onCancel}
+            >
+              Cancel
+            </Button>
+          )}
+          
+          {/* Submit button */}
+          <Button 
+            type="submit" 
+            disabled={isSubmitting || isCreatingQuestion}
+          >
+            {submitButtonIcon}
+            {submitButtonLabel || (isCreatingQuestion ? "Creating..." : formValues?.id ? "Update Question" : "Create Question")}
           </Button>
         </div>
       </form>
