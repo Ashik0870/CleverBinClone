@@ -497,6 +497,81 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update user endpoint
+  app.patch("/api/users/:id", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN]), async (req, res) => {
+    try {
+      const currentUser = req.user as any;
+      const { id } = req.params;
+      const userId = parseInt(id);
+      
+      // Check if user exists
+      const [existingUser] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, userId));
+      
+      if (!existingUser) {
+        return res.status(404).json({
+          message: "User not found"
+        });
+      }
+      
+      // Check if current user has permission to update this user
+      if (
+        currentUser.role !== USER_ROLES.SUPER_ADMIN && 
+        (existingUser.instituteId !== currentUser.instituteId)
+      ) {
+        return res.status(403).json({
+          message: "You don't have permission to update this user"
+        });
+      }
+      
+      // Create a partial user update schema without the password field
+      const updateData = req.body;
+      console.log("Update user data received:", updateData);
+      
+      // Update user with all provided fields
+      const [updatedUser] = await db
+        .update(users)
+        .set({
+          ...updateData,
+          // Only add these if they are part of the update data
+          name: updateData.name !== undefined ? updateData.name : undefined,
+          username: updateData.username !== undefined ? updateData.username : undefined,
+          email: updateData.email !== undefined ? updateData.email : undefined,
+          role: updateData.role !== undefined ? updateData.role : undefined,
+          instituteId: updateData.instituteId !== undefined ? updateData.instituteId : undefined,
+          isActive: updateData.isActive !== undefined ? updateData.isActive : undefined,
+          updatedAt: new Date()
+        })
+        .where(eq(users.id, userId))
+        .returning();
+      
+      // Log activity
+      await logActivity(
+        currentUser.id,
+        updatedUser.instituteId || currentUser.instituteId,
+        "User Updated",
+        { name: updatedUser.name, role: updatedUser.role }
+      );
+      
+      // Remove password from response
+      const { password, ...userWithoutPassword } = updatedUser;
+      
+      console.log("User updated successfully:", userWithoutPassword);
+      
+      res.json({
+        message: "User updated successfully",
+        user: userWithoutPassword
+      });
+    } catch (error) {
+      console.error("Error updating user:", error);
+      res.status(500).json({
+        message: "Error updating user"
+      });
+    }
+  });
+
   // Subject Routes - Authentication temporarily disabled for development
   app.get("/api/subjects", async (req, res) => {
     try {
