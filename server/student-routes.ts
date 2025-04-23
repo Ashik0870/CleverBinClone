@@ -135,16 +135,16 @@ router.post("/student/attempts", async (req: Request, res: Response) => {
       return res.status(403).json({ message: "Access denied" });
     }
     
-    // Validate request body
-    const parseResult = insertStudentAttemptSchema.safeParse(req.body);
-    if (!parseResult.success) {
-      return res.status(400).json({ message: "Invalid request data", errors: parseResult.error.format() });
+    // Only need paperId from request, will add other fields manually
+    const { paperId } = req.body;
+    if (!paperId || typeof paperId !== 'number') {
+      return res.status(400).json({ message: "Invalid request data", errors: "Paper ID is required" });
     }
     
-    const attemptData = parseResult.data;
+    // We'll build the full attempt data with the required fields
     
     // Check if paperId is valid
-    const paper = await storage.getQuestionPaper(attemptData.paperId);
+    const paper = await storage.getQuestionPaper(paperId);
     if (!paper) {
       return res.status(404).json({ message: "Paper not found" });
     }
@@ -154,12 +154,13 @@ router.post("/student/attempts", async (req: Request, res: Response) => {
       return res.status(403).json({ message: "Access denied" });
     }
     
-    // Create new attempt
+    // Create new attempt with all required fields
     const attempt = await storage.createStudentAttempt({
-      ...attemptData,
+      paperId,
       studentId: student.id,
       instituteId: student.instituteId,
-      maxScore: paper.totalMarks
+      maxScore: paper.totalMarks,
+      status: "STARTED"
     });
     
     // Log activity
