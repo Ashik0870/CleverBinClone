@@ -206,7 +206,7 @@ export default function TemplatesIndex() {
   
   // Reset form based on current template or to empty
   useEffect(() => {
-    if (showCreateDialog) {
+    if (showTemplateDialog) {
       if (currentTemplate) {
         // Convert subjectId to string for the form if it exists
         const subjectIdStr = currentTemplate.subjectId ? currentTemplate.subjectId.toString() : undefined;
@@ -253,7 +253,7 @@ export default function TemplatesIndex() {
         });
       }
     }
-  }, [showCreateDialog, currentTemplate, form]);
+  }, [showTemplateDialog, currentTemplate, form]);
   
   // Handle form submission for creating a template
   const handleCreateTemplate = async (data: CreateTemplateFormValues) => {
@@ -320,7 +320,7 @@ export default function TemplatesIndex() {
       if (refreshInstituteId) {
         getTemplates(refreshInstituteId);
       }
-      setShowCreateDialog(false);
+      setShowTemplateDialog(false);
       setCurrentTemplate(null);
     } catch (error: any) {
       toast({
@@ -415,7 +415,7 @@ export default function TemplatesIndex() {
                   <FileText className="mx-auto h-12 w-12 text-neutral-400 mb-4" />
                   <h3 className="text-lg font-medium mb-1">No Templates Found</h3>
                   <p className="text-neutral-500 mb-4">Create your first template to get started</p>
-                  <Button onClick={() => setShowCreateDialog(true)}>
+                  <Button onClick={() => handleOpenTemplateDialog()}>
                     <Plus className="mr-2 h-4 w-4" /> Create Template
                   </Button>
                 </div>
@@ -495,7 +495,7 @@ export default function TemplatesIndex() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="start">
-                          <DropdownMenuItem onClick={() => handleOpenEditDialog(template)}>
+                          <DropdownMenuItem onClick={() => handleOpenTemplateDialog(template)}>
                             <Edit className="mr-2 h-4 w-4" /> Edit Template
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => handleDuplicateTemplate(template)}>
@@ -521,8 +521,8 @@ export default function TemplatesIndex() {
         </div>
       </div>
 
-      {/* Create Template Dialog */}
-      <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+      {/* Template Dialog (Create/Edit) */}
+      <Dialog open={showTemplateDialog} onOpenChange={setShowTemplateDialog}>
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{currentTemplate?.id ? "Edit Template" : "Create New Paper Template"}</DialogTitle>
