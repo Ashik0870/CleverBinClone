@@ -224,12 +224,19 @@ export function TemplateForm({
           // Create new template - Use direct SQL API directly due to authentication issues
           console.log("Using direct API for template creation");
           try {
+            // Hard-code the createdBy field to ensure it's set
+            const finalTemplateData = {
+              ...templateData,
+              createdBy: 1 // Force the user ID to be 1
+            };
+            console.log("FINAL TEMPLATE DATA WITH FORCED USER ID:", JSON.stringify(finalTemplateData));
+            
             const response = await fetch('/direct-sql-api/direct-templates', {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
               },
-              body: JSON.stringify(templateData),
+              body: JSON.stringify(finalTemplateData),
             });
             
             const result = await response.json();
@@ -239,9 +246,7 @@ export function TemplateForm({
               throw new Error(result.message || 'Failed to create template');
             }
             
-            // Invalidate related queries
-            queryClient.invalidateQueries({ queryKey: ['/api/paper-templates'] });
-            queryClient.invalidateQueries({ queryKey: ['/direct-templates'] });
+            // Don't need to invalidate queries here as we'll reload the page on success
           } catch (e) {
             console.error("Direct API call failed:", e);
             throw e;
