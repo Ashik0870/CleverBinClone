@@ -12,6 +12,7 @@ export type CreateTemplateData = {
   subjectId?: number;
   duration: number;
   totalMarks: number;
+  createdBy: number; // Adding required createdBy field that references a user ID
   settings?: {
     headerText?: string;
     footerText?: string;
