@@ -94,23 +94,24 @@ router.get("/student/papers/:id", async (req: Request, res: Response) => {
       const questionDetail = questionDetails.find(q => q.id === pq.questionId);
       return {
         ...questionDetail,
-        sectionId: pq.sectionId,
-        order: pq.order
+        sectionName: pq.sectionName || "Main", // Use sectionName instead of sectionId, default to "Main"
+        questionNumber: pq.questionNumber // Use questionNumber instead of order
       };
     });
     
-    // Group questions by section
+    // Group questions by section name
     const sections = {};
     questionsWithMetadata.forEach(q => {
-      if (!sections[q.sectionId]) {
-        sections[q.sectionId] = [];
+      const sectionKey = q.sectionName || "Main";
+      if (!sections[sectionKey]) {
+        sections[sectionKey] = [];
       }
-      sections[q.sectionId].push(q);
+      sections[sectionKey].push(q);
     });
     
-    // Sort questions within each section
+    // Sort questions within each section by questionNumber
     Object.values(sections).forEach((sectionQuestions: any) => {
-      sectionQuestions.sort((a: any, b: any) => a.order - b.order);
+      sectionQuestions.sort((a: any, b: any) => (a.questionNumber || 0) - (b.questionNumber || 0));
     });
     
     return res.status(200).json({

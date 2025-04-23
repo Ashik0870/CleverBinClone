@@ -194,10 +194,10 @@ export default function StudentPaperView() {
               <h3 className="text-lg font-medium mb-2">Sections</h3>
               {sections && Object.entries(sections).length > 0 ? (
                 <div className="space-y-3">
-                  {Object.entries(sections).map(([sectionId, questions]: [string, any]) => (
-                    <div key={sectionId} className="border rounded-md p-3">
+                  {Object.entries(sections).map(([sectionName, questions]: [string, any]) => (
+                    <div key={sectionName} className="border rounded-md p-3">
                       <div className="flex justify-between items-center">
-                        <h4 className="font-medium">Section {sectionId}</h4>
+                        <h4 className="font-medium">{sectionName}</h4>
                         <span className="text-sm text-muted-foreground">
                           {questions && Array.isArray(questions) ? questions.length : 0} questions
                         </span>
