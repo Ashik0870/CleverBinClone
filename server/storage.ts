@@ -5,7 +5,8 @@ import {
   type Chapter, type InsertChapter, type Topic, type InsertTopic,
   type Question, type InsertQuestion, type QuestionPaper, type InsertQuestionPaper,
   type PaperTemplate, type InsertPaperTemplate, type PaperQuestion, type InsertPaperQuestion,
-  type Activity, type InsertActivity, users
+  type Activity, type InsertActivity, users, USER_ROLES, studentAttempts, studentResponses,
+  type StudentAttempt, type InsertStudentAttempt, type StudentResponse, type InsertStudentResponse
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, inArray } from "drizzle-orm";
@@ -425,135 +426,147 @@ export class DatabaseStorage implements IStorage {
   
   // Analytics methods for student performance
   async getStudentPerformance(studentId: number): Promise<any> {
-    // Get all completed attempts by the student
-    const attempts = await db.select()
-      .from(studentAttempts)
-      .where(and(
-        eq(studentAttempts.studentId, studentId),
-        eq(studentAttempts.status, "COMPLETED")
-      ));
+    try {
+      // Get all completed attempts by the student
+      const attempts = await db.select()
+        .from(studentAttempts)
+        .where(and(
+          eq(studentAttempts.studentId, studentId),
+          eq(studentAttempts.status, "COMPLETED")
+        ));
       
-    if (attempts.length === 0) {
+      if (attempts.length === 0) {
+        return {
+          totalAttempts: 0,
+          averageScore: 0,
+          subjects: [],
+          recentAttempts: []
+        };
+      }
+      
+      // Calculate overall stats
+      const totalAttempts = attempts.length;
+      const totalScore = attempts.reduce((sum, attempt) => sum + (attempt.totalScore || 0), 0);
+      const totalMaxScore = attempts.reduce((sum, attempt) => sum + attempt.maxScore, 0);
+      const averageScore = totalMaxScore > 0 ? (totalScore / totalMaxScore) * 100 : 0;
+      
+      // Get paper details for each attempt
+      const attemptIds = attempts.map(attempt => attempt.id);
+      const paperIds = attempts.map(attempt => attempt.paperId);
+      
+      // Get papers
+      const papers = await db.select()
+        .from(questionPapers)
+        .where(inArray(questionPapers.id, paperIds));
+        
+      // Get subject IDs from papers
+      const subjectIds = [...new Set(papers.map(paper => paper.subjectId))];
+      
+      // Get subjects
+      const subjectData = await db.select()
+        .from(subjects)
+        .where(inArray(subjects.id, subjectIds));
+        
+      // Get responses for analytics by question type
+      const responses = await db.select()
+        .from(studentResponses)
+        .where(inArray(studentResponses.attemptId, attemptIds));
+        
+      // Get question IDs from responses
+      const questionIds = responses.map(response => response.questionId);
+      
+      // Get questions to analyze by type
+      const questionData = await db.select()
+        .from(questions)
+        .where(inArray(questions.id, questionIds));
+        
+      // Map questions by ID for easier access
+      const questionsById = Object.fromEntries(
+        questionData.map(q => [q.id, q])
+      );
+      
+      // Analyze performance by subject
+      const subjectPerformance = subjectIds.map(subjectId => {
+        const subjectPapers = papers.filter(p => p.subjectId === subjectId);
+        const subjectPaperIds = subjectPapers.map(p => p.id);
+        const subjectAttempts = attempts.filter(a => subjectPaperIds.includes(a.paperId));
+        
+        const totalScore = subjectAttempts.reduce((sum, a) => sum + (a.totalScore || 0), 0);
+        const maxScore = subjectAttempts.reduce((sum, a) => sum + a.maxScore, 0);
+        const averageScore = maxScore > 0 ? (totalScore / maxScore) * 100 : 0;
+        
+        const subject = subjectData.find(s => s.id === subjectId);
+        
+        return {
+          subjectId,
+          subjectName: subject?.name || 'Unknown Subject',
+          totalAttempts: subjectAttempts.length,
+          averageScore,
+        };
+      });
+      
+      // Analyze performance by question type
+      const typePerformance = {};
+      responses.forEach(response => {
+        const question = questionsById[response.questionId];
+        if (!question) return;
+        
+        const type = question.type;
+        if (!typePerformance[type]) {
+          typePerformance[type] = {
+            total: 0,
+            correct: 0,
+            percentage: 0
+          };
+        }
+        
+        typePerformance[type].total++;
+        if (response.isCorrect) {
+          typePerformance[type].correct++;
+        }
+      });
+      
+      // Calculate percentages
+      Object.keys(typePerformance).forEach(type => {
+        const data = typePerformance[type];
+        data.percentage = data.total > 0 ? (data.correct / data.total) * 100 : 0;
+      });
+      
+      // Get recent attempts with more details
+      const recentAttempts = attempts.slice(0, 5).map(attempt => {
+        const paper = papers.find(p => p.id === attempt.paperId);
+        const subject = paper ? subjectData.find(s => s.id === paper.subjectId) : null;
+        
+        return {
+          id: attempt.id,
+          paperId: attempt.paperId,
+          paperTitle: paper?.title || 'Unknown Paper',
+          subjectName: subject?.name || 'Unknown Subject',
+          date: attempt.endTime || attempt.startTime,
+          score: attempt.totalScore || 0,
+          maxScore: attempt.maxScore,
+          percentage: attempt.maxScore > 0 ? ((attempt.totalScore || 0) / attempt.maxScore) * 100 : 0
+        };
+      });
+      
+      return {
+        totalAttempts,
+        averageScore,
+        subjects: subjectPerformance,
+        questionTypes: typePerformance,
+        recentAttempts
+      };
+    } catch (error) {
+      console.error("Error in getStudentPerformance:", error);
       return {
         totalAttempts: 0,
         averageScore: 0,
         subjects: [],
-        recentAttempts: []
+        questionTypes: {},
+        recentAttempts: [],
+        error: "Failed to fetch student performance"
       };
     }
-    
-    // Calculate overall stats
-    const totalAttempts = attempts.length;
-    const totalScore = attempts.reduce((sum, attempt) => sum + (attempt.totalScore || 0), 0);
-    const totalMaxScore = attempts.reduce((sum, attempt) => sum + attempt.maxScore, 0);
-    const averageScore = totalMaxScore > 0 ? (totalScore / totalMaxScore) * 100 : 0;
-    
-    // Get paper details for each attempt
-    const attemptIds = attempts.map(attempt => attempt.id);
-    const paperIds = attempts.map(attempt => attempt.paperId);
-    
-    // Get papers
-    const papers = await db.select()
-      .from(questionPapers)
-      .where(inArray(questionPapers.id, paperIds));
-      
-    // Get subject IDs from papers
-    const subjectIds = [...new Set(papers.map(paper => paper.subjectId))];
-    
-    // Get subjects
-    const subjectData = await db.select()
-      .from(subjects)
-      .where(inArray(subjects.id, subjectIds));
-      
-    // Get responses for analytics by question type
-    const responses = await db.select()
-      .from(studentResponses)
-      .where(inArray(studentResponses.attemptId, attemptIds));
-      
-    // Get question IDs from responses
-    const questionIds = responses.map(response => response.questionId);
-    
-    // Get questions to analyze by type
-    const questionData = await db.select()
-      .from(questions)
-      .where(inArray(questions.id, questionIds));
-      
-    // Map questions by ID for easier access
-    const questionsById = Object.fromEntries(
-      questionData.map(q => [q.id, q])
-    );
-    
-    // Analyze performance by subject
-    const subjectPerformance = subjectIds.map(subjectId => {
-      const subjectPapers = papers.filter(p => p.subjectId === subjectId);
-      const subjectPaperIds = subjectPapers.map(p => p.id);
-      const subjectAttempts = attempts.filter(a => subjectPaperIds.includes(a.paperId));
-      
-      const totalScore = subjectAttempts.reduce((sum, a) => sum + (a.totalScore || 0), 0);
-      const maxScore = subjectAttempts.reduce((sum, a) => sum + a.maxScore, 0);
-      const averageScore = maxScore > 0 ? (totalScore / maxScore) * 100 : 0;
-      
-      const subject = subjectData.find(s => s.id === subjectId);
-      
-      return {
-        subjectId,
-        subjectName: subject?.name || 'Unknown Subject',
-        totalAttempts: subjectAttempts.length,
-        averageScore,
-      };
-    });
-    
-    // Analyze performance by question type
-    const typePerformance = {};
-    responses.forEach(response => {
-      const question = questionsById[response.questionId];
-      if (!question) return;
-      
-      const type = question.type;
-      if (!typePerformance[type]) {
-        typePerformance[type] = {
-          total: 0,
-          correct: 0,
-          percentage: 0
-        };
-      }
-      
-      typePerformance[type].total++;
-      if (response.isCorrect) {
-        typePerformance[type].correct++;
-      }
-    });
-    
-    // Calculate percentages
-    Object.keys(typePerformance).forEach(type => {
-      const data = typePerformance[type];
-      data.percentage = data.total > 0 ? (data.correct / data.total) * 100 : 0;
-    });
-    
-    // Get recent attempts with more details
-    const recentAttempts = attempts.slice(0, 5).map(attempt => {
-      const paper = papers.find(p => p.id === attempt.paperId);
-      const subject = paper ? subjectData.find(s => s.id === paper.subjectId) : null;
-      
-      return {
-        id: attempt.id,
-        paperId: attempt.paperId,
-        paperTitle: paper?.title || 'Unknown Paper',
-        subjectName: subject?.name || 'Unknown Subject',
-        date: attempt.endTime || attempt.startTime,
-        score: attempt.totalScore || 0,
-        maxScore: attempt.maxScore,
-        percentage: attempt.maxScore > 0 ? ((attempt.totalScore || 0) / attempt.maxScore) * 100 : 0
-      };
-    });
-    
-    return {
-      totalAttempts,
-      averageScore,
-      subjects: subjectPerformance,
-      questionTypes: typePerformance,
-      recentAttempts
-    };
   }
   
   async getStudentPerformanceByInstitute(instituteId: number): Promise<any> {
