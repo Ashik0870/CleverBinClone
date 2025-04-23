@@ -548,12 +548,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .returning();
       
       // Log activity
-      await logActivity(
-        currentUser.id,
-        updatedUser.instituteId || currentUser.instituteId,
-        "User Updated",
-        { name: updatedUser.name, role: updatedUser.role }
-      );
+      try {
+        await logActivity(
+          currentUser.id, // Use the authenticated user's ID
+          updatedUser.instituteId || currentUser.instituteId,
+          "User Updated",
+          { name: updatedUser.name, role: updatedUser.role }
+        );
+      } catch (logError) {
+        console.error("Error logging activity:", logError);
+        // Continue with the response even if logging fails
+      }
       
       // Remove password from response
       const { password, ...userWithoutPassword } = updatedUser;
