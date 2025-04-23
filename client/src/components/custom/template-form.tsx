@@ -224,20 +224,31 @@ export function TemplateForm({
           // Create new template - Use direct SQL API directly due to authentication issues
           console.log("Using direct API for template creation");
           try {
-            // Hard-code the createdBy field to ensure it's set
-            const finalTemplateData = {
-              ...templateData,
-              createdBy: 1 // Force the user ID to be 1
-            };
-            console.log("FINAL TEMPLATE DATA WITH FORCED USER ID:", JSON.stringify(finalTemplateData));
-            
-            const response = await fetch('/direct-sql-api/direct-templates', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify(finalTemplateData),
-            });
+            // Try both methods
+            try {
+              // First try to use the hook method
+              const result = await createTemplateDirect.mutateAsync(templateData);
+              console.log("Template created successfully via mutateAsync:", result);
+              return result;
+            } catch (directApiError) {
+              console.error("Template creation failed with mutateAsync, trying fetch:", directApiError);
+              
+              // If that fails, try a direct fetch (simpler approach)
+              const response = await fetch('/direct-sql-api/direct-templates', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(templateData),
+              });
+              
+              if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.message || 'Failed to create template');
+              }
+              
+              return await response.json();
+            }
             
             const result = await response.json();
             console.log("Direct API response:", result);
