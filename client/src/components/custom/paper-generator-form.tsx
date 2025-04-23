@@ -117,7 +117,7 @@ interface PaperGeneratorFormProps {
 
 export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: PaperGeneratorFormProps) {
   const { createPaper, isCreating } = usePapers();
-  const { subjects, getSubjects, questions, getQuestions, isLoadingQuestions } = useQuestionBank();
+  const { subjects, getSubjects, questions, getQuestions, isLoadingQuestions, questionsQuery } = useQuestionBank();
   const { institutes, getInstitutes, isLoading: isLoadingInstitutes } = useInstitutes();
   const { templates, getTemplates, isLoading: isLoadingTemplates, templatesQuery } = useTemplates();
   const { toast } = useToast();
@@ -203,9 +203,11 @@ export function PaperGeneratorForm({ instituteId, isSuperAdmin, onSuccess }: Pap
     }
   }, [getTemplates, selectedInstituteId]);
 
-  // Load questions when subject changes
+  // Only set the filters when subject changes - don't call getQuestions directly
+  // This will trigger the questionsQuery to run via the React Query pattern
   useEffect(() => {
     if (subjectId && selectedInstituteId) {
+      // We only need to call setQuestionFilters here as that will trigger the query
       getQuestions({ instituteId: selectedInstituteId, subjectId });
     }
   }, [getQuestions, selectedInstituteId, subjectId]);
