@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState, ReactNode } from
 import { useToast } from "./use-toast";
 import { getCurrentUser, loginUser, logoutUser, registerUser, User, RegisterData } from "@/lib/auth";
 import { useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 
 interface AuthContextType {
   user: User | null;
@@ -16,24 +17,35 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
   const [, setLocation] = useLocation();
 
-  useEffect(() => {
-    const loadUser = async () => {
+  // Use React Query for fetching the current user
+  const { 
+    data: currentUser, 
+    isLoading,
+    error 
+  } = useQuery({
+    queryKey: ['/api/auth/user'],
+    queryFn: async () => {
       try {
-        const currentUser = await getCurrentUser();
-        setUser(currentUser);
+        return await getCurrentUser();
       } catch (error) {
         console.error("Error loading user:", error);
-      } finally {
-        setIsLoading(false);
+        return null;
       }
-    };
-
-    loadUser();
-  }, []);
+    },
+    staleTime: 300000, // 5 minutes
+    refetchOnWindowFocus: true,
+    retry: false,
+  });
+  
+  // Update user state when currentUser changes
+  useEffect(() => {
+    if (currentUser !== undefined) {
+      setUser(currentUser);
+    }
+  }, [currentUser]);
 
   const login = async (username: string, password: string) => {
     try {

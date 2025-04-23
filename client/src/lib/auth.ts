@@ -51,10 +51,28 @@ export async function logoutUser(): Promise<void> {
 
 export async function getCurrentUser(): Promise<User | null> {
   try {
-    const response = await apiRequest("GET", "/api/auth/user");
+    console.log("Making GET request to: /api/auth/user");
+    const response = await fetch("/api/auth/user", {
+      method: "GET",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    
+    if (response.status === 401) {
+      console.log("User not authenticated (401 Unauthorized)");
+      return null;
+    }
+    
+    if (!response.ok) {
+      throw new Error(`HTTP error! Status: ${response.status}`);
+    }
+    
     const data = await response.json();
     return data.user;
   } catch (error) {
+    console.error("API request error:", error);
     return null;
   }
 }
