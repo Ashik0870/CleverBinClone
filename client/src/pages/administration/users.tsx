@@ -49,7 +49,8 @@ import { Loader2 } from "lucide-react";
 
 interface UsersPageProps {}
 
-export const userSchema = z.object({
+// Using const userSchema form to avoid fast refresh issues
+const userSchemaForm = z.object({
   name: z.string().min(2, {
     message: "Name must be at least 2 characters.",
   }),
@@ -71,70 +72,97 @@ export const userSchema = z.object({
   isActive: z.boolean().default(true),
 });
 
-export type UserFormValues = z.infer<typeof userSchema>;
+export type UserFormValues = z.infer<typeof userSchemaForm>;
 
 export default function UsersPage({}: UsersPageProps) {
   const { toast } = useToast();
   const { user } = useAuth();
-  const [users, setUsers] = useState<any[]>([
-    {
-      id: 1,
-      name: "Super Admin",
-      username: "superadmin",
-      email: "superadmin@example.com",
-      instituteId: null,
-      role: USER_ROLES.SUPER_ADMIN,
-      isActive: true,
-      createdAt: "2023-07-12T10:00:00Z",
-    },
-    {
-      id: 2,
-      name: "Demo Institute Admin",
-      username: "instituteadmin",
-      email: "admin@demoinstitute.edu",
-      instituteId: 1,
-      role: USER_ROLES.INSTITUTE_ADMIN,
-      isActive: true,
-      createdAt: "2023-07-12T10:05:00Z",
-    },
-    {
-      id: 3,
-      name: "Physics Teacher",
-      username: "faculty1",
-      email: "physics@demoinstitute.edu",
-      instituteId: 1,
-      role: USER_ROLES.FACULTY,
-      isActive: true,
-      createdAt: "2023-07-12T10:10:00Z",
-    },
-    {
-      id: 4,
-      name: "Science Reviewer",
-      username: "reviewer1",
-      email: "reviewer@demoinstitute.edu",
-      instituteId: 1,
-      role: USER_ROLES.REVIEWER,
-      isActive: true,
-      createdAt: "2023-07-12T10:15:00Z",
-    },
-    {
-      id: 5,
-      name: "Inactive User",
-      username: "inactiveuser",
-      email: "inactive@demoinstitute.edu",
-      instituteId: 1,
-      role: USER_ROLES.FACULTY,
-      isActive: false,
-      createdAt: "2023-07-12T10:20:00Z",
-    },
-  ]);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<any>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [selectedInstitute, setSelectedInstitute] = useState<number | null>(null);
+  
+  // Fetch institutes (for institute selection dropdown)
+  const { data: institutesData, isLoading: isLoadingInstitutes } = useQuery({
+    queryKey: ['/api/institutes'],
+    queryFn: async () => {
+      const res = await fetch('/api/institutes');
+      if (!res.ok) throw new Error('Failed to fetch institutes');
+      const data = await res.json();
+      return data.institutes || [];
+    },
+    enabled: user?.role === USER_ROLES.SUPER_ADMIN,
+  });
+  
+  // Fetch users data
+  const { data: usersData, isLoading, error, refetch } = useQuery({
+    queryKey: ['/api/users'],
+    queryFn: async () => {
+      const res = await fetch('/api/users');
+      if (!res.ok) throw new Error('Failed to fetch users');
+      const data = await res.json();
+      return data.users || [];
+    },
+  });
+  
+  // Create user mutation
+  const createUserMutation = useMutation({
+    mutationFn: async (userData: UserFormValues) => {
+      const res = await apiRequest('POST', '/api/users', userData);
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.message || 'Failed to create user');
+      }
+      return await res.json();
+    },
+    onSuccess: () => {
+      setIsAddDialogOpen(false);
+      form.reset();
+      toast({
+        title: "Success",
+        description: "User created successfully",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/users'] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create user",
+        variant: "destructive",
+      });
+    },
+  });
+  
+  // Update user mutation
+  const updateUserMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: number, data: Partial<UserFormValues> }) => {
+      const res = await apiRequest('PATCH', `/api/users/${id}`, data);
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.message || 'Failed to update user');
+      }
+      return await res.json();
+    },
+    onSuccess: () => {
+      setIsEditDialogOpen(false);
+      setSelectedUser(null);
+      toast({
+        title: "Success",
+        description: "User updated successfully",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/users'] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update user",
+        variant: "destructive",
+      });
+    },
+  });
 
   const form = useForm<UserFormValues>({
-    resolver: zodResolver(userSchema),
+    resolver: zodResolver(userSchemaForm),
     defaultValues: {
       name: "",
       username: "",
@@ -142,75 +170,32 @@ export default function UsersPage({}: UsersPageProps) {
       password: "",
       role: USER_ROLES.FACULTY,
       isActive: true,
+      instituteId: user?.instituteId || undefined,
     },
   });
 
   const editForm = useForm<UserFormValues>({
-    resolver: zodResolver(userSchema.omit({ password: true })),
+    resolver: zodResolver(userSchemaForm.omit({ password: true })),
     defaultValues: {
       name: "",
       username: "",
       email: "",
       role: USER_ROLES.FACULTY,
       isActive: true,
+      instituteId: user?.instituteId || undefined,
     },
   });
 
   const onSubmit = async (data: UserFormValues) => {
-    try {
-      setIsSubmitting(true);
-      // Simulate API call
-      setTimeout(() => {
-        const newUser = {
-          id: users.length + 1,
-          ...data,
-          createdAt: new Date().toISOString(),
-        };
-        setUsers([...users, newUser]);
-        setIsAddDialogOpen(false);
-        form.reset();
-        setIsSubmitting(false);
-        toast({
-          title: "Success",
-          description: "User created successfully",
-        });
-      }, 1000);
-    } catch (error) {
-      setIsSubmitting(false);
-      toast({
-        title: "Error",
-        description: "Failed to create user",
-        variant: "destructive",
-      });
-    }
+    createUserMutation.mutate(data);
   };
 
   const onEdit = async (data: UserFormValues) => {
-    try {
-      setIsSubmitting(true);
-      // Simulate API call
-      setTimeout(() => {
-        const updatedUsers = users.map((user) =>
-          user.id === selectedUser.id ? { ...user, ...data } : user
-        );
-        setUsers(updatedUsers);
-        setIsEditDialogOpen(false);
-        editForm.reset();
-        setSelectedUser(null);
-        setIsSubmitting(false);
-        toast({
-          title: "Success",
-          description: "User updated successfully",
-        });
-      }, 1000);
-    } catch (error) {
-      setIsSubmitting(false);
-      toast({
-        title: "Error",
-        description: "Failed to update user",
-        variant: "destructive",
-      });
-    }
+    if (!selectedUser) return;
+    updateUserMutation.mutate({
+      id: selectedUser.id,
+      data
+    });
   };
 
   const handleEditClick = (user: any) => {
@@ -221,6 +206,7 @@ export default function UsersPage({}: UsersPageProps) {
       email: user.email,
       role: user.role,
       isActive: user.isActive,
+      instituteId: user.instituteId,
     });
     setIsEditDialogOpen(true);
   };
@@ -251,6 +237,17 @@ export default function UsersPage({}: UsersPageProps) {
           [USER_ROLES.STUDENT]: "Student",
         };
         return <span>{roleLabels[role] || role}</span>;
+      },
+    },
+    {
+      accessorKey: "instituteId",
+      header: "Institute",
+      cell: ({ row }) => {
+        const instituteId = row.getValue("instituteId") as number | null;
+        if (!instituteId) return <span>N/A</span>;
+        
+        const institute = institutesData?.find(inst => inst.id === instituteId);
+        return <span>{institute?.name || `ID: ${instituteId}`}</span>;
       },
     },
     {
@@ -398,6 +395,49 @@ export default function UsersPage({}: UsersPageProps) {
                         </FormItem>
                       )}
                     />
+                    {/* Institute Selection for Super Admins */}
+                    {user?.role === USER_ROLES.SUPER_ADMIN && (
+                      <FormField
+                        control={form.control}
+                        name="instituteId"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Institute</FormLabel>
+                            <Select
+                              onValueChange={(value) => field.onChange(Number(value))}
+                              value={field.value?.toString()}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select an institute" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {isLoadingInstitutes ? (
+                                  <div className="flex items-center justify-center p-2">
+                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                  </div>
+                                ) : (
+                                  institutesData?.map((institute) => (
+                                    <SelectItem
+                                      key={institute.id}
+                                      value={institute.id.toString()}
+                                    >
+                                      {institute.name}
+                                    </SelectItem>
+                                  ))
+                                )}
+                              </SelectContent>
+                            </Select>
+                            <FormDescription>
+                              Select the institute this user belongs to
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    )}
+
                     <FormField
                       control={form.control}
                       name="isActive"
@@ -418,8 +458,8 @@ export default function UsersPage({}: UsersPageProps) {
                         </FormItem>
                       )}
                     />
-                    <Button type="submit" disabled={isSubmitting}>
-                      {isSubmitting ? "Creating..." : "Create User"}
+                    <Button type="submit" disabled={createUserMutation.isPending}>
+                      {createUserMutation.isPending ? "Creating..." : "Create User"}
                     </Button>
                   </form>
                 </Form>
@@ -436,7 +476,17 @@ export default function UsersPage({}: UsersPageProps) {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <DataTable columns={columns} data={users} />
+                {isLoading ? (
+                  <div className="flex items-center justify-center h-64">
+                    <Loader2 className="h-8 w-8 animate-spin text-border" />
+                  </div>
+                ) : error ? (
+                  <div className="flex items-center justify-center h-64">
+                    <p className="text-red-500">Error loading users: {error.message}</p>
+                  </div>
+                ) : (
+                  <DataTable columns={columns} data={usersData || []} />
+                )}
               </CardContent>
             </Card>
           </div>
@@ -529,6 +579,49 @@ export default function UsersPage({}: UsersPageProps) {
                       </FormItem>
                     )}
                   />
+                  {/* Institute Selection for Super Admins */}
+                  {user?.role === USER_ROLES.SUPER_ADMIN && (
+                    <FormField
+                      control={editForm.control}
+                      name="instituteId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Institute</FormLabel>
+                          <Select
+                            onValueChange={(value) => field.onChange(Number(value))}
+                            value={field.value?.toString()}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select an institute" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {isLoadingInstitutes ? (
+                                <div className="flex items-center justify-center p-2">
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                </div>
+                              ) : (
+                                institutesData?.map((institute) => (
+                                  <SelectItem
+                                    key={institute.id}
+                                    value={institute.id.toString()}
+                                  >
+                                    {institute.name}
+                                  </SelectItem>
+                                ))
+                              )}
+                            </SelectContent>
+                          </Select>
+                          <FormDescription>
+                            Select the institute this user belongs to
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
+                  
                   <FormField
                     control={editForm.control}
                     name="isActive"
