@@ -1,5 +1,5 @@
 import { Router, Request, Response } from "express";
-import { eq } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { db } from "./db";
 import { storage } from "./storage";
 import { 
@@ -91,7 +91,7 @@ router.get("/student/papers/:id", async (req: Request, res: Response) => {
     })
     .from(questions)
     .where(eq(questions.instituteId, student.instituteId))
-    .where(questionIds.length > 0 ? db.inArray(questions.id, questionIds) : db.sql`FALSE`);
+    .where(questionIds.length > 0 ? inArray(questions.id, questionIds) : sql`FALSE`);
     
     // Map questions with section and order info
     const questionsWithMetadata = paperQuestions.map(pq => {
@@ -333,7 +333,7 @@ router.post("/student/attempts/:id/submit", async (req: Request, res: Response) 
     // Get all questions with correct answers
     const questionDetails = await db.select()
       .from(questions)
-      .where(questionIds.length > 0 ? db.inArray(questions.id, questionIds) : db.sql`FALSE`);
+      .where(questionIds.length > 0 ? inArray(questions.id, questionIds) : sql`FALSE`);
       
     // Map questions by ID for easier lookup
     const questionsById = Object.fromEntries(
@@ -454,7 +454,7 @@ router.get("/student/attempts", async (req: Request, res: Response) => {
     // Get paper details for each attempt
     const paperIds = [...new Set(attempts.map(a => a.paperId))];
     const papers = paperIds.length > 0 ? 
-      await db.select().from(questionPapers).where(db.inArray(questionPapers.id, paperIds)) : 
+      await db.select().from(questionPapers).where(inArray(questionPapers.id, paperIds)) : 
       [];
     
     // Map attempts with paper details
