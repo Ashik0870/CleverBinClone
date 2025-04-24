@@ -19,6 +19,7 @@ import { nanoid } from "nanoid";
 import { studentRouter } from "./student-routes";
 import { analyticsRouter } from "./analytics-routes";
 import { authRouter } from "./auth-routes";
+import { facultyRouter } from "./faculty-routes";
 import bcrypt from "bcrypt";
 
 // Helper function to log activity

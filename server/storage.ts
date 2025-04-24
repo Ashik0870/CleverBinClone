@@ -6,7 +6,8 @@ import {
   type Question, type InsertQuestion, type QuestionPaper, type InsertQuestionPaper,
   type PaperTemplate, type InsertPaperTemplate, type PaperQuestion, type InsertPaperQuestion,
   type Activity, type InsertActivity, users, USER_ROLES, studentAttempts, studentResponses,
-  type StudentAttempt, type InsertStudentAttempt, type StudentResponse, type InsertStudentResponse
+  type StudentAttempt, type InsertStudentAttempt, type StudentResponse, type InsertStudentResponse,
+  facultySubjectAssignments, type FacultySubjectAssignment, type InsertFacultySubjectAssignment
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, inArray } from "drizzle-orm";
@@ -22,6 +23,12 @@ export interface IStorage {
   createUser(user: InsertUser): Promise<User>;
   updateUser(id: number, userData: Partial<User>): Promise<User | undefined>;
   listUsers(instituteId?: number): Promise<User[]>;
+  
+  // Faculty subject assignments
+  assignSubjectToFaculty(assignment: InsertFacultySubjectAssignment): Promise<FacultySubjectAssignment>;
+  removeFacultySubjectAssignment(id: number): Promise<void>;
+  getFacultySubjectAssignments(userId: number): Promise<FacultySubjectAssignment[]>;
+  getSubjectFacultyAssignments(subjectId: number): Promise<FacultySubjectAssignment[]>;
   
   // Institute methods
   getInstitute(id: number): Promise<Institute | undefined>;
@@ -124,6 +131,28 @@ export class DatabaseStorage implements IStorage {
       query = query.where(eq(users.instituteId, instituteId));
     }
     return query;
+  }
+  
+  // Faculty Subject Assignment methods
+  async assignSubjectToFaculty(assignment: InsertFacultySubjectAssignment): Promise<FacultySubjectAssignment> {
+    const [result] = await db.insert(facultySubjectAssignments).values(assignment).returning();
+    return result;
+  }
+  
+  async removeFacultySubjectAssignment(id: number): Promise<void> {
+    await db.delete(facultySubjectAssignments).where(eq(facultySubjectAssignments.id, id));
+  }
+  
+  async getFacultySubjectAssignments(userId: number): Promise<FacultySubjectAssignment[]> {
+    return db.select()
+      .from(facultySubjectAssignments)
+      .where(eq(facultySubjectAssignments.userId, userId));
+  }
+  
+  async getSubjectFacultyAssignments(subjectId: number): Promise<FacultySubjectAssignment[]> {
+    return db.select()
+      .from(facultySubjectAssignments)
+      .where(eq(facultySubjectAssignments.subjectId, subjectId));
   }
 
   // Institute methods

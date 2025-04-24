@@ -350,3 +350,21 @@ export type InsertStudentAttempt = z.infer<typeof insertStudentAttemptSchema>;
 
 export type StudentResponse = typeof studentResponses.$inferSelect;
 export type InsertStudentResponse = z.infer<typeof insertStudentResponseSchema>;
+
+// Faculty Subject Assignment table
+export const facultySubjectAssignments = pgTable("faculty_subject_assignments", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  subjectId: integer("subject_id").notNull().references(() => subjects.id),
+  instituteId: integer("institute_id").notNull().references(() => institutes.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  createdBy: integer("created_by").references(() => users.id),
+});
+
+export const insertFacultySubjectAssignmentSchema = createInsertSchema(facultySubjectAssignments).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type FacultySubjectAssignment = typeof facultySubjectAssignments.$inferSelect;
+export type InsertFacultySubjectAssignment = z.infer<typeof insertFacultySubjectAssignmentSchema>;
