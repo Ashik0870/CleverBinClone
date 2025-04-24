@@ -23,6 +23,7 @@ import StudentPerformance from "./pages/analytics/student-performance";
 import UsersAdministration from "./pages/administration/users";
 import InstitutesAdministration from "./pages/administration/institutes";
 import SettingsAdministration from "./pages/administration/settings";
+import FacultyAssignmentsPage from "./pages/administration/faculty-assignments";
 import ApiTest from "./pages/api-test";
 import StudentDashboard from "./pages/student/dashboard";
 import StudentPaper from "./pages/student/paper";
@@ -63,6 +64,7 @@ function Router() {
       <AdminRoute path="/administration/users" component={UsersAdministration} />
       <AdminRoute path="/administration/institutes" component={InstitutesAdministration} />
       <AdminRoute path="/administration/settings" component={SettingsAdministration} />
+      <AdminRoute path="/administration/faculty-assignments" component={FacultyAssignmentsPage} />
       
       {/* Testing Route */}
       <Route path="/api-test" component={ApiTest} />

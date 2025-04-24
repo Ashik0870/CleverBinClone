@@ -51,6 +51,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Register auth public routes (password reset, etc.)
   app.use("/api", authRouter);
+  
+  // Register faculty-subject assignment routes
+  app.use("/api", facultyRouter);
 
   // Authentication Routes
   // Create a more direct login endpoint implementation
