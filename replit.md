@@ -1,0 +1,118 @@
+# Question Paper Generator (QPG) System
+
+## Overview
+
+The Question Paper Generator (QPG) is a comprehensive full-stack web application designed for educational institutions to create, manage, and administer question papers and assessments. The system supports multiple user roles including students, faculty, administrators, and super administrators, providing role-based access to different features and functionalities.
+
+## System Architecture
+
+### Technology Stack
+- **Frontend**: React 18 with TypeScript, Vite for build tooling
+- **Backend**: Express.js with TypeScript
+- **Database**: PostgreSQL with Drizzle ORM
+- **Authentication**: Passport.js with session-based authentication
+- **UI Framework**: shadcn/ui components with Tailwind CSS
+- **Testing**: Jest with React Testing Library
+- **Deployment**: Replit with auto-scaling deployment
+
+### Database Architecture
+The system uses PostgreSQL as the primary database with a well-structured schema that includes:
+- Multi-tenant architecture with institute-based data isolation
+- Comprehensive user management with role-based access control
+- Question bank management with hierarchical organization (subjects → chapters → topics)
+- Paper generation and template management
+- Student assessment and analytics tracking
+
+## Key Components
+
+### Frontend Architecture
+- **React Router**: wouter for client-side routing
+- **State Management**: TanStack Query (React Query) for server state management
+- **Form Handling**: React Hook Form with Zod validation
+- **UI Components**: Modular component library based on shadcn/ui
+- **Authentication**: Custom authentication hooks with session management
+
+### Backend Architecture
+- **API Structure**: RESTful API with Express.js routers
+- **Authentication Middleware**: Passport.js with local strategy
+- **Database Layer**: Drizzle ORM with type-safe queries
+- **Session Management**: Express sessions with memory store
+- **File Handling**: PDF generation with Puppeteer
+
+### User Roles and Permissions
+1. **Super Admin**: System-wide access and management
+2. **Institute Admin**: Institute-level administration
+3. **Faculty**: Question creation and paper management
+4. **Reviewer**: Question review and approval
+5. **Student**: Assessment taking and result viewing
+
+## Data Flow
+
+### Authentication Flow
+1. User submits credentials via login form
+2. Passport.js validates against database
+3. Session established with role-based permissions
+4. Protected routes enforce access control
+
+### Question Management Flow
+1. Faculty creates questions with hierarchical categorization
+2. Questions stored with metadata (difficulty, type, marks)
+3. Template-based paper generation with configurable distributions
+4. Review and approval workflow for quality control
+
+### Assessment Flow
+1. Students access approved papers
+2. Timed attempts with auto-save functionality
+3. Response collection and validation
+4. Automated scoring and analytics generation
+
+## External Dependencies
+
+### Core Dependencies
+- **@neondatabase/serverless**: PostgreSQL database connectivity
+- **drizzle-orm**: Type-safe ORM for database operations
+- **express**: Web application framework
+- **passport**: Authentication middleware
+- **bcrypt**: Password hashing
+- **puppeteer**: PDF generation for question papers
+
+### Frontend Dependencies
+- **@tanstack/react-query**: Server state management
+- **@radix-ui/***: Accessible UI primitives
+- **react-hook-form**: Form state management
+- **zod**: Schema validation
+- **recharts**: Data visualization
+
+### Development Dependencies
+- **jest**: Testing framework
+- **@testing-library/react**: React component testing utilities
+- **typescript**: Type checking
+- **vite**: Build tool and development server
+
+## Deployment Strategy
+
+### Production Build Process
+1. Frontend assets built with Vite to `dist/public`
+2. Backend compiled with esbuild to `dist/index.js`
+3. Database migrations applied via Drizzle Kit
+4. Static assets served by Express in production
+
+### Environment Configuration
+- **Development**: Vite dev server with Express API
+- **Production**: Single Express server serving static assets and API
+- **Database**: PostgreSQL with connection pooling
+- **Session Store**: Memory store (production should use Redis)
+
+### Scaling Considerations
+- Stateless backend design for horizontal scaling
+- Database connection pooling for concurrent requests
+- Session store should be externalized for multi-instance deployment
+
+## Changelog
+
+Changelog:
+- June 21, 2025. Initial setup
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
