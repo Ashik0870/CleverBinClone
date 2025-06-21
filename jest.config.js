@@ -1,10 +1,10 @@
-module.exports = {
-  preset: 'ts-jest',
+export default {
+  preset: 'ts-jest/presets/default-esm',
   testEnvironment: 'node',
   roots: ['<rootDir>/tests'],
   testMatch: ['**/__tests__/**/*.ts', '**/?(*.)+(spec|test).ts'],
   transform: {
-    '^.+\\.ts$': 'ts-jest',
+    '^.+\\.ts$': ['ts-jest', { useESM: true }],
   },
   collectCoverageFrom: [
     'server/**/*.ts',
@@ -16,5 +16,6 @@ module.exports = {
   moduleNameMapping: {
     '^@shared/(.*)$': '<rootDir>/shared/$1',
   },
+  extensionsToTreatAsEsm: ['.ts'],
   testTimeout: 30000,
 };
