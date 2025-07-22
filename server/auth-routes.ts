@@ -46,14 +46,28 @@ router.post("/auth/request-reset", async (req: Request, res: Response) => {
       })
       .where(eq(users.id, user.id));
     
-    // In a real application, you would send an email with the reset link
-    // For this example, we'll just return the token directly
-    console.log(`Reset token for ${email}: ${resetToken}`);
+    // Send password reset email
+    try {
+      const { emailService } = await import('./email-service');
+      const resetLink = `${process.env.APP_URL || 'http://localhost:5000'}/auth/reset-password?token=${resetToken}&email=${encodeURIComponent(email)}`;
+      
+      const emailSent = await emailService.sendPasswordResetEmail(email, resetLink, user.name);
+      
+      if (emailSent) {
+        console.log(`Password reset email sent to ${email}`);
+      } else {
+        console.log(`Failed to send password reset email to ${email}`);
+      }
+    } catch (emailError) {
+      console.error('Error sending password reset email:', emailError);
+    }
     
     return res.status(200).json({
       message: "If a user with that email exists, a password reset link has been sent.",
       // Only include this in development for testing
-      resetLink: `/auth/reset-password?token=${resetToken}&email=${encodeURIComponent(email)}`
+      ...(process.env.NODE_ENV === 'development' && {
+        resetLink: `/auth/reset-password?token=${resetToken}&email=${encodeURIComponent(email)}`
+      })
     });
   } catch (error) {
     console.error("Error requesting password reset:", error);

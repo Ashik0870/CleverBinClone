@@ -20,6 +20,7 @@ import { studentRouter } from "./student-routes";
 import { analyticsRouter } from "./analytics-routes";
 import { authRouter } from "./auth-routes";
 import { facultyRouter } from "./faculty-routes";
+import { notificationRouter } from "./notification-routes";
 import bcrypt from "bcrypt";
 
 // Helper function to log activity
@@ -54,6 +55,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Register faculty-subject assignment routes
   app.use("/api", facultyRouter);
+  
+  // Register notification routes
+  app.use("/api", notificationRouter);
 
   // Authentication Routes
   // Create a more direct login endpoint implementation
