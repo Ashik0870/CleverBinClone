@@ -59,6 +59,7 @@ export default function GlobalEmailSettings() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [testStatus, setTestStatus] = useState<'idle' | 'testing' | 'success' | 'error'>('idle');
+  const [sendTestStatus, setSendTestStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
 
   // Load existing settings
   useEffect(() => {
@@ -128,6 +129,36 @@ export default function GlobalEmailSettings() {
       toast({
         title: 'Test Failed',
         description: 'Unable to test email connection.',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const sendTestEmail = async () => {
+    setSendTestStatus('sending');
+    try {
+      const response = await apiRequest('POST', '/api/email-settings/send-test-email', { testEmail: settings.testEmail });
+      const result = await response.json();
+      
+      if (result.success) {
+        setSendTestStatus('success');
+        toast({
+          title: 'Test Email Sent',
+          description: result.message,
+        });
+      } else {
+        setSendTestStatus('error');
+        toast({
+          title: 'Failed to Send Test Email',
+          description: result.message || 'Unable to send test email.',
+          variant: 'destructive',
+        });
+      }
+    } catch (error) {
+      setSendTestStatus('error');
+      toast({
+        title: 'Send Failed',
+        description: 'Unable to send test email.',
         variant: 'destructive',
       });
     }
@@ -342,6 +373,38 @@ export default function GlobalEmailSettings() {
                 <div className="flex items-center text-red-600 text-sm">
                   <AlertCircle className="h-4 w-4 mr-2" />
                   Connection failed
+                </div>
+              )}
+
+              <Button 
+                onClick={sendTestEmail} 
+                disabled={sendTestStatus === 'sending' || !settings.testEmail}
+                variant="outline"
+              >
+                {sendTestStatus === 'sending' ? (
+                  <>
+                    <Mail className="h-4 w-4 mr-2 animate-spin" />
+                    Sending...
+                  </>
+                ) : (
+                  <>
+                    <Mail className="h-4 w-4 mr-2" />
+                    Send Test Email
+                  </>
+                )}
+              </Button>
+
+              {sendTestStatus === 'success' && (
+                <div className="flex items-center text-green-600 text-sm">
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  Test email sent successfully
+                </div>
+              )}
+
+              {sendTestStatus === 'error' && (
+                <div className="flex items-center text-red-600 text-sm">
+                  <AlertCircle className="h-4 w-4 mr-2" />
+                  Failed to send test email
                 </div>
               )}
             </div>

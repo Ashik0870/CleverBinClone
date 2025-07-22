@@ -166,6 +166,86 @@ export class EmailSettingsService {
     }
   }
 
+  // Send test email
+  async sendTestEmail(instituteId?: number, testEmailAddress?: string): Promise<{ success: boolean; message: string }> {
+    try {
+      const settings = await this.getEffectiveEmailSettings(instituteId);
+      
+      if (!settings) {
+        return { success: false, message: 'No email settings configured' };
+      }
+
+      const { emailService } = await import('./email-service');
+      
+      // Update email service configuration
+      const config: any = {
+        host: settings.smtpHost || 'smtp.gmail.com',
+        port: settings.smtpPort || 587,
+        secure: settings.smtpPort === 465,
+        auth: {
+          user: settings.smtpUser || '',
+          pass: settings.smtpPassword || ''
+        }
+      };
+      
+      if (settings.smtpHost === 'smtp.gmail.com') {
+        config.secure = false;
+        config.requireTLS = true;
+        config.tls = {
+          ciphers: 'SSLv3'
+        };
+      }
+      
+      emailService.updateConfiguration(config);
+
+      // Send test email
+      const recipient = testEmailAddress || settings.testEmail || settings.fromEmail;
+      if (!recipient) {
+        return { success: false, message: 'No test email address configured' };
+      }
+
+      const testEmailResult = await emailService.sendEmail({
+        to: recipient,
+        from: `${settings.fromName || 'QPG System'} <${settings.fromEmail}>`,
+        subject: 'QPG Email Test - Configuration Successful',
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <div style="background: #3b82f6; color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0;">
+              <h1 style="margin: 0;">Email Test Successful!</h1>
+            </div>
+            <div style="background: #f9fafb; padding: 30px; border-radius: 0 0 8px 8px; border: 1px solid #e5e7eb;">
+              <p>Congratulations! Your QPG email configuration is working correctly.</p>
+              <div style="background: white; padding: 15px; border-radius: 6px; border-left: 4px solid #10b981; margin: 20px 0;">
+                <p style="margin: 0; color: #059669;"><strong>✓ SMTP Connection: Success</strong></p>
+                <p style="margin: 5px 0 0 0; font-size: 14px; color: #6b7280;">
+                  Server: ${settings.smtpHost}<br>
+                  Port: ${settings.smtpPort}<br>
+                  From: ${settings.fromEmail}
+                </p>
+              </div>
+              <p style="margin-bottom: 0;">Your Question Paper Generator system is now ready to send automated notifications and emails to users.</p>
+            </div>
+            <div style="text-align: center; margin-top: 20px; font-size: 12px; color: #6b7280;">
+              <p>This is an automated test message from your QPG system.</p>
+            </div>
+          </div>
+        `
+      });
+
+      if (testEmailResult.success) {
+        return { success: true, message: `Test email sent successfully to ${recipient}` };
+      } else {
+        return { success: false, message: testEmailResult.message || 'Failed to send test email' };
+      }
+    } catch (error) {
+      console.error('Error sending test email:', error);
+      return { 
+        success: false, 
+        message: error instanceof Error ? error.message : 'Failed to send test email' 
+      };
+    }
+  }
+
   // Email templates
   async getEmailTemplates(instituteId?: number) {
     if (instituteId) {

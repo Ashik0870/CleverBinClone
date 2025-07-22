@@ -114,6 +114,7 @@ Changelog:
 - June 21, 2025. Initial setup
 - June 21, 2025. Comprehensive unit test suite completed with 16 test files covering 1,017 test cases across all system components
 - January 22, 2025. Completed comprehensive email notification system with Nodemailer integration, HTML templates, admin interface, and automated welcome/paper notification emails
+- January 22, 2025. Fixed Gmail SMTP connection issues and added "Send Test Email" functionality for verifying email delivery, with proper SSL/STARTTLS configuration
 
 ## User Preferences
 

@@ -65,4 +65,19 @@ router.post('/test-connection', async (req, res) => {
   }
 });
 
+// Send test email
+router.post('/send-test-email', async (req, res) => {
+  try {
+    const { instituteId, testEmail } = req.body;
+    const result = await emailSettingsService.sendTestEmail(instituteId, testEmail);
+    res.json(result);
+  } catch (error) {
+    console.error('Error sending test email:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'Failed to send test email' 
+    });
+  }
+});
+
 export { router as emailSettingsRouter };
