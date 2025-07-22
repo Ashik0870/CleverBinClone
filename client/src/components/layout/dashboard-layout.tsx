@@ -30,7 +30,7 @@ export function DashboardLayout({
   }
 
   return (
-    <div className="h-screen flex overflow-hidden bg-neutral-50">
+    <div className="h-screen flex overflow-hidden bg-background transition-colors duration-300">
       {/* Mobile sidebar */}
       {sidebarOpen && (
         <div className="fixed inset-0 flex z-40 md:hidden">

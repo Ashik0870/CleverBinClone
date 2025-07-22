@@ -5,7 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BookOpen, FileText, FilePlus, Layers, Clock, Activity, Users, Building2, UserCheck, Mail, Settings } from "lucide-react";
+import { BookOpen, FileText, FilePlus, Layers, Clock, Activity, Users, Building2, UserCheck, Mail, Settings, TrendingUp, Database, Target, Award } from "lucide-react";
+import { GradientCard } from "@/components/ui/gradient-card";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { useDashboard, useAnalytics } from "@/hooks/use-dashboard";
 import { useInstitutes } from "@/hooks/use-institutes";
@@ -26,8 +28,15 @@ import {
   Cell,
 } from "recharts";
 
-// Colors for charts
-const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884d8", "#82ca9d"];
+// Enhanced colors for charts with theme support
+const COLORS = [
+  "hsl(262, 83%, 58%)", // Purple
+  "hsl(196, 93%, 49%)", // Blue  
+  "hsl(142, 76%, 36%)", // Green
+  "hsl(45, 93%, 47%)",  // Yellow
+  "hsl(0, 84%, 60%)",   // Red
+  "hsl(280, 100%, 70%)" // Pink
+];
 
 const Dashboard = () => {
   const { user } = useAuth();
@@ -153,30 +162,30 @@ const Dashboard = () => {
       {
         title: "Subjects",
         value: dashboardData?.counts.subjects || 0,
-        icon: <BookOpen className="h-5 w-5" />,
+        icon: BookOpen,
         link: "/subjects",
-        color: "bg-blue-500",
+        description: "Total subjects",
       },
       {
         title: "Questions",
         value: dashboardData?.counts.questions || 0,
-        icon: <FileText className="h-5 w-5" />,
+        icon: Database,
         link: "/question-bank",
-        color: "bg-green-500",
+        description: "Question bank",
       },
       {
         title: "Papers",
         value: dashboardData?.counts.papers || 0,
-        icon: <FilePlus className="h-5 w-5" />,
+        icon: FileText,
         link: "/paper-generator",
-        color: "bg-amber-500",
+        description: "Generated papers",
       },
       {
         title: "Templates",
         value: dashboardData?.counts.templates || 0,
-        icon: <Layers className="h-5 w-5" />,
+        icon: Layers,
         link: "/templates",
-        color: "bg-purple-500",
+        description: "Paper templates",
       },
     ];
 
@@ -185,31 +194,27 @@ const Dashboard = () => {
       summaryCards.push({
         title: "Email Settings",
         value: "Configure",
-        icon: <Mail className="h-5 w-5" />,
+        icon: Mail,
         link: "/administration/email-notifications",
-        color: "bg-blue-500",
+        description: "Notification setup",
       });
     }
 
+    const gradients = ["primary", "secondary", "accent", "warm", "cool", "success"] as const;
+    
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        {summaryCards.map((card) => (
-          <Card key={card.title} className="border-solid hover:shadow-md transition-shadow">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-lg flex items-center gap-2">
-                <span className={`p-2 rounded-md text-white ${card.color}`}>{card.icon}</span>
-                {card.title}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-3xl font-bold">{card.value}</p>
-            </CardContent>
-            <CardFooter>
-              <Button variant="ghost" asChild>
-                <Link to={card.link}>View Details</Link>
-              </Button>
-            </CardFooter>
-          </Card>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        {summaryCards.map((card, index) => (
+          <Link key={card.title} to={card.link}>
+            <GradientCard
+              title={card.title}
+              value={card.value}
+              icon={card.icon}
+              gradient={gradients[index % gradients.length]}
+              className="cursor-pointer"
+              description={card.description}
+            />
+          </Link>
         ))}
       </div>
     );
@@ -243,27 +248,35 @@ const Dashboard = () => {
     const activities = dashboardData?.recentActivities || [];
 
     return (
-      <Card>
+      <Card className="card-hover">
         <CardHeader>
-          <CardTitle className="text-xl flex items-center gap-2">
-            <Activity className="h-5 w-5" /> Recent Activities
+          <CardTitle className="text-xl flex items-center gap-2 text-foreground">
+            <div className="p-2 rounded-lg bg-gradient-to-r from-purple-500 to-blue-500 text-white">
+              <Activity className="h-5 w-5" />
+            </div>
+            Recent Activities
           </CardTitle>
         </CardHeader>
         <CardContent>
           {activities.length === 0 ? (
-            <p className="text-muted-foreground text-center py-4">No recent activities</p>
+            <div className="text-center py-8">
+              <div className="mx-auto w-12 h-12 bg-muted rounded-full flex items-center justify-center mb-4">
+                <Clock className="h-6 w-6 text-muted-foreground" />
+              </div>
+              <p className="text-muted-foreground">No recent activities</p>
+            </div>
           ) : (
             <div className="space-y-4">
-              {activities.map((activity) => (
-                <div key={activity.id} className="flex items-start space-x-4">
-                  <div className="bg-primary/10 rounded-full p-2 text-primary">
-                    <Activity className="h-5 w-5" />
+              {activities.map((activity, index) => (
+                <div key={activity.id} className="flex items-start space-x-4 p-3 rounded-lg hover:bg-muted/50 transition-colors">
+                  <div className={`rounded-full p-2 text-white ${index % 2 === 0 ? 'bg-gradient-to-r from-purple-500 to-blue-500' : 'bg-gradient-to-r from-green-500 to-blue-500'}`}>
+                    <Activity className="h-4 w-4" />
                   </div>
-                  <div>
-                    <p className="font-medium">
+                  <div className="flex-1">
+                    <p className="font-medium text-foreground">
                       {activity.action}
                     </p>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-sm text-muted-foreground mt-1">
                       {activity.timestamp ? format(new Date(activity.timestamp), "MMM d, yyyy 'at' h:mm a") : 'Unknown date'}
                     </p>
                   </div>
@@ -301,23 +314,31 @@ const Dashboard = () => {
     const papers = dashboardData?.recentPapers || [];
 
     return (
-      <Card>
+      <Card className="card-hover">
         <CardHeader>
-          <CardTitle className="text-xl flex items-center gap-2">
-            <FilePlus className="h-5 w-5" /> Recent Question Papers
+          <CardTitle className="text-xl flex items-center gap-2 text-foreground">
+            <div className="p-2 rounded-lg bg-gradient-to-r from-green-500 to-blue-500 text-white">
+              <FilePlus className="h-5 w-5" />
+            </div>
+            Recent Question Papers
           </CardTitle>
         </CardHeader>
         <CardContent>
           {papers.length === 0 ? (
-            <p className="text-muted-foreground text-center py-4">No recent papers</p>
+            <div className="text-center py-8">
+              <div className="mx-auto w-12 h-12 bg-muted rounded-full flex items-center justify-center mb-4">
+                <FileText className="h-6 w-6 text-muted-foreground" />
+              </div>
+              <p className="text-muted-foreground">No recent papers</p>
+            </div>
           ) : (
             <div className="space-y-4">
-              {papers.map((paper) => (
-                <div key={paper.id} className="border-b border-border pb-3 last:border-0 last:pb-0">
+              {papers.map((paper, index) => (
+                <div key={paper.id} className="p-3 rounded-lg hover:bg-muted/50 transition-colors border-l-4 border-primary/30">
                   <Link to={`/paper-generator/${paper.id}`}>
-                    <p className="font-medium hover:text-primary">{paper.title}</p>
+                    <p className="font-medium hover:text-primary transition-colors">{paper.title}</p>
                   </Link>
-                  <div className="flex justify-between items-center mt-1">
+                  <div className="flex justify-between items-center mt-2">
                     <p className="text-sm text-muted-foreground">
                       {paper.createdAt ? format(new Date(paper.createdAt), "MMM d, yyyy") : 'Unknown date'}
                     </p>
