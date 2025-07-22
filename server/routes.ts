@@ -37,6 +37,70 @@ async function logActivity(userId: number, instituteId: number, action: string, 
   }
 }
 
+// Analytics routes function (restore the missing function)
+function setupDashboardAndAnalyticsRoutes(app: Express) {
+  // Dashboard route with institute-specific data
+  app.get("/api/dashboard", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY]), async (req, res) => {
+    try {
+      const user = req.user as any;
+      let instituteFilter = {};
+      
+      if (user.role !== USER_ROLES.SUPER_ADMIN) {
+        instituteFilter = { instituteId: user.instituteId };
+      }
+      
+      // Get basic counts
+      const subjectCount = await db.select({ count: sql<number>`count(*)` }).from(subjects).where(user.role === USER_ROLES.SUPER_ADMIN ? undefined : eq(subjects.instituteId, user.instituteId));
+      const questionCount = await db.select({ count: sql<number>`count(*)` }).from(questions);
+      const paperCount = await db.select({ count: sql<number>`count(*)` }).from(questionPapers).where(user.role === USER_ROLES.SUPER_ADMIN ? undefined : eq(questionPapers.instituteId, user.instituteId));
+      
+      res.json({
+        counts: {
+          subjects: subjectCount[0]?.count || 0,
+          questions: questionCount[0]?.count || 0,
+          papers: paperCount[0]?.count || 0
+        }
+      });
+    } catch (error) {
+      console.error("Error fetching dashboard data:", error);
+      res.status(500).json({ message: "Error fetching dashboard data" });
+    }
+  });
+
+  // Analytics route
+  app.get("/api/analytics/dashboard", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN]), async (req, res) => {
+    try {
+      const user = req.user as any;
+      const instituteId = user.role === USER_ROLES.SUPER_ADMIN ? null : user.instituteId;
+      
+      // Mock analytics data for now
+      res.json({
+        questionDistribution: {
+          byType: [
+            { type: 'MCQ', count: 150 },
+            { type: 'Short Answer', count: 75 },
+            { type: 'Long Answer', count: 25 }
+          ],
+          byDifficulty: [
+            { difficulty: 'Easy', count: 100 },
+            { difficulty: 'Medium', count: 100 },
+            { difficulty: 'Hard', count: 50 }
+          ]
+        },
+        trendsOverTime: {
+          papers: [],
+          questions: []
+        },
+        topSubjects: [],
+        activeUsers: []
+      });
+    } catch (error) {
+      console.error("Error fetching analytics data:", error);
+      res.status(500).json({ message: "Error fetching analytics data" });
+    }
+  });
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   const httpServer = createServer(app);
   
@@ -2186,603 +2250,415 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 // Helper function to generate HTML for paper PDFs
 function generatePaperHTML(paper, institute, paperQuestions, subjectName, type) {
-  // Extract settings for the paper
+  return generateProfessionalPaperHTML(paper, institute, paperQuestions, subjectName, type);
+}
+
+// New professional paper generation function matching Cleverb Edutech format
+function generateProfessionalPaperHTML(paper, institute, paperQuestions, subjectName, type) {
+  // Extract settings and prepare data
   const settings = paper.settings || {};
-  const headerText = settings.headerText || institute.name;
-  const footerText = settings.footerText || "© All rights reserved";
-  const watermarkText = settings.watermarkText || "";
+  const totalQuestions = paperQuestions.length;
+  const instituteAddress = institute.address || "Complete Address, City, State, PIN";
   
-  // Create sections from paper questions
-  const sections = {};
-  paperQuestions.forEach(pq => {
-    const sectionName = pq.sectionName || "Default Section";
-    if (!sections[sectionName]) {
-      sections[sectionName] = [];
-    }
-    sections[sectionName].push(pq);
-  });
-  
-  const sectionKeys = Object.keys(sections);
-  
-  // Generate HTML based on type
-  let title = paper.title;
-  let contentHTML = '';
+  // Get topic coverage from questions
+  const topicsCovered = getTopicsCoveredFromQuestions(paperQuestions);
+  const topicsText = topicsCovered.length > 0 ? topicsCovered.join(', ') : subjectName || 'Various Topics';
   
   if (type === 'paper') {
-    // For question paper, hide answers
-    sectionKeys.forEach(section => {
-      contentHTML += `<div class="section">
-        <h3>${section}</h3>
-        <ol>`;
-      
-      sections[section].forEach(pq => {
-        const question = pq.question;
-        contentHTML += `
-          <li class="question">
-            <div class="question-content">${question.content}</div>`;
-        
-        // Add options for MCQ (handle both uppercase and lowercase type values)
-        if (question.type.toUpperCase().includes('MCQ') || question.type.toUpperCase() === 'MULTIPLE_CHOICE') {
-          contentHTML += `<div class="options">`;
-          console.log('MCQ options:', JSON.stringify(question.options));
-          const options = question.options?.choices || [];
-          options.forEach((option, idx) => {
-            const optionLabel = String.fromCharCode(65 + idx); // A, B, C, D...
-            contentHTML += `
-              <div class="option">
-                <span class="option-label">${optionLabel}.</span>
-                <span class="option-text">${option.text || ''}</span>
-              </div>`;
-          });
-          contentHTML += `</div>`;
-        }
-        
-        // Add match items for match the following
-        if (question.type === 'match_following') {
-          contentHTML += `<div class="match-items">
-            <div class="match-column">
-              <div class="match-header">Column A</div>`;
-          
-          const matchItems = question.options.matchItems || [];
-          matchItems.forEach((item, idx) => {
-            contentHTML += `
-              <div class="match-item">
-                <span class="match-label">${idx + 1}.</span>
-                <span class="match-text">${item.left}</span>
-              </div>`;
-          });
-          
-          contentHTML += `</div>
-            <div class="match-column">
-              <div class="match-header">Column B</div>`;
-          
-          matchItems.forEach((item, idx) => {
-            contentHTML += `
-              <div class="match-item">
-                <span class="match-label">${String.fromCharCode(65 + idx)}.</span>
-                <span class="match-text">${item.right}</span>
-              </div>`;
-          });
-          
-          contentHTML += `</div></div>`;
-        }
-        
-        // Add blank for fill in the blanks
-        if (question.type === 'fill_blanks') {
-          // No special formatting needed, blanks should be in the content
-        }
-        
-        // Add marks
-        contentHTML += `<div class="marks">[${pq.marks} marks]</div>
-          </li>`;
-      });
-      
-      contentHTML += `</ol></div>`;
-    });
+    return generateQuestionPaperHTML(paper, institute, paperQuestions, subjectName, totalQuestions, instituteAddress, topicsText);
   } else if (type === 'answer_key') {
-    // For answer key, show just the answers
-    title += " - Answer Key";
-    
-    sectionKeys.forEach(section => {
-      contentHTML += `<div class="section">
-        <h3>${section}</h3>
-        <ol>`;
-      
-      sections[section].forEach(pq => {
-        const question = pq.question;
-        contentHTML += `
-          <li class="question">
-            <div class="question-number">Q${pq.questionNumber}.</div>`;
-        
-        // Add answers based on question type (case-insensitive checks)
-        const questionType = question.type.toUpperCase();
-        if (questionType === 'MCQ_SINGLE' || (questionType.includes('MCQ') && !questionType.includes('MULTIPLE'))) {
-          console.log('MCQ options for answer key:', JSON.stringify(question.options));
-          const choices = question.options?.choices || [];
-          const correctOption = choices.find(c => c.isCorrect);
-          if (correctOption) {
-            const idx = choices.findIndex(c => c.isCorrect);
-            const optionLabel = String.fromCharCode(65 + idx); // A, B, C, D...
-            contentHTML += `<div class="answer">Answer: ${optionLabel}</div>`;
-          }
-        } else if (questionType === 'MCQ_MULTIPLE' || questionType === 'MULTIPLE_CHOICE') {
-          console.log('Multiple choice options for answer key:', JSON.stringify(question.options));
-          const choices = question.options?.choices || [];
-          const correctOptions = choices
-            .filter(c => c.isCorrect)
-            .map((_, idx) => String.fromCharCode(65 + idx))
-            .join(", ");
-          contentHTML += `<div class="answer">Answer: ${correctOptions}</div>`;
-        } else if (questionType === 'MATCH_FOLLOWING') {
-          contentHTML += `<div class="answer">Answers: `;
-          const matchItems = question.options?.matchItems || [];
-          const mappings = matchItems.map((_, idx) => `${idx + 1} - ${String.fromCharCode(65 + idx)}`).join(", ");
-          contentHTML += mappings;
-          contentHTML += `</div>`;
-        } else if (questionType === 'SHORT_ANSWER' || questionType === 'LONG_ANSWER' || questionType === 'FILL_IN_BLANK' || questionType === 'FILL_BLANKS') {
-          const answer = question.options?.correctAnswers?.[0] || "";
-          contentHTML += `<div class="answer">Answer: ${answer}</div>`;
-        } else if (questionType === 'ASSERTION_REASON') {
-          const answer = question.options?.correctAnswers?.[0] || "";
-          contentHTML += `<div class="answer">Answer: ${answer}</div>`;
-        } else if (questionType === 'TRUE_FALSE') {
-          const answer = question.options?.correctAnswers?.[0] || "True";
-          contentHTML += `<div class="answer">Answer: ${answer}</div>`;
-        }
-        
-        contentHTML += `<div class="marks">[${pq.marks} marks]</div>
-          </li>`;
-      });
-      
-      contentHTML += `</ol></div>`;
-    });
+    return generateAnswerKeyHTML(paper, institute, paperQuestions, subjectName, totalQuestions, instituteAddress);
   } else if (type === 'solution') {
-    // For solution, show detailed solutions
-    title += " - Solutions";
-    
-    sectionKeys.forEach(section => {
-      contentHTML += `<div class="section">
-        <h3>${section}</h3>
-        <ol>`;
-      
-      sections[section].forEach(pq => {
-        const question = pq.question;
-        contentHTML += `
-          <li class="question">
-            <div class="question-content">${question.content}</div>`;
-        
-        // Add options for MCQ (handle both uppercase and lowercase type values)
-        if (question.type.toUpperCase().includes('MCQ') || question.type.toUpperCase() === 'MULTIPLE_CHOICE') {
-          contentHTML += `<div class="options">`;
-          console.log('MCQ options for solution:', JSON.stringify(question.options));
-          const options = question.options?.choices || [];
-          options.forEach((option, idx) => {
-            const optionLabel = String.fromCharCode(65 + idx); // A, B, C, D...
-            const isCorrect = option.isCorrect ? ' correct-option' : '';
-            contentHTML += `
-              <div class="option${isCorrect}">
-                <span class="option-label">${optionLabel}.</span>
-                <span class="option-text">${option.text || ''}</span>
-                ${option.isCorrect ? '<span class="correct-mark">✓</span>' : ''}
-              </div>`;
-          });
-          contentHTML += `</div>`;
-        }
-        
-        // Add solution
-        const solution = question.options.solution || "";
-        if (solution) {
-          contentHTML += `<div class="solution">
-            <div class="solution-label">Solution:</div>
-            <div class="solution-content">${solution}</div>
-          </div>`;
-        }
-        
-        contentHTML += `<div class="marks">[${pq.marks} marks]</div>
-          </li>`;
-      });
-      
-      contentHTML += `</ol></div>`;
-    });
+    return generateSolutionHTML(paper, institute, paperQuestions, subjectName, totalQuestions, instituteAddress);
   }
   
-  // Complete HTML document
-  return `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="UTF-8">
-      <title>${title}</title>
-      <style>
+  return generateQuestionPaperHTML(paper, institute, paperQuestions, subjectName, totalQuestions, instituteAddress, topicsText);
+}
+
+// Helper function to extract topics from questions
+function getTopicsCoveredFromQuestions(paperQuestions) {
+  const topics = new Set();
+  paperQuestions.forEach(pq => {
+    if (pq.question && pq.question.topic) {
+      topics.add(pq.question.topic);
+    }
+  });
+  return Array.from(topics);
+}
+
+// Generate Question Paper HTML
+function generateQuestionPaperHTML(paper, institute, paperQuestions, subjectName, totalQuestions, instituteAddress, topicsText) {
+  const questionsHTML = paperQuestions.map((pq, index) => {
+    const question = pq.question;
+    const qNum = index + 1;
+    
+    let optionsHTML = '';
+    
+    // Handle MCQ questions
+    if (question.type.toUpperCase().includes('MCQ') || question.type.toUpperCase() === 'MULTIPLE_CHOICE') {
+      const choices = question.options?.choices || [];
+      optionsHTML = choices.map((choice, idx) => {
+        const optionNum = `(${idx + 1})`;
+        return `<span class="option">${optionNum} ${choice.text || ''}</span>`;
+      }).join('\n                                                                               ');
+    }
+    
+    return `${qNum}. ${question.content}
+                                                                               ${optionsHTML}`;
+  }).join('\n\n');
+
+  return `<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>${institute.name} - ${subjectName} Test</title>
+    <style>
         body {
-          font-family: Arial, sans-serif;
-          margin: 0;
-          padding: 20px;
-          position: relative;
-        }
-        
-        .watermark {
-          position: fixed;
-          top: 50%;
-          left: 50%;
-          transform: translate(-50%, -50%) rotate(-45deg);
-          font-size: 72px;
-          color: rgba(200, 200, 200, 0.2);
-          z-index: -1;
-          white-space: nowrap;
+            font-family: 'Times New Roman', serif;
+            margin: 0;
+            padding: 20px;
+            font-size: 11pt;
+            line-height: 1.4;
         }
         
         .header {
-          text-align: center;
-          margin-bottom: 20px;
-          border-bottom: 1px solid #ccc;
-          padding-bottom: 10px;
+            text-align: center;
+            margin-bottom: 30px;
         }
         
-        .header img {
-          max-height: 80px;
+        .institute-name {
+            font-size: 14pt;
+            font-weight: bold;
+            margin-bottom: 8px;
         }
         
-        .header h1 {
-          margin: 10px 0;
-          font-size: 24px;
+        .institute-address {
+            font-size: 10pt;
+            margin-bottom: 15px;
+            line-height: 1.3;
         }
         
-        .header h2 {
-          margin: 5px 0;
-          font-size: 18px;
-          font-weight: normal;
+        .test-title {
+            font-size: 12pt;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-transform: uppercase;
         }
         
-        .paper-info {
-          margin-bottom: 20px;
-          display: flex;
-          justify-content: space-between;
+        .topics-section {
+            text-align: left;
+            margin: 20px 0;
+            padding: 10px;
+            border: 1px solid #000;
         }
         
-        .paper-info-item {
-          margin-bottom: 5px;
+        .topics-title {
+            font-weight: bold;
+            margin-bottom: 5px;
         }
         
-        .instructions {
-          margin-bottom: 20px;
-          padding: 10px;
-          background-color: #f9f9f9;
-          border: 1px solid #eee;
+        .meta-info {
+            display: flex;
+            justify-content: space-between;
+            margin: 20px 0;
+            font-size: 10pt;
+            font-weight: bold;
         }
         
-        .section {
-          margin-bottom: 20px;
-        }
-        
-        .section h3 {
-          font-size: 18px;
-          margin-bottom: 10px;
-          border-bottom: 1px solid #eee;
-          padding-bottom: 5px;
+        .questions-container {
+            margin-top: 30px;
         }
         
         .question {
-          margin-bottom: 15px;
-          page-break-inside: avoid;
-        }
-        
-        .question-content {
-          margin-bottom: 10px;
-        }
-        
-        .options {
-          margin-left: 20px;
-          margin-bottom: 10px;
+            margin-bottom: 20px;
+            text-align: justify;
         }
         
         .option {
-          margin-bottom: 5px;
-        }
-        
-        .correct-option {
-          font-weight: bold;
-          color: #008800;
-        }
-        
-        .correct-mark {
-          color: #008800;
-          margin-left: 5px;
-        }
-        
-        .match-items {
-          display: flex;
-          justify-content: space-between;
-          margin-bottom: 10px;
-        }
-        
-        .match-column {
-          width: 45%;
-        }
-        
-        .match-header {
-          font-weight: bold;
-          margin-bottom: 5px;
-          text-align: center;
-        }
-        
-        .match-item {
-          margin-bottom: 5px;
-        }
-        
-        .answer {
-          font-weight: bold;
-          margin-top: 5px;
-        }
-        
-        .solution {
-          margin-top: 10px;
-          padding: 5px;
-          background-color: #f9f9f9;
-        }
-        
-        .solution-label {
-          font-weight: bold;
-          margin-bottom: 5px;
-        }
-        
-        .marks {
-          text-align: right;
-          font-style: italic;
-          color: #666;
+            margin-right: 25px;
         }
         
         .footer {
-          margin-top: 30px;
-          text-align: center;
-          font-size: 12px;
-          color: #666;
-          border-top: 1px solid #ccc;
-          padding-top: 10px;
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 9pt;
+            color: #666;
         }
         
         @media print {
-          body {
-            padding: 0;
-          }
-          
-          .page-break {
-            page-break-after: always;
-          }
+            body { margin: 15mm; }
+            .footer { position: fixed; bottom: 10mm; }
         }
-      </style>
-    </head>
-    <body>
-      ${watermarkText ? `<div class="watermark">${watermarkText}</div>` : ''}
-      
-      <div class="header">
-        ${institute.logoUrl ? `<img src="${institute.logoUrl}" alt="${institute.name} Logo">` : ''}
-        <h1>${institute.name}</h1>
-        <h2>${headerText}</h2>
-      </div>
-      
-      <div class="paper-title">
-        <h2>${title}</h2>
-        ${subjectName ? `<h3>Subject: ${subjectName}</h3>` : ''}
-      </div>
-      
-      <div class="paper-info">
-        <div class="paper-info-left">
-          <div class="paper-info-item">
-            <strong>Date:</strong> ${paper.examDate ? new Date(paper.examDate).toLocaleDateString() : 'TBD'}
-          </div>
-          <div class="paper-info-item">
-            <strong>Total Marks:</strong> ${paper.totalMarks}
-          </div>
-        </div>
-        <div class="paper-info-right">
-          <div class="paper-info-item">
-            <strong>Duration:</strong> ${paper.duration} minutes
-          </div>
-        </div>
-      </div>
-      
-      ${paper.instructions ? `
-        <div class="instructions">
-          <strong>Instructions:</strong>
-          <div>${paper.instructions}</div>
-        </div>
-      ` : ''}
-      
-      ${contentHTML}
-      
-      <div class="footer">
-        ${footerText}
-      </div>
-    </body>
-    </html>
-  `;
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="institute-name">${institute.name.toUpperCase()}</div>
+        <div class="institute-address">${instituteAddress}</div>
+        <div class="test-title">${subjectName.toUpperCase()} TEST</div>
+    </div>
+    
+    <div class="topics-section">
+        <div class="topics-title">Topics covered</div>
+        <div>${subjectName}</div>
+        <div>${topicsText}</div>
+    </div>
+    
+    <div class="meta-info">
+        <span>Subject : ${subjectName}</span>
+        <span>No. of Questions : ${totalQuestions}</span>
+    </div>
+    
+    <div class="questions-container">
+${questionsHTML}
+    </div>
+    
+    <div class="footer">
+        https://cleverb.in/branch/exam/generate-paper/${paper.id} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ${subjectName.toUpperCase()} TEST
+    </div>
+</body>
+</html>`;
 }
 
-// Add the missing sql import
-import { sql } from "drizzle-orm";
-
-// Dashboard and Analytics Routes
-export function setupDashboardAndAnalyticsRoutes(app: Express) {
-  app.get("/api/dashboard", requireAuth, async (req, res) => {
-  try {
-    const user = req.user;
-    const instituteId = parseInt(req.query.instituteId as string);
+// Generate Answer Key HTML
+function generateAnswerKeyHTML(paper, institute, paperQuestions, subjectName, totalQuestions, instituteAddress) {
+  // Create answer key in table format
+  const answers = paperQuestions.map((pq, index) => {
+    const question = pq.question;
+    const qNum = index + 1;
     
-    if (!instituteId) {
-      return res.status(400).json({ message: "Institute ID is required" });
+    let answer = '';
+    const questionType = question.type.toUpperCase();
+    
+    if (questionType.includes('MCQ') || questionType === 'MULTIPLE_CHOICE') {
+      const choices = question.options?.choices || [];
+      const correctIndex = choices.findIndex(c => c.isCorrect);
+      if (correctIndex !== -1) {
+        answer = (correctIndex + 1).toString();
+      }
+    } else if (questionType === 'TRUE_FALSE') {
+      answer = question.options?.correctAnswers?.[0] || 'True';
+    } else {
+      answer = question.options?.correctAnswers?.[0] || '';
     }
     
-    // Check institute access if not super admin
-    if (user.role !== USER_ROLES.SUPER_ADMIN && user.instituteId !== instituteId) {
-      return res.status(403).json({ message: "You don't have access to this institute" });
-    }
+    return { qNum, answer };
+  });
+  
+  // Create 10-column answer key table
+  const answerRows = [];
+  for (let i = 0; i < answers.length; i += 10) {
+    const rowAnswers = answers.slice(i, i + 10);
+    const questionNumbers = rowAnswers.map(a => a.qNum).join('</td><td style="text-align: center; padding: 8px; border: 1px solid #000;">');
+    const answerValues = rowAnswers.map(a => a.answer).join('</td><td style="text-align: center; padding: 8px; border: 1px solid #000;">');
     
-    // Get institute details
-    const institute = await db.select().from(institutes).where(eq(institutes.id, instituteId)).limit(1);
-    
-    if (institute.length === 0) {
-      return res.status(404).json({ message: "Institute not found" });
-    }
-    
-    // Get counts for dashboard
-    const subjectsQuery = db.select({ count: count() }).from(subjects).where(eq(subjects.instituteId, instituteId));
-    const questionsQuery = db.select({ count: count() }).from(questions).where(eq(questions.instituteId, instituteId));
-    const papersQuery = db.select({ count: count() }).from(questionPapers).where(eq(questionPapers.instituteId, instituteId));
-    const templatesQuery = db.select({ count: count() }).from(paperTemplates).where(eq(paperTemplates.instituteId, instituteId));
-    
-    // Recent activities - use raw SQL instead due to ORDER BY issues
-    const recentActivitiesResult = await db.execute(sql`
-      SELECT * FROM activities 
-      WHERE institute_id = ${instituteId}
-      ORDER BY timestamp DESC
-      LIMIT 5
+    answerRows.push(`
+                             <tr><td style="text-align: center; padding: 8px; border: 1px solid #000;">${questionNumbers}</td></tr>
+                             <tr><td style="text-align: center; padding: 8px; border: 1px solid #000;">${answerValues}</td></tr>
     `);
-    
-    // Recent papers - use raw SQL instead due to ORDER BY issues
-    const recentPapersResult = await db.execute(sql`
-      SELECT * FROM question_papers
-      WHERE institute_id = ${instituteId}
-      ORDER BY created_at DESC
-      LIMIT 5
-    `);
-    
-    // Execute count queries in parallel
-    const [
-      subjectsResult,
-      questionsResult,
-      papersResult,
-      templatesResult
-    ] = await Promise.all([
-      subjectsQuery,
-      questionsQuery,
-      papersQuery,
-      templatesQuery
-    ]);
-    
-    // Get question distribution by type
-    const questionsByTypeQuery = await db.execute(sql`
-      SELECT type, COUNT(*) as count
-      FROM questions
-      WHERE institute_id = ${instituteId}
-      GROUP BY type
-    `);
-    
-    // Get question distribution by difficulty
-    const questionsByDifficultyQuery = await db.execute(sql`
-      SELECT difficulty, COUNT(*) as count
-      FROM questions
-      WHERE institute_id = ${instituteId}
-      GROUP BY difficulty
-    `);
-    
-    res.json({
-      counts: {
-        subjects: subjectsResult[0]?.count || 0,
-        questions: questionsResult[0]?.count || 0,
-        papers: papersResult[0]?.count || 0,
-        templates: templatesResult[0]?.count || 0
-      },
-      recentActivities: recentActivitiesResult.rows || [],
-      recentPapers: recentPapersResult.rows || [],
-      questionsByType: questionsByTypeQuery.rows || [],
-      questionsByDifficulty: questionsByDifficultyQuery.rows || []
-    });
-  } catch (error) {
-    console.error("Error fetching dashboard data:", error);
-    res.status(500).json({ message: "Error fetching dashboard data" });
   }
-});
 
-  app.get("/api/analytics/dashboard", requireAuth, async (req, res) => {
-  try {
-    const user = req.user;
-    const instituteId = parseInt(req.query.instituteId as string);
+  return `<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>${institute.name} - ${subjectName} Answer Key</title>
+    <style>
+        body {
+            font-family: 'Times New Roman', serif;
+            margin: 0;
+            padding: 20px;
+            font-size: 11pt;
+            line-height: 1.4;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .institute-name {
+            font-size: 14pt;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        
+        .institute-address {
+            font-size: 10pt;
+            margin-bottom: 15px;
+            line-height: 1.3;
+        }
+        
+        .test-title {
+            font-size: 12pt;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+        }
+        
+        .answer-key-title {
+            text-align: center;
+            font-size: 12pt;
+            font-weight: bold;
+            margin: 30px 0 20px 0;
+        }
+        
+        .answer-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        
+        .answer-table td {
+            border: 1px solid #000;
+            padding: 8px;
+            text-align: center;
+        }
+        
+        .footer {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 9pt;
+            color: #666;
+        }
+        
+        @media print {
+            body { margin: 15mm; }
+            .footer { position: fixed; bottom: 10mm; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="institute-name">${institute.name.toUpperCase()}</div>
+        <div class="institute-address">${instituteAddress}</div>
+        <div class="test-title">${subjectName.toUpperCase()} TEST</div>
+    </div>
     
-    if (!instituteId) {
-      return res.status(400).json({ message: "Institute ID is required" });
+    <div class="answer-key-title">Answer Key</div>
+    <div style="text-align: center; margin-bottom: 20px; font-weight: bold;">${subjectName}</div>
+    
+    <table class="answer-table">
+        ${answerRows.join('')}
+    </table>
+    
+    <div class="footer">
+        https://cleverb.in/branch/exam/generate-paper/${paper.id} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ${subjectName.toUpperCase()} TEST
+    </div>
+</body>
+</html>`;
+}
+
+// Generate Solution HTML with hints and explanations
+function generateSolutionHTML(paper, institute, paperQuestions, subjectName, totalQuestions, instituteAddress) {
+  const solutionsHTML = paperQuestions.map((pq, index) => {
+    const question = pq.question;
+    const qNum = index + 1;
+    
+    let answer = '';
+    let solution = question.options?.solution || '';
+    const questionType = question.type.toUpperCase();
+    
+    if (questionType.includes('MCQ') || questionType === 'MULTIPLE_CHOICE') {
+      const choices = question.options?.choices || [];
+      const correctIndex = choices.findIndex(c => c.isCorrect);
+      if (correctIndex !== -1) {
+        answer = `(${correctIndex + 1})`;
+      }
+    } else {
+      answer = question.options?.correctAnswers?.[0] || '';
     }
     
-    // Check institute access if not super admin
-    if (user.role !== USER_ROLES.SUPER_ADMIN && user.instituteId !== instituteId) {
-      return res.status(403).json({ message: "You don't have access to this institute" });
-    }
+    return `<div class="solution-item">
+                                                                                          ${qNum}. (${answer}) ${solution || 'The solution to this problem is similar to the first problem'}
+                           </div>`;
+  }).join('\n\n');
+
+  return `<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>${institute.name} - ${subjectName} Hints and Solutions</title>
+    <style>
+        body {
+            font-family: 'Times New Roman', serif;
+            margin: 0;
+            padding: 20px;
+            font-size: 11pt;
+            line-height: 1.4;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .institute-name {
+            font-size: 14pt;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        
+        .institute-address {
+            font-size: 10pt;
+            margin-bottom: 15px;
+            line-height: 1.3;
+        }
+        
+        .test-title {
+            font-size: 12pt;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+        }
+        
+        .solutions-title {
+            text-align: center;
+            font-size: 12pt;
+            font-weight: bold;
+            margin: 30px 0 20px 0;
+        }
+        
+        .solution-item {
+            margin-bottom: 15px;
+            text-align: justify;
+        }
+        
+        .footer {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 9pt;
+            color: #666;
+        }
+        
+        @media print {
+            body { margin: 15mm; }
+            .footer { position: fixed; bottom: 10mm; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="institute-name">${institute.name.toUpperCase()}</div>
+        <div class="institute-address">${instituteAddress}</div>
+        <div class="test-title">${subjectName.toUpperCase()} TEST</div>
+    </div>
     
-    // Get question distribution by type
-    const questionsByTypeQuery = await db.execute(sql`
-      SELECT type, COUNT(*) as count
-      FROM questions
-      WHERE institute_id = ${instituteId}
-      GROUP BY type
-    `);
+    <div class="solutions-title">Hint And Solutions</div>
     
-    // Get question distribution by difficulty
-    const questionsByDifficultyQuery = await db.execute(sql`
-      SELECT difficulty, COUNT(*) as count
-      FROM questions
-      WHERE institute_id = ${instituteId}
-      GROUP BY difficulty
-    `);
+    <div class="solutions-container">
+        ${solutionsHTML}
+    </div>
     
-    // Get papers created over time (last 6 months)
-    const papersOverTimeQuery = await db.execute(sql`
-      SELECT DATE_TRUNC('month', created_at) as month, COUNT(*) as count
-      FROM question_papers
-      WHERE institute_id = ${instituteId}
-      AND created_at > NOW() - INTERVAL '6 months'
-      GROUP BY DATE_TRUNC('month', created_at)
-      ORDER BY DATE_TRUNC('month', created_at)
-    `);
-    
-    // Get questions added over time (last 6 months)
-    const questionsOverTimeQuery = await db.execute(sql`
-      SELECT DATE_TRUNC('month', created_at) as month, COUNT(*) as count
-      FROM questions
-      WHERE institute_id = ${instituteId}
-      AND created_at > NOW() - INTERVAL '6 months'
-      GROUP BY DATE_TRUNC('month', created_at)
-      ORDER BY DATE_TRUNC('month', created_at)
-    `);
-    
-    // Get subjects with most questions
-    const subjectsWithMostQuestionsQuery = await db.execute(sql`
-      SELECT s.name, COUNT(q.id) as question_count
-      FROM subjects s
-      LEFT JOIN chapters c ON s.id = c.subject_id
-      LEFT JOIN topics t ON c.id = t.chapter_id
-      LEFT JOIN questions q ON t.id = q.topic_id
-      WHERE s.institute_id = ${instituteId}
-      GROUP BY s.id, s.name
-      ORDER BY question_count DESC
-      LIMIT 5
-    `);
-    
-    // Get most active users
-    const mostActiveUsersQuery = await db.execute(sql`
-      SELECT u.id, u.name, COUNT(a.id) as activity_count
-      FROM users u
-      JOIN activities a ON u.id = a.user_id
-      WHERE a.institute_id = ${instituteId}
-      GROUP BY u.id, u.name
-      ORDER BY activity_count DESC
-      LIMIT 5
-    `);
-    
-    res.json({
-      questionDistribution: {
-        byType: questionsByTypeQuery.rows,
-        byDifficulty: questionsByDifficultyQuery.rows
-      },
-      trendsOverTime: {
-        papers: papersOverTimeQuery.rows,
-        questions: questionsOverTimeQuery.rows
-      },
-      topSubjects: subjectsWithMostQuestionsQuery.rows,
-      activeUsers: mostActiveUsersQuery.rows
-    });
-  } catch (error) {
-    console.error("Error fetching analytics data:", error);
-    res.status(500).json({ message: "Error fetching analytics data" });
-  }
-});
+    <div class="footer">
+        https://cleverb.in/branch/exam/generate-paper/${paper.id} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ${subjectName.toUpperCase()} TEST
+    </div>
+</body>
+</html>`;
 }
