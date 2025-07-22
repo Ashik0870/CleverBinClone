@@ -180,6 +180,17 @@ const Dashboard = () => {
       },
     ];
 
+    // Add email settings card for admins
+    if (user?.role === USER_ROLES.SUPER_ADMIN || user?.role === USER_ROLES.INSTITUTE_ADMIN) {
+      summaryCards.push({
+        title: "Email Settings",
+        value: "Configure",
+        icon: <Mail className="h-5 w-5" />,
+        link: "/administration/email-notifications",
+        color: "bg-blue-500",
+      });
+    }
+
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         {summaryCards.map((card) => (

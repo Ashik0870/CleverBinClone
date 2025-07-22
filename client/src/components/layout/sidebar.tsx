@@ -13,6 +13,7 @@ import {
   Users,
   BookOpen,
   GraduationCap,
+  Mail,
 } from "lucide-react";
 
 interface SidebarItemProps {
@@ -34,6 +35,7 @@ const SidebarItem = ({ name, path, icon, active }: SidebarItemProps) => {
     settings: <Settings className="mr-3 h-6 w-6" />,
     book: <BookOpen className="mr-3 h-6 w-6" />,
     graduation: <GraduationCap className="mr-3 h-6 w-6" />,
+    mail: <Mail className="mr-3 h-6 w-6" />,
   };
 
   return (

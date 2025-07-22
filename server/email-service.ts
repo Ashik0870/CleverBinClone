@@ -575,6 +575,28 @@ export const emailService = {
   // Update email configuration dynamically
   updateConfiguration(newConfig: EmailConfig): void {
     transporter = nodemailer.createTransport(newConfig);
+  },
+
+  // Send generic email
+  async sendEmail(options: {
+    to: string;
+    from: string;
+    subject: string;
+    text?: string;
+    html?: string;
+  }): Promise<{ success: boolean; message: string }> {
+    try {
+      const transporter = createTransporter();
+      await transporter.sendMail(options);
+      console.log(`Email sent successfully to ${options.to}`);
+      return { success: true, message: 'Email sent successfully' };
+    } catch (error) {
+      console.error('Failed to send email:', error);
+      return { 
+        success: false, 
+        message: error instanceof Error ? error.message : 'Failed to send email' 
+      };
+    }
   }
 };
 
