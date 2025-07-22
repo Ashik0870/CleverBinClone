@@ -101,7 +101,7 @@ const createTransporter = async (instituteId?: number): Promise<nodemailer.Trans
     console.error('No email configuration found');
     return null;
   }
-  return nodemailer.createTransporter(config);
+  return nodemailer.createTransport(config);
 };
 
 // Email templates
