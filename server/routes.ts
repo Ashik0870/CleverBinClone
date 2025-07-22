@@ -2288,7 +2288,7 @@ function getTopicsCoveredFromQuestions(paperQuestions) {
 
 // Generate Question Paper HTML - Exact Cleverb Edutech Format
 function generateQuestionPaperHTML(paper, institute, paperQuestions, subjectName, totalQuestions, instituteAddress, topicsText) {
-  // Split questions into two columns as shown in the PDF
+  // Split questions into two columns exactly like Cleverb format
   const leftColumnQuestions = [];
   const rightColumnQuestions = [];
   
@@ -2297,14 +2297,12 @@ function generateQuestionPaperHTML(paper, institute, paperQuestions, subjectName
     const qNum = index + 1;
     
     let questionHTML = '';
-    let optionsHTML = '';
     
-    // Handle MCQ questions with proper formatting
+    // Handle MCQ questions with exact Cleverb formatting
     if (question.type.toUpperCase().includes('MCQ') || question.type.toUpperCase() === 'MULTIPLE_CHOICE') {
       const choices = question.options?.choices || [];
-      optionsHTML = choices.map((choice, idx) => {
-        const optionNum = `(${idx + 1})`;
-        return `    ${optionNum} ${choice.text || ''}`;
+      const optionsHTML = choices.map((choice, idx) => {
+        return `    (${idx + 1}) ${choice.text || ''}`;
       }).join('\n');
       
       questionHTML = `${qNum}. ${question.content}\n${optionsHTML}`;
@@ -2312,34 +2310,13 @@ function generateQuestionPaperHTML(paper, institute, paperQuestions, subjectName
       questionHTML = `${qNum}. ${question.content}`;
     }
     
-    // Distribute questions between columns (approximately half each)
+    // Distribute questions between columns (first half left, second half right)
     if (index < Math.ceil(paperQuestions.length / 2)) {
       leftColumnQuestions.push(questionHTML);
     } else {
       rightColumnQuestions.push(questionHTML);
     }
   });
-  
-  // Generate simple single-column layout for now (can be enhanced to two-column later)
-  const questionsHTML = paperQuestions.map((pq, index) => {
-    const question = pq.question;
-    const qNum = index + 1;
-    
-    let optionsHTML = '';
-    
-    // Handle MCQ questions
-    if (question.type.toUpperCase().includes('MCQ') || question.type.toUpperCase() === 'MULTIPLE_CHOICE') {
-      const choices = question.options?.choices || [];
-      optionsHTML = choices.map((choice, idx) => {
-        const optionNum = `(${idx + 1})`;
-        return `    ${optionNum} ${choice.text || ''}`;
-      }).join('\n    ');
-      
-      return `${qNum}. ${question.content}\n    ${optionsHTML}`;
-    } else {
-      return `${qNum}. ${question.content}`;
-    }
-  }).join('\n\n');
 
   return `<!DOCTYPE html>
 <html>
@@ -2409,52 +2386,46 @@ function generateQuestionPaperHTML(paper, institute, paperQuestions, subjectName
         }
         
         .questions-container {
-            margin-top: 20px;
+            margin-top: 15px;
+            display: table;
+            width: 100%;
+            table-layout: fixed;
+        }
+        
+        .question-column {
+            display: table-cell;
+            vertical-align: top;
+            width: 50%;
+            padding-right: 8px;
+            font-size: 8pt;
+            line-height: 1.3;
+        }
+        
+        .question-column.right {
+            padding-right: 0;
+            padding-left: 8px;
+        }
+        
+        .question {
+            margin-bottom: 8px;
             white-space: pre-line;
-            line-height: 1.4;
         }
         
         .footer {
             position: fixed;
             bottom: 10mm;
-            left: 0;
-            right: 0;
-            text-align: center;
+            left: 15mm;
+            right: 15mm;
             font-size: 8pt;
-            color: #666;
+            color: #000;
         }
         
         .footer-left {
             float: left;
-            margin-left: 15mm;
         }
         
         .footer-right {
             float: right;
-            margin-right: 15mm;
-        }
-        
-        @media print {
-            body { margin: 15mm; }
-            .footer { position: fixed; bottom: 10mm; }
-        }
-        
-        .question {
-            margin-bottom: 20px;
-            text-align: justify;
-        }
-        
-        .option {
-            margin-right: 25px;
-        }
-        
-        .footer {
-            position: fixed;
-            bottom: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            font-size: 9pt;
-            color: #666;
         }
         
         @media print {
@@ -2477,12 +2448,18 @@ function generateQuestionPaperHTML(paper, institute, paperQuestions, subjectName
     </div>
     
     <div class="meta-info">
-        <span>Subject : ${subjectName}</span>
-        <span>No. of Questions : ${totalQuestions}</span>
+        <div class="meta-left">Subject : ${subjectName}</div>
+        <div class="meta-right">No. of Questions : ${totalQuestions}</div>
+        <div class="clear"></div>
     </div>
     
     <div class="questions-container">
-${questionsHTML}
+        <div class="question-column">
+            ${leftColumnQuestions.map(q => `<div class="question">${q}</div>`).join('')}
+        </div>
+        <div class="question-column right">
+            ${rightColumnQuestions.map(q => `<div class="question">${q}</div>`).join('')}
+        </div>
     </div>
     
     <div class="footer">
