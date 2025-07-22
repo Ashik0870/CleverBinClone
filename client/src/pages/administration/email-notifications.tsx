@@ -261,63 +261,64 @@ export default function EmailNotifications() {
             <CardHeader>
               <CardTitle className="flex items-center space-x-2">
                 <Settings className="h-5 w-5" />
-                <span>SMTP Configuration</span>
+                <span>Email Configuration</span>
               </CardTitle>
               <CardDescription>
-                Configure your email server settings. Make sure to set environment variables for production.
+                Configure your email server settings through the dedicated settings pages.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-6">
               <Alert>
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription>
-                  <strong>For Gmail:</strong> Use App Passwords instead of your regular password. 
-                  Enable 2FA and generate an App Password in your Google Account settings.
+                  Email settings are managed through dedicated configuration pages. Use the buttons below to access the appropriate settings for your role.
                 </AlertDescription>
               </Alert>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="smtp-host">SMTP Host</Label>
-                  <Input
-                    id="smtp-host"
-                    value={smtpSettings.host}
-                    onChange={(e) => setSmtpSettings(prev => ({ ...prev, host: e.target.value }))}
-                    placeholder="smtp.gmail.com"
-                    disabled
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="smtp-port">SMTP Port</Label>
-                  <Input
-                    id="smtp-port"
-                    value={smtpSettings.port}
-                    onChange={(e) => setSmtpSettings(prev => ({ ...prev, port: e.target.value }))}
-                    placeholder="587"
-                    disabled
-                  />
-                </div>
-              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {user?.role === 'SUPER_ADMIN' && (
+                  <Card className="border-2 border-blue-200">
+                    <CardHeader>
+                      <CardTitle className="flex items-center space-x-2 text-lg">
+                        <Globe className="h-5 w-5 text-blue-600" />
+                        <span>Global Email Settings</span>
+                      </CardTitle>
+                      <CardDescription>
+                        Configure system-wide email settings used for promotional emails and global notifications.
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <Link href="/administration/global-email-settings">
+                        <Button className="w-full" variant="default">
+                          <Cog className="h-4 w-4 mr-2" />
+                          Configure Global Settings
+                        </Button>
+                      </Link>
+                    </CardContent>
+                  </Card>
+                )}
 
-              <div className="space-y-2">
-                <Label htmlFor="smtp-user">SMTP Username</Label>
-                <Input
-                  id="smtp-user"
-                  value={smtpSettings.user}
-                  onChange={(e) => setSmtpSettings(prev => ({ ...prev, user: e.target.value }))}
-                  placeholder="your-email@gmail.com"
-                  disabled
-                />
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="smtp-secure"
-                  checked={smtpSettings.secure}
-                  onCheckedChange={(checked) => setSmtpSettings(prev => ({ ...prev, secure: checked }))}
-                  disabled
-                />
-                <Label htmlFor="smtp-secure">Use TLS/SSL</Label>
+                {(user?.role === 'INSTITUTE_ADMIN' || user?.role === 'SUPER_ADMIN') && (
+                  <Card className="border-2 border-green-200">
+                    <CardHeader>
+                      <CardTitle className="flex items-center space-x-2 text-lg">
+                        <Building2 className="h-5 w-5 text-green-600" />
+                        <span>Institute Email Settings</span>
+                      </CardTitle>
+                      <CardDescription>
+                        Configure institute-specific email settings for student notifications and papers.
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <Link href="/administration/institute-email-settings">
+                        <Button className="w-full" variant="default">
+                          <Cog className="h-4 w-4 mr-2" />
+                          Configure Institute Settings
+                        </Button>
+                      </Link>
+                    </CardContent>
+                  </Card>
+                )}
               </div>
 
               <Separator />
@@ -351,25 +352,6 @@ export default function EmailNotifications() {
                     {testStatus === 'testing' ? 'Testing...' : 'Test Connection'}
                   </Button>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Environment Variables</CardTitle>
-              <CardDescription>
-                Set these environment variables in your deployment configuration
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="bg-gray-50 p-4 rounded-lg font-mono text-sm space-y-1">
-                <div>SMTP_HOST=smtp.gmail.com</div>
-                <div>SMTP_PORT=587</div>
-                <div>SMTP_USER=your-email@gmail.com</div>
-                <div>SMTP_PASS=your-app-password</div>
-                <div>SMTP_SECURE=false</div>
-                <div>APP_URL=https://your-domain.com</div>
               </div>
             </CardContent>
           </Card>
