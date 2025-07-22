@@ -36,6 +36,11 @@ const createTransporter = (): nodemailer.Transporter => {
   return transporter;
 };
 
+// Update configuration dynamically
+const updateConfiguration = (newConfig: EmailConfig): void => {
+  transporter = nodemailer.createTransporter(newConfig);
+};
+
 // Email templates
 const emailTemplates = {
   passwordReset: (resetLink: string, userName: string) => ({
@@ -561,6 +566,27 @@ export const emailService = {
     } catch (error) {
       console.error('Failed to send custom emails:', error);
       return false;
+    }
+  },
+
+  // Update email configuration dynamically
+  updateConfiguration(newConfig: EmailConfig): void {
+    transporter = nodemailer.createTransporter(newConfig);
+  },
+
+  // Test connection with specific configuration
+  async testConnection(): Promise<{ success: boolean; message: string }> {
+    try {
+      const transporterInstance = createTransporter();
+      await transporterInstance.verify();
+      console.log('Email service connection verified successfully');
+      return { success: true, message: 'Email connection successful' };
+    } catch (error) {
+      console.error('Email service connection failed:', error);
+      return { 
+        success: false, 
+        message: error instanceof Error ? error.message : 'Unknown error occurred' 
+      };
     }
   }
 };

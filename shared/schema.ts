@@ -368,3 +368,6 @@ export const insertFacultySubjectAssignmentSchema = createInsertSchema(facultySu
 
 export type FacultySubjectAssignment = typeof facultySubjectAssignments.$inferSelect;
 export type InsertFacultySubjectAssignment = z.infer<typeof insertFacultySubjectAssignmentSchema>;
+
+// Export email settings
+export * from "./email-settings-schema";

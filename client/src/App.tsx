@@ -25,6 +25,8 @@ import InstitutesAdministration from "./pages/administration/institutes";
 import SettingsAdministration from "./pages/administration/settings";
 import FacultyAssignmentsPage from "./pages/administration/faculty-assignments";
 import EmailNotifications from "./pages/administration/email-notifications";
+import GlobalEmailSettings from "./pages/administration/global-email-settings";
+import InstituteEmailSettings from "./pages/administration/institute-email-settings";
 import ApiTest from "./pages/api-test";
 import StudentDashboard from "./pages/student/dashboard";
 import StudentPaper from "./pages/student/paper";
@@ -67,6 +69,8 @@ function Router() {
       <AdminRoute path="/administration/settings" component={SettingsAdministration} />
       <AdminRoute path="/administration/faculty-assignments" component={FacultyAssignmentsPage} />
       <AdminRoute path="/administration/email-notifications" component={EmailNotifications} />
+      <AdminRoute path="/administration/global-email-settings" component={GlobalEmailSettings} />
+      <AdminRoute path="/administration/institute-email-settings" component={InstituteEmailSettings} />
       
       {/* Testing Route */}
       <Route path="/api-test" component={ApiTest} />

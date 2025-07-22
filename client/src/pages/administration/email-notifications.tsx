@@ -13,7 +13,8 @@ import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { useNotifications } from '@/hooks/use-notifications';
 import { useAuth } from '@/hooks/use-auth';
-import { Mail, Send, Settings, TestTube, Users, Bell, AlertCircle, CheckCircle } from 'lucide-react';
+import { Mail, Send, Settings, TestTube, Users, Bell, AlertCircle, CheckCircle, Cog, Globe, Building2 } from 'lucide-react';
+import { Link } from 'wouter';
 
 export default function EmailNotifications() {
   const { toast } = useToast();

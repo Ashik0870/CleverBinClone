@@ -59,6 +59,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Register notification routes
   app.use("/api", notificationRouter);
 
+  // Register email settings routes
+  import('./email-settings-routes').then(({ emailSettingsRouter }) => {
+    app.use("/api/email-settings", emailSettingsRouter);
+  });
+
   // Authentication Routes
   // Create a more direct login endpoint implementation
   app.post("/api/auth/login", async (req, res, next) => {
