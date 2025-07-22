@@ -32,6 +32,7 @@ import passport from "passport";
 import session from "express-session";
 import { Strategy as LocalStrategy } from "passport-local";
 import createMemoryStore from "memorystore";
+import { schedulerService } from "./scheduler-service";
 
 // Set up passport and session early
 const MemoryStoreSession = createMemoryStore(session);
@@ -334,6 +335,9 @@ app.use((req, res, next) => {
   // this serves both the API and the client.
   // It is the only port that is not firewalled.
   const port = 5000;
+  // Start the email scheduler service
+  schedulerService.start();
+
   server.listen({
     port,
     host: "0.0.0.0",

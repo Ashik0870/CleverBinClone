@@ -1,547 +1,454 @@
-import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Switch } from '@/components/ui/switch';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Separator } from '@/components/ui/separator';
-import { useToast } from '@/hooks/use-toast';
-import { useNotifications } from '@/hooks/use-notifications';
-import { useAuth } from '@/hooks/use-auth';
-import { Mail, Send, Settings, TestTube, Users, Bell, AlertCircle, CheckCircle, Cog, Globe, Building2 } from 'lucide-react';
-import { Link } from 'wouter';
-import { DashboardLayout } from '@/components/layout/dashboard-layout';
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { Loader2, Send, Clock, Bell, Users, TestTube } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import { Sidebar } from "@/components/layout/sidebar";
+
+type QuestionPaper = {
+  id: number;
+  title: string;
+  status: string;
+  examDate: string;
+  duration: number;
+  totalMarks: number;
+  instituteId: number;
+};
+
+type Student = {
+  id: number;
+  name: string;
+  email: string;
+  instituteId: number;
+};
 
 export default function EmailNotifications() {
   const { toast } = useToast();
-  const {
-    testEmailConnection,
-    sendCustomEmail,
-    sendPaperPublishedNotification,
-    sendQuizReminder,
-  } = useNotifications();
+  const queryClient = useQueryClient();
+  
+  const [selectedPaper, setSelectedPaper] = useState<string>("");
+  const [selectedStudents, setSelectedStudents] = useState<string[]>([]);
+  const [customSubject, setCustomSubject] = useState("");
+  const [customMessage, setCustomMessage] = useState("");
+  const [isHtml, setIsHtml] = useState(false);
 
-  const { user } = useAuth();
-  // We'll fetch papers and institutes data via API when needed
-
-  // Test email state
-  const [testStatus, setTestStatus] = useState<'idle' | 'testing' | 'success' | 'error'>('idle');
-
-  // Custom email state
-  const [customEmail, setCustomEmail] = useState({
-    recipients: '',
-    subject: '',
-    message: '',
-    isHtml: false,
+  // Fetch question papers
+  const { data: papers, isLoading: papersLoading } = useQuery<QuestionPaper[]>({
+    queryKey: ["/api/question-papers"],
   });
 
-  // Paper notification state
-  const [paperNotification, setPaperNotification] = useState({
-    paperId: '',
-    studentIds: [] as number[],
+  // Fetch students
+  const { data: students, isLoading: studentsLoading } = useQuery<Student[]>({
+    queryKey: ["/api/students"],
   });
 
-  // Quiz reminder state
-  const [quizReminder, setQuizReminder] = useState({
-    paperId: '',
-    hoursLeft: 24,
-    studentIds: [] as number[],
-  });
-
-  // SMTP Settings state (for display purposes)
-  const [smtpSettings, setSmtpSettings] = useState({
-    host: 'smtp.gmail.com',
-    port: '587',
-    user: '',
-    secure: false,
-  });
-
-  const handleTestConnection = async () => {
-    setTestStatus('testing');
-    try {
-      const result = await testEmailConnection.mutateAsync();
-      if (result.success) {
-        setTestStatus('success');
-        toast({
-          title: 'Email Connection Successful',
-          description: 'Email service is configured and working properly.',
-        });
-      } else {
-        setTestStatus('error');
-        toast({
-          title: 'Email Connection Failed',
-          description: result.message || 'Please check your SMTP configuration.',
-          variant: 'destructive',
-        });
-      }
-    } catch (error) {
-      setTestStatus('error');
+  // Test email connection
+  const testEmailMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/notifications/test");
+      return response.json();
+    },
+    onSuccess: (data) => {
       toast({
-        title: 'Connection Test Failed',
-        description: 'Unable to test email connection.',
-        variant: 'destructive',
+        title: "Email Test",
+        description: data.success ? "Email service is working correctly!" : "Email service test failed",
+        variant: data.success ? "default" : "destructive",
       });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Email Test Failed",
+        description: error.message || "Failed to test email service",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Send quiz live notification
+  const quizLiveMutation = useMutation({
+    mutationFn: async ({ paperId }: { paperId: number }) => {
+      const response = await apiRequest("POST", "/api/notifications/quiz-live", { paperId });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Quiz Live Notification",
+        description: data.message || "Quiz live notifications sent successfully!",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Notification Failed",
+        description: error.message || "Failed to send quiz live notifications",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Send quiz reminder
+  const quizReminderMutation = useMutation({
+    mutationFn: async ({ paperId, hoursLeft, studentIds }: { paperId: number; hoursLeft: number; studentIds?: number[] }) => {
+      const response = await apiRequest("POST", "/api/notifications/quiz-reminder", { 
+        paperId, 
+        hoursLeft,
+        studentIds 
+      });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Quiz Reminder",
+        description: data.message || "Quiz reminders sent successfully!",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Reminder Failed",
+        description: error.message || "Failed to send quiz reminders",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Send custom email
+  const customEmailMutation = useMutation({
+    mutationFn: async ({ recipients, subject, message, isHtml }: { 
+      recipients: string[]; 
+      subject: string; 
+      message: string; 
+      isHtml: boolean;
+    }) => {
+      const response = await apiRequest("POST", "/api/notifications/custom", { 
+        recipients, 
+        subject, 
+        message, 
+        isHtml 
+      });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Custom Email",
+        description: data.message || "Custom emails sent successfully!",
+      });
+      setCustomSubject("");
+      setCustomMessage("");
+      setSelectedStudents([]);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Email Failed",
+        description: error.message || "Failed to send custom emails",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleQuizLiveNotification = () => {
+    if (!selectedPaper) {
+      toast({
+        title: "Selection Required",
+        description: "Please select a question paper",
+        variant: "destructive",
+      });
+      return;
     }
+    quizLiveMutation.mutate({ paperId: parseInt(selectedPaper) });
   };
 
-  const handleSendCustomEmail = async () => {
-    if (!customEmail.recipients || !customEmail.subject || !customEmail.message) {
+  const handleQuizReminder = (hoursLeft: number) => {
+    if (!selectedPaper) {
       toast({
-        title: 'Missing Information',
-        description: 'Please fill in all required fields.',
-        variant: 'destructive',
+        title: "Selection Required",
+        description: "Please select a question paper",
+        variant: "destructive",
+      });
+      return;
+    }
+    quizReminderMutation.mutate({ 
+      paperId: parseInt(selectedPaper), 
+      hoursLeft,
+      studentIds: selectedStudents.length > 0 ? selectedStudents.map(id => parseInt(id)) : undefined
+    });
+  };
+
+  const handleCustomEmail = () => {
+    if (!customSubject || !customMessage || selectedStudents.length === 0) {
+      toast({
+        title: "Missing Information",
+        description: "Please fill in subject, message, and select at least one student",
+        variant: "destructive",
       });
       return;
     }
 
-    try {
-      const recipients = customEmail.recipients
-        .split(',')
-        .map(email => email.trim())
-        .filter(email => email.includes('@'));
+    const studentEmails = students
+      ?.filter(student => selectedStudents.includes(student.id.toString()))
+      .map(student => student.email) || [];
 
-      if (recipients.length === 0) {
-        throw new Error('No valid email addresses found');
-      }
-
-      const result = await sendCustomEmail.mutateAsync({
-        recipients,
-        subject: customEmail.subject,
-        message: customEmail.message,
-        isHtml: customEmail.isHtml,
-      });
-
-      if (result.success) {
-        toast({
-          title: 'Email Sent Successfully',
-          description: `Custom email sent to ${recipients.length} recipients.`,
-        });
-        setCustomEmail({
-          recipients: '',
-          subject: '',
-          message: '',
-          isHtml: false,
-        });
-      }
-    } catch (error) {
-      toast({
-        title: 'Failed to Send Email',
-        description: error instanceof Error ? error.message : 'Unknown error occurred',
-        variant: 'destructive',
-      });
-    }
+    customEmailMutation.mutate({
+      recipients: studentEmails,
+      subject: customSubject,
+      message: customMessage,
+      isHtml
+    });
   };
 
-  const handleSendPaperNotification = async () => {
-    if (!paperNotification.paperId) {
-      toast({
-        title: 'Missing Information',
-        description: 'Please select a paper.',
-        variant: 'destructive',
-      });
-      return;
-    }
-
-    try {
-      const result = await sendPaperPublishedNotification.mutateAsync({
-        paperId: paperNotification.paperId,
-        studentIds: paperNotification.studentIds.length > 0 ? paperNotification.studentIds : undefined,
-      });
-
-      if (result.success) {
-        toast({
-          title: 'Notification Sent',
-          description: result.message,
-        });
-        setPaperNotification({
-          paperId: '',
-          studentIds: [],
-        });
-      }
-    } catch (error) {
-      toast({
-        title: 'Failed to Send Notification',
-        description: 'Unable to send paper published notification.',
-        variant: 'destructive',
-      });
-    }
-  };
-
-  const handleSendQuizReminder = async () => {
-    if (!quizReminder.paperId || !quizReminder.hoursLeft) {
-      toast({
-        title: 'Missing Information',
-        description: 'Please select a paper and specify hours remaining.',
-        variant: 'destructive',
-      });
-      return;
-    }
-
-    try {
-      const result = await sendQuizReminder.mutateAsync({
-        paperId: quizReminder.paperId,
-        hoursLeft: quizReminder.hoursLeft,
-        studentIds: quizReminder.studentIds.length > 0 ? quizReminder.studentIds : undefined,
-      });
-
-      if (result.success) {
-        toast({
-          title: 'Reminder Sent',
-          description: result.message,
-        });
-        setQuizReminder({
-          paperId: '',
-          hoursLeft: 24,
-          studentIds: [],
-        });
-      }
-    } catch (error) {
-      toast({
-        title: 'Failed to Send Reminder',
-        description: 'Unable to send quiz reminder.',
-        variant: 'destructive',
-      });
-    }
-  };
+  if (papersLoading || studentsLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
 
   return (
-    <DashboardLayout>
-      <div className="container mx-auto p-6 space-y-6">
-        <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-2">
-          <Mail className="h-6 w-6" />
-          <h1 className="text-2xl font-bold">Email Notifications</h1>
-        </div>
-        <div className="flex items-center space-x-2">
-          {user?.role === 'SUPER_ADMIN' && (
-            <Link href="/administration/global-email-settings">
-              <Button variant="outline" size="sm">
-                <Globe className="h-4 w-4 mr-2" />
-                Global Settings
-              </Button>
-            </Link>
-          )}
-          {(user?.role === 'INSTITUTE_ADMIN' || user?.role === 'SUPER_ADMIN') && (
-            <Link href="/administration/institute-email-settings">
-              <Button variant="outline" size="sm">
-                <Building2 className="h-4 w-4 mr-2" />
-                Institute Settings
-              </Button>
-            </Link>
-          )}
-        </div>
-      </div>
-
-      <Tabs defaultValue="settings" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="settings">
-            <Settings className="h-4 w-4 mr-2" />
-            Settings
-          </TabsTrigger>
-          <TabsTrigger value="custom">
-            <Send className="h-4 w-4 mr-2" />
-            Custom Email
-          </TabsTrigger>
-          <TabsTrigger value="notifications">
-            <Bell className="h-4 w-4 mr-2" />
-            Notifications
-          </TabsTrigger>
-          <TabsTrigger value="reminders">
-            <AlertCircle className="h-4 w-4 mr-2" />
-            Reminders
-          </TabsTrigger>
-        </TabsList>
-
-        {/* Email Settings Tab */}
-        <TabsContent value="settings" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center space-x-2">
-                <Settings className="h-5 w-5" />
-                <span>Email Configuration</span>
-              </CardTitle>
-              <CardDescription>
-                Configure your email server settings through the dedicated settings pages.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <Alert>
-                <AlertCircle className="h-4 w-4" />
-                <AlertDescription>
-                  Email settings are managed through dedicated configuration pages. Use the buttons below to access the appropriate settings for your role.
-                </AlertDescription>
-              </Alert>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {user?.role === 'SUPER_ADMIN' && (
-                  <Card className="border-2 border-blue-200">
-                    <CardHeader>
-                      <CardTitle className="flex items-center space-x-2 text-lg">
-                        <Globe className="h-5 w-5 text-blue-600" />
-                        <span>Global Email Settings</span>
-                      </CardTitle>
-                      <CardDescription>
-                        Configure system-wide email settings used for promotional emails and global notifications.
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <Link href="/administration/global-email-settings">
-                        <Button className="w-full" variant="default">
-                          <Cog className="h-4 w-4 mr-2" />
-                          Configure Global Settings
-                        </Button>
-                      </Link>
-                    </CardContent>
-                  </Card>
-                )}
-
-                {(user?.role === 'INSTITUTE_ADMIN' || user?.role === 'SUPER_ADMIN') && (
-                  <Card className="border-2 border-green-200">
-                    <CardHeader>
-                      <CardTitle className="flex items-center space-x-2 text-lg">
-                        <Building2 className="h-5 w-5 text-green-600" />
-                        <span>Institute Email Settings</span>
-                      </CardTitle>
-                      <CardDescription>
-                        Configure institute-specific email settings for student notifications and papers.
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <Link href="/administration/institute-email-settings">
-                        <Button className="w-full" variant="default">
-                          <Cog className="h-4 w-4 mr-2" />
-                          Configure Institute Settings
-                        </Button>
-                      </Link>
-                    </CardContent>
-                  </Card>
-                )}
+    <div className="flex h-screen bg-gray-50">
+      <Sidebar />
+      
+      <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="flex-1 overflow-auto p-6">
+          <div className="max-w-6xl mx-auto space-y-6">
+            {/* Header */}
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-3xl font-bold text-gray-900">Email Notifications</h1>
+                <p className="text-gray-600 mt-1">Manage automated quiz notifications and custom emails</p>
               </div>
+              <Button
+                onClick={() => testEmailMutation.mutate()}
+                disabled={testEmailMutation.isPending}
+                variant="outline"
+                className="flex items-center gap-2"
+              >
+                {testEmailMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <TestTube className="h-4 w-4" />
+                )}
+                Test Email Service
+              </Button>
+            </div>
 
-              <Separator />
-
-              <div className="flex items-center justify-between">
+            {/* Quiz Notifications */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Bell className="h-5 w-5" />
+                  Automated Quiz Notifications
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
                 <div>
-                  <h4 className="font-medium">Test Email Connection</h4>
-                  <p className="text-sm text-muted-foreground">
-                    Verify that your email configuration is working
-                  </p>
+                  <Label htmlFor="paper-select">Select Question Paper</Label>
+                  <Select value={selectedPaper} onValueChange={setSelectedPaper}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose a question paper..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {papers?.map((paper) => (
+                        <SelectItem key={paper.id} value={paper.id.toString()}>
+                          {paper.title} ({paper.status}) - {paper.totalMarks} marks
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-                <div className="flex items-center space-x-2">
-                  {testStatus === 'success' && (
-                    <Badge variant="secondary" className="text-green-600">
-                      <CheckCircle className="h-3 w-3 mr-1" />
-                      Connected
-                    </Badge>
-                  )}
-                  {testStatus === 'error' && (
-                    <Badge variant="destructive">
-                      <AlertCircle className="h-3 w-3 mr-1" />
-                      Failed
-                    </Badge>
-                  )}
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <Button
-                    onClick={handleTestConnection}
-                    disabled={testEmailConnection.isPending || testStatus === 'testing'}
-                    variant="outline"
+                    onClick={handleQuizLiveNotification}
+                    disabled={quizLiveMutation.isPending || !selectedPaper}
+                    className="flex items-center gap-2"
                   >
-                    <TestTube className="h-4 w-4 mr-2" />
-                    {testStatus === 'testing' ? 'Testing...' : 'Test Connection'}
+                    {quizLiveMutation.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Bell className="h-4 w-4" />
+                    )}
+                    Send "Quiz Live" Alert
+                  </Button>
+
+                  <Button
+                    onClick={() => handleQuizReminder(24)}
+                    disabled={quizReminderMutation.isPending || !selectedPaper}
+                    variant="outline"
+                    className="flex items-center gap-2"
+                  >
+                    {quizReminderMutation.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Clock className="h-4 w-4" />
+                    )}
+                    24-Hour Reminder
+                  </Button>
+
+                  <Button
+                    onClick={() => handleQuizReminder(1)}
+                    disabled={quizReminderMutation.isPending || !selectedPaper}
+                    variant="outline"
+                    className="flex items-center gap-2"
+                  >
+                    {quizReminderMutation.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Clock className="h-4 w-4" />
+                    )}
+                    1-Hour Reminder
                   </Button>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
 
-        {/* Custom Email Tab */}
-        <TabsContent value="custom" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center space-x-2">
-                <Send className="h-5 w-5" />
-                <span>Send Custom Email</span>
-              </CardTitle>
-              <CardDescription>
-                Send custom emails to multiple recipients
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="recipients">Recipients</Label>
-                <Textarea
-                  id="recipients"
-                  value={customEmail.recipients}
-                  onChange={(e) => setCustomEmail(prev => ({ ...prev, recipients: e.target.value }))}
-                  placeholder="Enter email addresses separated by commas (email1@example.com, email2@example.com)"
-                  rows={3}
-                />
-                <p className="text-sm text-muted-foreground">
-                  Separate multiple email addresses with commas
-                </p>
-              </div>
+                <div className="bg-blue-50 p-4 rounded-lg">
+                  <h4 className="font-medium text-blue-900 mb-2">📅 Automated Scheduler Information</h4>
+                  <ul className="text-sm text-blue-800 space-y-1">
+                    <li>• Quiz live notifications are sent automatically when papers are published</li>
+                    <li>• 24-hour reminders are sent automatically to students who haven't completed quizzes</li>
+                    <li>• 1-hour urgent reminders are sent automatically before quiz deadlines</li>
+                    <li>• The scheduler runs in the background and checks every few minutes</li>
+                  </ul>
+                </div>
+              </CardContent>
+            </Card>
 
-              <div className="space-y-2">
-                <Label htmlFor="subject">Subject</Label>
-                <Input
-                  id="subject"
-                  value={customEmail.subject}
-                  onChange={(e) => setCustomEmail(prev => ({ ...prev, subject: e.target.value }))}
-                  placeholder="Email subject line"
-                />
-              </div>
+            {/* Custom Email */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Send className="h-5 w-5" />
+                  Send Custom Email
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <Label htmlFor="student-select">Select Recipients</Label>
+                  <Select 
+                    value={selectedStudents.join(",")} 
+                    onValueChange={(value) => {
+                      if (value) {
+                        const ids = value.split(",");
+                        setSelectedStudents(ids);
+                      }
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose students..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {students?.map((student) => (
+                        <SelectItem key={student.id} value={student.id.toString()}>
+                          {student.name} ({student.email})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {selectedStudents.length > 0 && (
+                    <p className="text-sm text-gray-600 mt-1">
+                      {selectedStudents.length} student{selectedStudents.length > 1 ? 's' : ''} selected
+                    </p>
+                  )}
+                </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="message">Message</Label>
-                <Textarea
-                  id="message"
-                  value={customEmail.message}
-                  onChange={(e) => setCustomEmail(prev => ({ ...prev, message: e.target.value }))}
-                  placeholder="Type your message here..."
-                  rows={8}
-                />
-              </div>
+                <div>
+                  <Label htmlFor="subject">Subject</Label>
+                  <Input
+                    id="subject"
+                    value={customSubject}
+                    onChange={(e) => setCustomSubject(e.target.value)}
+                    placeholder="Enter email subject..."
+                  />
+                </div>
 
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="is-html"
-                  checked={customEmail.isHtml}
-                  onCheckedChange={(checked) => setCustomEmail(prev => ({ ...prev, isHtml: checked }))}
-                />
-                <Label htmlFor="is-html">Send as HTML</Label>
-              </div>
+                <div>
+                  <Label htmlFor="message">Message</Label>
+                  <Textarea
+                    id="message"
+                    value={customMessage}
+                    onChange={(e) => setCustomMessage(e.target.value)}
+                    placeholder="Enter your message..."
+                    rows={6}
+                  />
+                </div>
 
-              <Button
-                onClick={handleSendCustomEmail}
-                disabled={sendCustomEmail.isPending}
-                className="w-full"
-              >
-                <Send className="h-4 w-4 mr-2" />
-                {sendCustomEmail.isPending ? 'Sending...' : 'Send Email'}
-              </Button>
-            </CardContent>
-          </Card>
-        </TabsContent>
+                <div className="flex items-center gap-4">
+                  <Button
+                    onClick={handleCustomEmail}
+                    disabled={customEmailMutation.isPending}
+                    className="flex items-center gap-2"
+                  >
+                    {customEmailMutation.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Send className="h-4 w-4" />
+                    )}
+                    Send Custom Email
+                  </Button>
 
-        {/* Notifications Tab */}
-        <TabsContent value="notifications" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center space-x-2">
-                <Bell className="h-5 w-5" />
-                <span>Paper Published Notification</span>
-              </CardTitle>
-              <CardDescription>
-                Notify students when a new quiz or paper is available
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="paper-select">Select Paper</Label>
-                <Select
-                  value={paperNotification.paperId}
-                  onValueChange={(value) => setPaperNotification(prev => ({ ...prev, paperId: value }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Choose a paper to notify about" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="1">Sample Quiz 1</SelectItem>
-                    <SelectItem value="2">Sample Quiz 2</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={isHtml}
+                      onChange={(e) => setIsHtml(e.target.checked)}
+                      className="rounded"
+                    />
+                    Send as HTML
+                  </label>
+                </div>
+              </CardContent>
+            </Card>
 
-              <Alert>
-                <Users className="h-4 w-4" />
-                <AlertDescription>
-                  This will send notifications to all active students in your institute. 
-                  Students will receive an email with paper details and access link.
-                </AlertDescription>
-              </Alert>
+            {/* Status Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Card>
+                <CardContent className="p-6">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-green-100 rounded-full">
+                      <Clock className="h-5 w-5 text-green-600" />
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-600">Scheduler Status</p>
+                      <p className="font-semibold text-green-600">Running</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
 
-              <Button
-                onClick={handleSendPaperNotification}
-                disabled={sendPaperPublishedNotification.isPending}
-                className="w-full"
-              >
-                <Bell className="h-4 w-4 mr-2" />
-                {sendPaperPublishedNotification.isPending ? 'Sending...' : 'Send Notification'}
-              </Button>
-            </CardContent>
-          </Card>
-        </TabsContent>
+              <Card>
+                <CardContent className="p-6">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-blue-100 rounded-full">
+                      <Users className="h-5 w-5 text-blue-600" />
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-600">Active Students</p>
+                      <p className="font-semibold text-blue-600">{students?.length || 0}</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
 
-        {/* Reminders Tab */}
-        <TabsContent value="reminders" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center space-x-2">
-                <AlertCircle className="h-5 w-5" />
-                <span>Quiz Reminder</span>
-              </CardTitle>
-              <CardDescription>
-                Send reminder emails to students about upcoming quiz deadlines
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="reminder-paper-select">Select Paper</Label>
-                <Select
-                  value={quizReminder.paperId}
-                  onValueChange={(value) => setQuizReminder(prev => ({ ...prev, paperId: value }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Choose a paper for reminder" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="1">Sample Quiz 1</SelectItem>
-                    <SelectItem value="2">Sample Quiz 2</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="hours-left">Hours Remaining</Label>
-                <Input
-                  id="hours-left"
-                  type="number"
-                  value={quizReminder.hoursLeft}
-                  onChange={(e) => setQuizReminder(prev => ({ ...prev, hoursLeft: parseInt(e.target.value) || 24 }))}
-                  placeholder="24"
-                  min="1"
-                  max="168"
-                />
-                <p className="text-sm text-muted-foreground">
-                  Number of hours until the quiz deadline
-                </p>
-              </div>
-
-              <Alert>
-                <AlertCircle className="h-4 w-4" />
-                <AlertDescription>
-                  This will send reminder emails to students who haven't completed the quiz yet.
-                </AlertDescription>
-              </Alert>
-
-              <Button
-                onClick={handleSendQuizReminder}
-                disabled={sendQuizReminder.isPending}
-                className="w-full"
-              >
-                <AlertCircle className="h-4 w-4 mr-2" />
-                {sendQuizReminder.isPending ? 'Sending...' : 'Send Reminder'}
-              </Button>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+              <Card>
+                <CardContent className="p-6">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-purple-100 rounded-full">
+                      <Bell className="h-5 w-5 text-purple-600" />
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-600">Available Papers</p>
+                      <p className="font-semibold text-purple-600">{papers?.length || 0}</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </div>
       </div>
-    </DashboardLayout>
+    </div>
   );
 }

@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { requireAuth, requireRole } from './auth';
 import { USER_ROLES } from '@shared/schema';
 import { emailService } from './email-service';
+import { paperStatusService } from './paper-status-service';
 import { db } from './db';
 import { users, institutes, questionPapers, studentAttempts } from '@shared/schema';
 import { eq, and, inArray } from 'drizzle-orm';
@@ -446,6 +447,34 @@ router.post('/notifications/custom-email', requireAuth, requireRole([USER_ROLES.
     res.status(500).json({
       success: false,
       message: 'Error sending custom email'
+    });
+  }
+});
+
+// Trigger quiz live notification when paper is published
+router.post('/notifications/quiz-live', requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY]), async (req: Request, res: Response) => {
+  try {
+    const { paperId } = req.body;
+    
+    if (!paperId) {
+      return res.status(400).json({
+        success: false,
+        message: 'Paper ID is required'
+      });
+    }
+
+    // Trigger immediate quiz live notification
+    await paperStatusService.onPaperPublished(paperId);
+    
+    res.json({
+      success: true,
+      message: 'Quiz live notifications triggered successfully'
+    });
+  } catch (error) {
+    console.error('Quiz live notification error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error triggering quiz live notifications'
     });
   }
 });

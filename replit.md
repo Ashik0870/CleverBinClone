@@ -115,6 +115,7 @@ Changelog:
 - June 21, 2025. Comprehensive unit test suite completed with 16 test files covering 1,017 test cases across all system components
 - January 22, 2025. Completed comprehensive email notification system with Nodemailer integration, HTML templates, admin interface, and automated welcome/paper notification emails
 - January 22, 2025. Fixed Gmail SMTP connection issues and added "Send Test Email" functionality for verifying email delivery, with proper SSL/STARTTLS configuration
+- January 22, 2025. Implemented automated email scheduler system with cron jobs for quiz reminders and live quiz notifications - sends 24-hour and 1-hour reminders to incomplete students and immediate notifications when quizzes go live
 
 ## User Preferences
 

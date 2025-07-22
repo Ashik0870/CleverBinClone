@@ -369,5 +369,24 @@ export const insertFacultySubjectAssignmentSchema = createInsertSchema(facultySu
 export type FacultySubjectAssignment = typeof facultySubjectAssignments.$inferSelect;
 export type InsertFacultySubjectAssignment = z.infer<typeof insertFacultySubjectAssignmentSchema>;
 
+// Email notifications table for scheduler tracking
+export const emailNotifications = pgTable("email_notifications", {
+  id: serial("id").primaryKey(),
+  paperId: integer("paper_id").notNull().references(() => questionPapers.id),
+  studentId: integer("student_id").notNull().references(() => users.id),
+  notificationType: text("notification_type", { enum: ["quiz_live", "reminder_24h", "reminder_1h"] }).notNull(),
+  sentAt: timestamp("sent_at").notNull().defaultNow(),
+  emailAddress: text("email_address").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertEmailNotificationSchema = createInsertSchema(emailNotifications).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type EmailNotification = typeof emailNotifications.$inferSelect;
+export type InsertEmailNotification = z.infer<typeof insertEmailNotificationSchema>;
+
 // Export email settings
 export * from "./email-settings-schema";
