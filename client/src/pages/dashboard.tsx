@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BookOpen, FileText, FilePlus, Layers, Clock, Activity } from "lucide-react";
+import { BookOpen, FileText, FilePlus, Layers, Clock, Activity, Users, Building2, UserCheck, Mail, Settings } from "lucide-react";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { useDashboard, useAnalytics } from "@/hooks/use-dashboard";
 import { useInstitutes } from "@/hooks/use-institutes";
