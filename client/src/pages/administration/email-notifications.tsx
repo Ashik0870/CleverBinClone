@@ -53,10 +53,10 @@ export default function EmailNotifications() {
 
   // SMTP Settings state (for display purposes)
   const [smtpSettings, setSmtpSettings] = useState({
-    host: process.env.SMTP_HOST || 'smtp.gmail.com',
-    port: process.env.SMTP_PORT || '587',
-    user: process.env.SMTP_USER || '',
-    secure: process.env.SMTP_SECURE === 'true',
+    host: 'smtp.gmail.com',
+    port: '587',
+    user: '',
+    secure: false,
   });
 
   const handleTestConnection = async () => {

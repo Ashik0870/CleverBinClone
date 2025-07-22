@@ -1,140 +1,64 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { apiRequest, queryClient } from '../lib/queryClient';
+import { useMutation } from '@tanstack/react-query';
+import { apiRequest } from '@/lib/queryClient';
 
-// Types for notification requests
-interface WelcomeEmailRequest {
-  userId: number;
-  tempPassword?: string;
+interface TestEmailConnectionResponse {
+  success: boolean;
+  message: string;
 }
 
-interface PaperPublishedRequest {
-  paperId: number;
-  studentIds?: number[];
-}
-
-interface ResultsAvailableRequest {
-  attemptId: number;
-}
-
-interface QuizReminderRequest {
-  paperId: number;
-  hoursLeft: number;
-  studentIds?: number[];
-}
-
-interface CustomEmailRequest {
+interface SendCustomEmailRequest {
   recipients: string[];
   subject: string;
   message: string;
   isHtml?: boolean;
 }
 
-export const useNotifications = () => {
-  // Test email configuration
-  const testEmailConnection = useMutation({
+interface SendPaperNotificationRequest {
+  paperId: string;
+  studentIds?: number[];
+}
+
+interface SendQuizReminderRequest {
+  paperId: string;
+  hoursLeft: number;
+  studentIds?: number[];
+}
+
+export function useNotifications() {
+  const testEmailConnection = useMutation<TestEmailConnectionResponse, Error>({
     mutationFn: async () => {
-      const response = await apiRequest('GET', '/api/notifications/test-email');
-      return response.json();
-    },
-    onSuccess: () => {
-      console.log('Email connection test successful');
-    },
-    onError: (error) => {
-      console.error('Email connection test failed:', error);
-    },
+      const response = await apiRequest('POST', '/api/notifications/test');
+      return await response.json();
+    }
   });
 
-  // Send welcome email
-  const sendWelcomeEmail = useMutation({
-    mutationFn: async (data: WelcomeEmailRequest) => {
-      const response = await apiRequest('POST', '/api/notifications/welcome-email', data);
-      return response.json();
-    },
-    onSuccess: () => {
-      console.log('Welcome email sent successfully');
-    },
-    onError: (error) => {
-      console.error('Failed to send welcome email:', error);
-    },
+  const sendCustomEmail = useMutation<any, Error, SendCustomEmailRequest>({
+    mutationFn: async (emailData) => {
+      const response = await apiRequest('POST', '/api/notifications/custom', emailData);
+      return await response.json();
+    }
   });
 
-  // Send paper published notification
-  const sendPaperPublishedNotification = useMutation({
-    mutationFn: async (data: PaperPublishedRequest) => {
-      const response = await apiRequest('POST', '/api/notifications/paper-published', data);
-      return response.json();
-    },
-    onSuccess: () => {
-      console.log('Paper published notification sent successfully');
-    },
-    onError: (error) => {
-      console.error('Failed to send paper published notification:', error);
-    },
+  const sendPaperPublishedNotification = useMutation<any, Error, SendPaperNotificationRequest>({
+    mutationFn: async (notificationData) => {
+      const response = await apiRequest('POST', '/api/notifications/paper-published', notificationData);
+      return await response.json();
+    }
   });
 
-  // Send results available notification
-  const sendResultsNotification = useMutation({
-    mutationFn: async (data: ResultsAvailableRequest) => {
-      const response = await apiRequest('POST', '/api/notifications/results-available', data);
-      return response.json();
-    },
-    onSuccess: () => {
-      console.log('Results notification sent successfully');
-    },
-    onError: (error) => {
-      console.error('Failed to send results notification:', error);
-    },
-  });
-
-  // Send quiz reminder
-  const sendQuizReminder = useMutation({
-    mutationFn: async (data: QuizReminderRequest) => {
-      const response = await apiRequest('POST', '/api/notifications/quiz-reminder', data);
-      return response.json();
-    },
-    onSuccess: () => {
-      console.log('Quiz reminder sent successfully');
-    },
-    onError: (error) => {
-      console.error('Failed to send quiz reminder:', error);
-    },
-  });
-
-  // Send custom email
-  const sendCustomEmail = useMutation({
-    mutationFn: async (data: CustomEmailRequest) => {
-      const response = await apiRequest('POST', '/api/notifications/custom-email', data);
-      return response.json();
-    },
-    onSuccess: () => {
-      console.log('Custom email sent successfully');
-    },
-    onError: (error) => {
-      console.error('Failed to send custom email:', error);
-    },
-  });
-
-  // Get notification history
-  const {
-    data: notificationHistory,
-    isLoading: isLoadingHistory,
-    error: historyError,
-  } = useQuery({
-    queryKey: ['/api/notifications/history'],
-    enabled: false, // Only fetch when explicitly requested
+  const sendQuizReminder = useMutation<any, Error, SendQuizReminderRequest>({
+    mutationFn: async (reminderData) => {
+      const response = await apiRequest('POST', '/api/notifications/quiz-reminder', reminderData);
+      return await response.json();
+    }
   });
 
   return {
     testEmailConnection,
-    sendWelcomeEmail,
-    sendPaperPublishedNotification,
-    sendResultsNotification,
-    sendQuizReminder,
     sendCustomEmail,
-    notificationHistory,
-    isLoadingHistory,
-    historyError,
+    sendPaperPublishedNotification,
+    sendQuizReminder,
   };
-};
+}
 
-export default useNotifications;
+export { useNotifications as default };
