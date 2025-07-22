@@ -383,6 +383,7 @@ export default function GlobalEmailSettings() {
               <ol className="text-sm space-y-1 list-decimal list-inside text-muted-foreground">
                 <li>Enable 2-Factor Authentication on your Gmail account</li>
                 <li>Generate an App Password in Google Account settings</li>
+                <li><strong>Use these settings:</strong> Host: smtp.gmail.com, Port: 587, Secure: OFF</li>
                 <li>Use smtp.gmail.com, port 587, with your Gmail and App Password</li>
               </ol>
             </div>

@@ -132,16 +132,27 @@ export class EmailSettingsService {
       // Import email service dynamically to avoid circular dependencies
       const { emailService } = await import('./email-service');
       
-      // Update email service configuration
-      emailService.updateConfiguration({
+      // Update email service configuration with Gmail-specific fixes
+      const config: any = {
         host: settings.smtpHost || 'smtp.gmail.com',
         port: settings.smtpPort || 587,
-        secure: settings.smtpSecure || false,
+        secure: settings.smtpPort === 465, // true for port 465, false for other ports
         auth: {
           user: settings.smtpUser || '',
           pass: settings.smtpPassword || ''
         }
-      });
+      };
+      
+      // Add Gmail-specific configuration for better compatibility
+      if (settings.smtpHost === 'smtp.gmail.com') {
+        config.secure = false; // Use STARTTLS
+        config.requireTLS = true;
+        config.tls = {
+          ciphers: 'SSLv3'
+        };
+      }
+      
+      emailService.updateConfiguration(config);
 
       // Test the connection
       const result = await emailService.testConnection();
