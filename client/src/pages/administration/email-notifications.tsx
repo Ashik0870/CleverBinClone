@@ -210,13 +210,28 @@ export default function EmailNotifications() {
 
   return (
     <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center space-x-2">
-        <Mail className="h-8 w-8 text-blue-600" />
-        <div>
-          <h1 className="text-3xl font-bold">Email Notifications</h1>
-          <p className="text-muted-foreground">
-            Manage email communications and notifications for your institution
-          </p>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center space-x-2">
+          <Mail className="h-6 w-6" />
+          <h1 className="text-2xl font-bold">Email Notifications</h1>
+        </div>
+        <div className="flex items-center space-x-2">
+          {user?.role === 'SUPER_ADMIN' && (
+            <Link href="/administration/global-email-settings">
+              <Button variant="outline" size="sm">
+                <Globe className="h-4 w-4 mr-2" />
+                Global Settings
+              </Button>
+            </Link>
+          )}
+          {(user?.role === 'INSTITUTE_ADMIN' || user?.role === 'SUPER_ADMIN') && (
+            <Link href="/administration/institute-email-settings">
+              <Button variant="outline" size="sm">
+                <Building2 className="h-4 w-4 mr-2" />
+                Institute Settings
+              </Button>
+            </Link>
+          )}
         </div>
       </div>
 

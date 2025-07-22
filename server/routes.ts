@@ -59,10 +59,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Register notification routes
   app.use("/api", notificationRouter);
 
-  // Register email settings routes
-  import('./email-settings-routes').then(({ emailSettingsRouter }) => {
-    app.use("/api/email-settings", emailSettingsRouter);
-  });
+  // Register email settings routes (simplified)
+  const emailSettingsModule = await import('./email-settings-routes-backup');
+  app.use("/api/email-settings", emailSettingsModule.emailSettingsRouter);
 
   // Authentication Routes
   // Create a more direct login endpoint implementation

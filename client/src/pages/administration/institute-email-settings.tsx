@@ -155,7 +155,7 @@ export default function InstituteEmailSettings({ instituteId }: InstituteEmailSe
 
   if (!effectiveInstituteId) {
     return (
-      <div className="space-y-6">
+      <div className="container mx-auto p-6 space-y-6">
         <Alert>
           <AlertCircle className="h-4 w-4" />
           <AlertDescription>
@@ -168,7 +168,7 @@ export default function InstituteEmailSettings({ instituteId }: InstituteEmailSe
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
+      <div className="container mx-auto p-6 space-y-6">
         <div className="flex items-center space-x-2">
           <Building2 className="h-6 w-6" />
           <h1 className="text-2xl font-bold">Institute Email Settings</h1>
@@ -193,7 +193,7 @@ export default function InstituteEmailSettings({ instituteId }: InstituteEmailSe
   }
 
   return (
-    <div className="space-y-6">
+    <div className="container mx-auto p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-2">
           <Building2 className="h-6 w-6" />

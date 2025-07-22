@@ -38,7 +38,7 @@ const createTransporter = (): nodemailer.Transporter => {
 
 // Update configuration dynamically
 const updateConfiguration = (newConfig: EmailConfig): void => {
-  transporter = nodemailer.createTransporter(newConfig);
+  transporter = nodemailer.createTransport(newConfig);
 };
 
 // Email templates
@@ -384,15 +384,18 @@ const emailTemplates = {
 // Email service functions
 export const emailService = {
   // Test email configuration
-  async testConnection(): Promise<boolean> {
+  async testConnection(): Promise<{ success: boolean; message: string }> {
     try {
       const transporter = createTransporter();
       await transporter.verify();
       console.log('Email service connection verified successfully');
-      return true;
+      return { success: true, message: 'Email connection successful' };
     } catch (error) {
       console.error('Email service connection failed:', error);
-      return false;
+      return { 
+        success: false, 
+        message: error instanceof Error ? error.message : 'Unknown error occurred' 
+      };
     }
   },
 
@@ -571,23 +574,7 @@ export const emailService = {
 
   // Update email configuration dynamically
   updateConfiguration(newConfig: EmailConfig): void {
-    transporter = nodemailer.createTransporter(newConfig);
-  },
-
-  // Test connection with specific configuration
-  async testConnection(): Promise<{ success: boolean; message: string }> {
-    try {
-      const transporterInstance = createTransporter();
-      await transporterInstance.verify();
-      console.log('Email service connection verified successfully');
-      return { success: true, message: 'Email connection successful' };
-    } catch (error) {
-      console.error('Email service connection failed:', error);
-      return { 
-        success: false, 
-        message: error instanceof Error ? error.message : 'Unknown error occurred' 
-      };
-    }
+    transporter = nodemailer.createTransport(newConfig);
   }
 };
 
