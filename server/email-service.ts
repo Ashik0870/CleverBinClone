@@ -2,6 +2,23 @@ import nodemailer from 'nodemailer';
 import { User, QuestionPaper, Institute, globalEmailSettings, instituteEmailSettings } from '@shared/schema';
 import { db } from './db';
 import { eq, and } from 'drizzle-orm';
+import crypto from 'crypto';
+
+// Simple decryption for stored passwords (matches encryption in email-settings-service.ts)
+const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || 'qpg-email-key-2025-default-change-this';
+
+function decrypt(encryptedText: string): string {
+  if (!encryptedText) return '';
+  try {
+    const decipher = crypto.createDecipher('aes-192-cbc', ENCRYPTION_KEY);
+    let decrypted = decipher.update(encryptedText, 'hex', 'utf8');
+    decrypted += decipher.final('utf8');
+    return decrypted;
+  } catch (error) {
+    console.error('Failed to decrypt password:', error);
+    return '';
+  }
+}
 
 // Email configuration interface
 interface EmailConfig {
@@ -38,7 +55,7 @@ const getEmailConfig = async (instituteId?: number): Promise<EmailConfig | null>
           secure: instituteConfig.smtpSecure || false,
           auth: {
             user: instituteConfig.smtpUser,
-            pass: instituteConfig.smtpPassword
+            pass: decrypt(instituteConfig.smtpPassword)
           },
           from: {
             name: instituteConfig.fromName || 'QPG System',
@@ -61,7 +78,7 @@ const getEmailConfig = async (instituteId?: number): Promise<EmailConfig | null>
         secure: globalConfig.smtpSecure || false,
         auth: {
           user: globalConfig.smtpUser,
-          pass: globalConfig.smtpPassword
+          pass: decrypt(globalConfig.smtpPassword)
         },
         from: {
           name: globalConfig.fromName || 'QPG System',
