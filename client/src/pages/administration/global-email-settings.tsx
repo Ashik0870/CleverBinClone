@@ -24,6 +24,7 @@ import {
   Shield
 } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
+import { DashboardLayout } from '@/components/layout/dashboard-layout';
 
 interface GlobalEmailSettings {
   id?: number;
@@ -166,7 +167,8 @@ export default function GlobalEmailSettings() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto p-6 space-y-6">
+      <DashboardLayout>
+        <div className="container mx-auto p-6 space-y-6">
         <div className="flex items-center space-x-2">
           <Globe className="h-6 w-6" />
           <h1 className="text-2xl font-bold">Global Email Settings</h1>
@@ -186,12 +188,14 @@ export default function GlobalEmailSettings() {
             </CardContent>
           </Card>
         </div>
-      </div>
+        </div>
+      </DashboardLayout>
     );
   }
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <DashboardLayout>
+      <div className="container mx-auto p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-2">
           <Globe className="h-6 w-6" />
@@ -462,6 +466,7 @@ export default function GlobalEmailSettings() {
           </div>
         </CardContent>
       </Card>
-    </div>
+      </div>
+    </DashboardLayout>
   );
 }

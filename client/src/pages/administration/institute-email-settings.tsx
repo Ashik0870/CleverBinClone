@@ -23,6 +23,7 @@ import {
   ArrowLeft
 } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
+import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Link } from 'wouter';
 
 interface InstituteEmailSettings {
@@ -168,7 +169,8 @@ export default function InstituteEmailSettings({ instituteId }: InstituteEmailSe
 
   if (isLoading) {
     return (
-      <div className="container mx-auto p-6 space-y-6">
+      <DashboardLayout>
+        <div className="container mx-auto p-6 space-y-6">
         <div className="flex items-center space-x-2">
           <Building2 className="h-6 w-6" />
           <h1 className="text-2xl font-bold">Institute Email Settings</h1>
@@ -188,12 +190,14 @@ export default function InstituteEmailSettings({ instituteId }: InstituteEmailSe
             </CardContent>
           </Card>
         </div>
-      </div>
+        </div>
+      </DashboardLayout>
     );
   }
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <DashboardLayout>
+      <div className="container mx-auto p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-2">
           <Building2 className="h-6 w-6" />
@@ -465,6 +469,7 @@ export default function InstituteEmailSettings({ instituteId }: InstituteEmailSe
           </div>
         </CardContent>
       </Card>
-    </div>
+      </div>
+    </DashboardLayout>
   );
 }

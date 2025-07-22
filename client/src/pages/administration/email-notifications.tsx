@@ -15,6 +15,7 @@ import { useNotifications } from '@/hooks/use-notifications';
 import { useAuth } from '@/hooks/use-auth';
 import { Mail, Send, Settings, TestTube, Users, Bell, AlertCircle, CheckCircle, Cog, Globe, Building2 } from 'lucide-react';
 import { Link } from 'wouter';
+import { DashboardLayout } from '@/components/layout/dashboard-layout';
 
 export default function EmailNotifications() {
   const { toast } = useToast();
@@ -209,8 +210,9 @@ export default function EmailNotifications() {
   };
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <DashboardLayout>
+      <div className="container mx-auto p-6 space-y-6">
+        <div className="flex items-center justify-between">
         <div className="flex items-center space-x-2">
           <Mail className="h-6 w-6" />
           <h1 className="text-2xl font-bold">Email Notifications</h1>
@@ -539,6 +541,7 @@ export default function EmailNotifications() {
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+      </div>
+    </DashboardLayout>
   );
 }
