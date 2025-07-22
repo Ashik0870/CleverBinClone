@@ -1,5 +1,7 @@
 import nodemailer from 'nodemailer';
-import { User, QuestionPaper, Institute } from '@shared/schema';
+import { User, QuestionPaper, Institute, globalEmailSettings, instituteEmailSettings } from '@shared/schema';
+import { db } from './db';
+import { eq, and } from 'drizzle-orm';
 
 // Email configuration interface
 interface EmailConfig {
@@ -10,35 +12,96 @@ interface EmailConfig {
     user: string;
     pass: string;
   };
+  from: {
+    name: string;
+    address: string;
+  };
 }
 
-// Default configuration for development (using Gmail)
-const getEmailConfig = (): EmailConfig => {
-  return {
-    host: process.env.SMTP_HOST || 'smtp.gmail.com',
-    port: parseInt(process.env.SMTP_PORT || '587'),
-    secure: process.env.SMTP_SECURE === 'true', // true for 465, false for other ports
-    auth: {
-      user: process.env.SMTP_USER || 'noreply@questionpaper.edu',
-      pass: process.env.SMTP_PASS || 'your-app-password'
+// Get email configuration from database
+const getEmailConfig = async (instituteId?: number): Promise<EmailConfig | null> => {
+  try {
+    // First try to get institute-specific settings if institute ID is provided
+    if (instituteId) {
+      const [instituteConfig] = await db
+        .select()
+        .from(instituteEmailSettings)
+        .where(and(
+          eq(instituteEmailSettings.instituteId, instituteId),
+          eq(instituteEmailSettings.isActive, true)
+        ));
+
+      if (instituteConfig && instituteConfig.smtpHost && instituteConfig.smtpUser && instituteConfig.smtpPassword) {
+        return {
+          host: instituteConfig.smtpHost,
+          port: instituteConfig.smtpPort || 587,
+          secure: instituteConfig.smtpSecure || false,
+          auth: {
+            user: instituteConfig.smtpUser,
+            pass: instituteConfig.smtpPassword
+          },
+          from: {
+            name: instituteConfig.fromName || 'QPG System',
+            address: instituteConfig.fromEmail || instituteConfig.smtpUser
+          }
+        };
+      }
     }
-  };
-};
 
-// Create transporter instance
-let transporter: nodemailer.Transporter | null = null;
+    // Fallback to global settings
+    const [globalConfig] = await db
+      .select()
+      .from(globalEmailSettings)
+      .where(eq(globalEmailSettings.isActive, true));
 
-const createTransporter = (): nodemailer.Transporter => {
-  if (!transporter) {
-    const config = getEmailConfig();
-    transporter = nodemailer.createTransport(config);
+    if (globalConfig && globalConfig.smtpHost && globalConfig.smtpUser && globalConfig.smtpPassword) {
+      return {
+        host: globalConfig.smtpHost,
+        port: globalConfig.smtpPort || 587,
+        secure: globalConfig.smtpSecure || false,
+        auth: {
+          user: globalConfig.smtpUser,
+          pass: globalConfig.smtpPassword
+        },
+        from: {
+          name: globalConfig.fromName || 'QPG System',
+          address: globalConfig.fromEmail || globalConfig.smtpUser
+        }
+      };
+    }
+
+    // Final fallback to environment variables
+    if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+      return {
+        host: process.env.SMTP_HOST,
+        port: parseInt(process.env.SMTP_PORT || '587'),
+        secure: process.env.SMTP_SECURE === 'true',
+        auth: {
+          user: process.env.SMTP_USER,
+          pass: process.env.SMTP_PASS
+        },
+        from: {
+          name: 'QPG System',
+          address: process.env.SMTP_USER
+        }
+      };
+    }
+
+    return null;
+  } catch (error) {
+    console.error('Error getting email configuration:', error);
+    return null;
   }
-  return transporter;
 };
 
-// Update configuration dynamically
-const updateConfiguration = (newConfig: EmailConfig): void => {
-  transporter = nodemailer.createTransport(newConfig);
+// Create transporter instance with database config
+const createTransporter = async (instituteId?: number): Promise<nodemailer.Transporter | null> => {
+  const config = await getEmailConfig(instituteId);
+  if (!config) {
+    console.error('No email configuration found');
+    return null;
+  }
+  return nodemailer.createTransporter(config);
 };
 
 // Email templates
@@ -384,9 +447,12 @@ const emailTemplates = {
 // Email service functions
 export const emailService = {
   // Test email configuration
-  async testConnection(): Promise<{ success: boolean; message: string }> {
+  async testConnection(instituteId?: number): Promise<{ success: boolean; message: string }> {
     try {
-      const transporter = createTransporter();
+      const transporter = await createTransporter(instituteId);
+      if (!transporter) {
+        return { success: false, message: 'No email configuration found' };
+      }
       await transporter.verify();
       console.log('Email service connection verified successfully');
       return { success: true, message: 'Email connection successful' };
@@ -400,13 +466,24 @@ export const emailService = {
   },
 
   // Send password reset email
-  async sendPasswordResetEmail(email: string, resetLink: string, userName: string): Promise<boolean> {
+  async sendPasswordResetEmail(email: string, resetLink: string, userName: string, instituteId?: number): Promise<boolean> {
     try {
-      const transporter = createTransporter();
+      const transporter = await createTransporter(instituteId);
+      if (!transporter) {
+        console.error('No email configuration found');
+        return false;
+      }
+      
+      const config = await getEmailConfig(instituteId);
+      if (!config) {
+        console.error('No email configuration found');
+        return false;
+      }
+      
       const template = emailTemplates.passwordReset(resetLink, userName);
       
       await transporter.sendMail({
-        from: `"Question Paper Generator" <${getEmailConfig().auth.user}>`,
+        from: `"${config.from.name}" <${config.from.address}>`,
         to: email,
         subject: template.subject,
         text: template.text,
@@ -426,10 +503,21 @@ export const emailService = {
     studentEmails: string[], 
     paper: QuestionPaper, 
     institute: Institute, 
-    studentNames: string[]
+    studentNames: string[],
+    instituteId?: number
   ): Promise<boolean> {
     try {
-      const transporter = createTransporter();
+      const transporter = await createTransporter(instituteId);
+      if (!transporter) {
+        console.error('No email configuration found');
+        return false;
+      }
+      
+      const config = await getEmailConfig(instituteId);
+      if (!config) {
+        console.error('No email configuration found');
+        return false;
+      }
       
       // Send individual emails to maintain personalization
       const emailPromises = studentEmails.map(async (email, index) => {
@@ -437,7 +525,7 @@ export const emailService = {
         const template = emailTemplates.paperPublished(paper, institute, studentName);
         
         return transporter.sendMail({
-          from: `"${institute.name}" <${getEmailConfig().auth.user}>`,
+          from: `"${institute.name}" <${config.from.address}>`,
           to: email,
           subject: template.subject,
           text: template.text,
@@ -461,14 +549,26 @@ export const emailService = {
     score: number, 
     totalMarks: number, 
     studentName: string, 
-    institute: Institute
+    institute: Institute,
+    instituteId?: number
   ): Promise<boolean> {
     try {
-      const transporter = createTransporter();
+      const transporter = await createTransporter(instituteId);
+      if (!transporter) {
+        console.error('No email configuration found');
+        return false;
+      }
+      
+      const config = await getEmailConfig(instituteId);
+      if (!config) {
+        console.error('No email configuration found');
+        return false;
+      }
+      
       const template = emailTemplates.resultsAvailable(paper, score, totalMarks, studentName, institute);
       
       await transporter.sendMail({
-        from: `"${institute.name}" <${getEmailConfig().auth.user}>`,
+        from: `"${institute.name}" <${config.from.address}>`,
         to: email,
         subject: template.subject,
         text: template.text,
@@ -487,14 +587,26 @@ export const emailService = {
   async sendWelcomeEmail(
     user: User, 
     institute: Institute, 
-    tempPassword?: string
+    tempPassword?: string,
+    instituteId?: number
   ): Promise<boolean> {
     try {
-      const transporter = createTransporter();
+      const transporter = await createTransporter(instituteId);
+      if (!transporter) {
+        console.error('No email configuration found');
+        return false;
+      }
+      
+      const config = await getEmailConfig(instituteId);
+      if (!config) {
+        console.error('No email configuration found');
+        return false;
+      }
+      
       const template = emailTemplates.welcomeEmail(user, institute, tempPassword);
       
       await transporter.sendMail({
-        from: `"${institute.name}" <${getEmailConfig().auth.user}>`,
+        from: `"${institute.name}" <${config.from.address}>`,
         to: user.email,
         subject: template.subject,
         text: template.text,
@@ -515,17 +627,28 @@ export const emailService = {
     paper: QuestionPaper, 
     institute: Institute, 
     studentNames: string[], 
-    hoursLeft: number
+    hoursLeft: number,
+    instituteId?: number
   ): Promise<boolean> {
     try {
-      const transporter = createTransporter();
+      const transporter = await createTransporter(instituteId);
+      if (!transporter) {
+        console.error('No email configuration found');
+        return false;
+      }
+      
+      const config = await getEmailConfig(instituteId);
+      if (!config) {
+        console.error('No email configuration found');
+        return false;
+      }
       
       const emailPromises = studentEmails.map(async (email, index) => {
         const studentName = studentNames[index] || 'Student';
         const template = emailTemplates.paperReminder(paper, institute, studentName, hoursLeft);
         
         return transporter.sendMail({
-          from: `"${institute.name}" <${getEmailConfig().auth.user}>`,
+          from: `"${institute.name}" <${config.from.address}>`,
           to: email,
           subject: template.subject,
           text: template.text,
@@ -548,14 +671,25 @@ export const emailService = {
     subject: string, 
     message: string, 
     institute: Institute,
-    isHtml: boolean = false
+    isHtml: boolean = false,
+    instituteId?: number
   ): Promise<boolean> {
     try {
-      const transporter = createTransporter();
+      const transporter = await createTransporter(instituteId);
+      if (!transporter) {
+        console.error('No email configuration found');
+        return false;
+      }
+      
+      const config = await getEmailConfig(instituteId);
+      if (!config) {
+        console.error('No email configuration found');
+        return false;
+      }
       
       const emailPromises = emails.map(email => {
         return transporter.sendMail({
-          from: `"${institute.name}" <${getEmailConfig().auth.user}>`,
+          from: `"${institute.name}" <${config.from.address}>`,
           to: email,
           subject: subject,
           text: isHtml ? undefined : message,
@@ -572,11 +706,6 @@ export const emailService = {
     }
   },
 
-  // Update email configuration dynamically
-  updateConfiguration(newConfig: EmailConfig): void {
-    transporter = nodemailer.createTransport(newConfig);
-  },
-
   // Send generic email
   async sendEmail(options: {
     to: string;
@@ -584,9 +713,13 @@ export const emailService = {
     subject: string;
     text?: string;
     html?: string;
+    instituteId?: number;
   }): Promise<{ success: boolean; message: string }> {
     try {
-      const transporter = createTransporter();
+      const transporter = await createTransporter(options.instituteId);
+      if (!transporter) {
+        return { success: false, message: 'No email configuration found' };
+      }
       await transporter.sendMail(options);
       console.log(`Email sent successfully to ${options.to}`);
       return { success: true, message: 'Email sent successfully' };

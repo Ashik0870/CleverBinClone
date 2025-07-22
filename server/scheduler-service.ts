@@ -147,26 +147,38 @@ class SchedulerService {
 
       const notifiedIds = alreadyNotified.map(n => n.studentId);
 
-      let studentsQuery = db
-        .select({
-          id: users.id,
-          name: users.name,
-          email: users.email
-        })
-        .from(users)
-        .where(
-          and(
-            eq(users.role, 'STUDENT'),
-            eq(users.instituteId, quiz.instituteId),
-            eq(users.isActive, true)
-          )
-        );
-
       let students;
       if (notifiedIds.length > 0) {
-        students = await studentsQuery.where(notInArray(users.id, notifiedIds));
+        students = await db
+          .select({
+            id: users.id,
+            name: users.name,
+            email: users.email
+          })
+          .from(users)
+          .where(
+            and(
+              eq(users.role, 'STUDENT'),
+              eq(users.instituteId, quiz.instituteId),
+              eq(users.isActive, true),
+              notInArray(users.id, notifiedIds)
+            )
+          );
       } else {
-        students = await studentsQuery;
+        students = await db
+          .select({
+            id: users.id,
+            name: users.name,
+            email: users.email
+          })
+          .from(users)
+          .where(
+            and(
+              eq(users.role, 'STUDENT'),
+              eq(users.instituteId, quiz.instituteId),
+              eq(users.isActive, true)
+            )
+          );
       }
 
       if (students.length === 0) return;
@@ -179,6 +191,7 @@ class SchedulerService {
             from: '"Question Paper Generator" <noreply@qpg.com>',
             subject: `🔔 Quiz Now Live: ${quiz.title}`,
             html: this.generateQuizLiveEmail(student.name, quiz),
+            instituteId: quiz.instituteId
           });
 
           if (emailSent.success) {
@@ -228,26 +241,38 @@ class SchedulerService {
       const excludeIds = [...attemptedIds, ...notifiedIds];
 
       // Get eligible students (active, not attempted, not already notified)
-      let studentsQuery = db
-        .select({
-          id: users.id,
-          name: users.name,
-          email: users.email
-        })
-        .from(users)
-        .where(
-          and(
-            eq(users.role, 'STUDENT'),
-            eq(users.instituteId, quiz.instituteId),
-            eq(users.isActive, true)
-          )
-        );
-
       let students;
       if (excludeIds.length > 0) {
-        students = await studentsQuery.where(notInArray(users.id, excludeIds));
+        students = await db
+          .select({
+            id: users.id,
+            name: users.name,
+            email: users.email
+          })
+          .from(users)
+          .where(
+            and(
+              eq(users.role, 'STUDENT'),
+              eq(users.instituteId, quiz.instituteId),
+              eq(users.isActive, true),
+              notInArray(users.id, excludeIds)
+            )
+          );
       } else {
-        students = await studentsQuery;
+        students = await db
+          .select({
+            id: users.id,
+            name: users.name,
+            email: users.email
+          })
+          .from(users)
+          .where(
+            and(
+              eq(users.role, 'STUDENT'),
+              eq(users.instituteId, quiz.instituteId),
+              eq(users.isActive, true)
+            )
+          );
       }
 
       if (students.length === 0) return;
@@ -262,6 +287,7 @@ class SchedulerService {
             from: '"Question Paper Generator" <noreply@qpg.com>',
             subject: `⏰ Reminder: ${quiz.title} - ${hoursLeft} Hour${hoursLeft > 1 ? 's' : ''} Left`,
             html: this.generateReminderEmail(student.name, quiz, hoursLeft),
+            instituteId: quiz.instituteId
           });
 
           if (emailSent.success) {

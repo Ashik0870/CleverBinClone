@@ -63,6 +63,7 @@ export class PaperStatusService {
             from: '"Question Paper Generator" <noreply@qpg.com>',
             subject: `🔔 New Quiz Available: ${paper.title}`,
             html: this.generateQuizAvailableEmail(student.name, paper, institute),
+            instituteId: paper.instituteId
           });
 
           if (emailSent.success) {

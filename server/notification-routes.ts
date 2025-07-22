@@ -12,7 +12,9 @@ const router = Router();
 // Test email connection (simple test)
 router.post('/notifications/test', requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN]), async (req: Request, res: Response) => {
   try {
-    const result = await emailService.testConnection();
+    const user = req.user as any;
+    const instituteId = user?.role === USER_ROLES.SUPER_ADMIN ? undefined : user?.instituteId;
+    const result = await emailService.testConnection(instituteId);
     res.json(result);
   } catch (error) {
     console.error('Email test error:', error);
@@ -27,9 +29,11 @@ router.post('/notifications/test', requireAuth, requireRole([USER_ROLES.SUPER_AD
 // Test email configuration
 router.get('/notifications/test-email', requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN]), async (req: Request, res: Response) => {
   try {
-    const isConnected = await emailService.testConnection();
+    const user = req.user as any;
+    const instituteId = user?.role === USER_ROLES.SUPER_ADMIN ? undefined : user?.instituteId;
+    const result = await emailService.testConnection(instituteId);
     
-    if (isConnected) {
+    if (result.success) {
       res.json({
         success: true,
         message: 'Email service is configured and working properly'
@@ -88,7 +92,7 @@ router.post('/notifications/welcome-email', requireAuth, requireRole([USER_ROLES
       });
     }
 
-    const emailSent = await emailService.sendWelcomeEmail(user, institute, tempPassword);
+    const emailSent = await emailService.sendWelcomeEmail(user, institute, tempPassword, institute.id);
     
     if (emailSent) {
       res.json({
@@ -181,7 +185,7 @@ router.post('/notifications/paper-published', requireAuth, requireRole([USER_ROL
     const studentEmails = students.map(s => s.email);
     const studentNames = students.map(s => s.name);
 
-    const emailSent = await emailService.sendPaperPublishedEmail(studentEmails, paper, institute, studentNames);
+    const emailSent = await emailService.sendPaperPublishedEmail(studentEmails, paper, institute, studentNames, institute.id);
     
     if (emailSent) {
       res.json({
@@ -280,7 +284,8 @@ router.post('/notifications/results-available', requireAuth, requireRole([USER_R
       attempt.score,
       attempt.maxScore,
       student.name,
-      institute
+      institute,
+      institute.id
     );
     
     if (emailSent) {
@@ -374,7 +379,7 @@ router.post('/notifications/quiz-reminder', requireAuth, requireRole([USER_ROLES
     const studentEmails = students.map(s => s.email);
     const studentNames = students.map(s => s.name);
 
-    const emailSent = await emailService.sendQuizReminder(studentEmails, paper, institute, studentNames, hoursLeft);
+    const emailSent = await emailService.sendQuizReminder(studentEmails, paper, institute, studentNames, hoursLeft, institute.id);
     
     if (emailSent) {
       res.json({
@@ -429,7 +434,7 @@ router.post('/notifications/custom-email', requireAuth, requireRole([USER_ROLES.
       });
     }
 
-    const emailSent = await emailService.sendCustomEmail(recipients, subject, message, institute, isHtml);
+    const emailSent = await emailService.sendCustomEmail(recipients, subject, message, institute, isHtml, institute.id);
     
     if (emailSent) {
       res.json({
