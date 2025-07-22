@@ -39,14 +39,18 @@ export default function EmailNotifications() {
   const [isHtml, setIsHtml] = useState(false);
 
   // Fetch question papers
-  const { data: papers, isLoading: papersLoading } = useQuery<QuestionPaper[]>({
+  const { data: papersResponse, isLoading: papersLoading } = useQuery({
     queryKey: ["/api/question-papers"],
   });
 
   // Fetch students
-  const { data: students, isLoading: studentsLoading } = useQuery<Student[]>({
+  const { data: studentsResponse, isLoading: studentsLoading } = useQuery({
     queryKey: ["/api/students"],
   });
+
+  // Extract papers and students from response
+  const papers = papersResponse?.papers || [];
+  const students = studentsResponse?.students || [];
 
   // Test email connection
   const testEmailMutation = useMutation({
@@ -188,9 +192,9 @@ export default function EmailNotifications() {
       return;
     }
 
-    const studentEmails = students
-      ?.filter(student => selectedStudents.includes(student.id.toString()))
-      .map(student => student.email) || [];
+    const studentEmails = safeStudents
+      .filter(student => selectedStudents.includes(student.id.toString()))
+      .map(student => student.email);
 
     customEmailMutation.mutate({
       recipients: studentEmails,
@@ -207,6 +211,10 @@ export default function EmailNotifications() {
       </div>
     );
   }
+
+  // Ensure papers and students are arrays
+  const safePapers = Array.isArray(papers) ? papers : [];
+  const safeStudents = Array.isArray(students) ? students : [];
 
   return (
     <div className="flex h-screen bg-gray-50">
@@ -252,7 +260,7 @@ export default function EmailNotifications() {
                       <SelectValue placeholder="Choose a question paper..." />
                     </SelectTrigger>
                     <SelectContent>
-                      {papers?.map((paper) => (
+                      {safePapers.map((paper) => (
                         <SelectItem key={paper.id} value={paper.id.toString()}>
                           {paper.title} ({paper.status}) - {paper.totalMarks} marks
                         </SelectItem>
@@ -340,7 +348,7 @@ export default function EmailNotifications() {
                       <SelectValue placeholder="Choose students..." />
                     </SelectTrigger>
                     <SelectContent>
-                      {students?.map((student) => (
+                      {safeStudents.map((student) => (
                         <SelectItem key={student.id} value={student.id.toString()}>
                           {student.name} ({student.email})
                         </SelectItem>
@@ -426,7 +434,7 @@ export default function EmailNotifications() {
                     </div>
                     <div>
                       <p className="text-sm text-gray-600">Active Students</p>
-                      <p className="font-semibold text-blue-600">{students?.length || 0}</p>
+                      <p className="font-semibold text-blue-600">{safeStudents.length}</p>
                     </div>
                   </div>
                 </CardContent>
@@ -440,7 +448,7 @@ export default function EmailNotifications() {
                     </div>
                     <div>
                       <p className="text-sm text-gray-600">Available Papers</p>
-                      <p className="font-semibold text-purple-600">{papers?.length || 0}</p>
+                      <p className="font-semibold text-purple-600">{safePapers.length}</p>
                     </div>
                   </div>
                 </CardContent>

@@ -59,6 +59,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Register notification routes
   app.use("/api", notificationRouter);
 
+  // Add students endpoint for email notifications
+  app.get("/api/students", requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN, USER_ROLES.FACULTY]), async (req: Request, res: Response) => {
+    try {
+      const user = req.user as any;
+      
+      // Build where conditions
+      const whereConditions = [
+        eq(users.role, USER_ROLES.STUDENT),
+        eq(users.isActive, true)
+      ];
+
+      // If user is not super admin, filter by institute
+      if (user.role !== USER_ROLES.SUPER_ADMIN && user.instituteId) {
+        whereConditions.push(eq(users.instituteId, user.instituteId));
+      }
+
+      // Get students from the user's institute
+      const students = await db
+        .select({
+          id: users.id,
+          name: users.name,
+          email: users.email,
+          instituteId: users.instituteId,
+        })
+        .from(users)
+        .where(and(...whereConditions));
+      
+      res.json({ students });
+    } catch (error) {
+      console.error("Error fetching students:", error);
+      res.status(500).json({ message: "Error fetching students" });
+    }
+  });
+
   // Register email settings routes (simplified)
   const emailSettingsModule = await import('./email-settings-routes-backup');
   app.use("/api/email-settings", emailSettingsModule.emailSettingsRouter);
