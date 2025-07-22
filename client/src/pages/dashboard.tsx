@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BookOpen, FileText, FilePlus, Layers, Clock, Activity, Users, Building2, UserCheck, Mail, Settings, TrendingUp, Database, Target, Award } from "lucide-react";
+import { BookOpen, FileText, FilePlus, Layers, Clock, Activity, Users, Building2, UserCheck, Mail, Settings, TrendingUp, Database, Target, Award, BarChart3 } from "lucide-react";
 import { GradientCard } from "@/components/ui/gradient-card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
@@ -28,14 +28,16 @@ import {
   Cell,
 } from "recharts";
 
-// Enhanced colors for charts with theme support
+// Beautiful enhanced colors for charts
 const COLORS = [
-  "hsl(262, 83%, 58%)", // Purple
-  "hsl(196, 93%, 49%)", // Blue  
-  "hsl(142, 76%, 36%)", // Green
-  "hsl(45, 93%, 47%)",  // Yellow
-  "hsl(0, 84%, 60%)",   // Red
-  "hsl(280, 100%, 70%)" // Pink
+  "hsl(268, 100%, 70%)", // Bright Purple
+  "hsl(200, 100%, 60%)", // Sky Blue
+  "hsl(150, 80%, 50%)",  // Emerald Green
+  "hsl(45, 100%, 55%)",  // Golden Yellow
+  "hsl(355, 85%, 65%)",  // Coral Red
+  "hsl(280, 100%, 75%)", // Bright Pink
+  "hsl(210, 100%, 65%)", // Bright Blue
+  "hsl(145, 85%, 55%)",  // Fresh Green
 ];
 
 const Dashboard = () => {
@@ -200,7 +202,7 @@ const Dashboard = () => {
       });
     }
 
-    const gradients = ["primary", "secondary", "accent", "warm", "cool", "success"] as const;
+    const gradients = ["primary", "secondary", "accent", "warm", "cool", "success", "warning", "danger"] as const;
     
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
@@ -268,15 +270,15 @@ const Dashboard = () => {
           ) : (
             <div className="space-y-4">
               {activities.map((activity, index) => (
-                <div key={activity.id} className="flex items-start space-x-4 p-3 rounded-lg hover:bg-muted/50 transition-colors">
-                  <div className={`rounded-full p-2 text-white ${index % 2 === 0 ? 'bg-gradient-to-r from-purple-500 to-blue-500' : 'bg-gradient-to-r from-green-500 to-blue-500'}`}>
+                <div key={activity.id} className="flex items-start space-x-4 p-4 rounded-xl hover:bg-gradient-to-r hover:from-primary/5 hover:to-secondary/5 transition-all duration-300 border border-transparent hover:border-primary/20">
+                  <div className={`rounded-full p-3 text-white transform hover:scale-110 transition-transform duration-300 ${index % 4 === 0 ? 'bg-gradient-to-br from-violet-500 to-purple-500 shadow-lg shadow-purple-500/30' : index % 4 === 1 ? 'bg-gradient-to-br from-blue-500 to-cyan-500 shadow-lg shadow-blue-500/30' : index % 4 === 2 ? 'bg-gradient-to-br from-emerald-500 to-green-500 shadow-lg shadow-green-500/30' : 'bg-gradient-to-br from-orange-500 to-pink-500 shadow-lg shadow-orange-500/30'}`}>
                     <Activity className="h-4 w-4" />
                   </div>
                   <div className="flex-1">
-                    <p className="font-medium text-foreground">
+                    <p className="font-semibold text-foreground">
                       {activity.action}
                     </p>
-                    <p className="text-sm text-muted-foreground mt-1">
+                    <p className="text-sm text-muted-foreground mt-1 font-medium">
                       {activity.timestamp ? format(new Date(activity.timestamp), "MMM d, yyyy 'at' h:mm a") : 'Unknown date'}
                     </p>
                   </div>
@@ -334,12 +336,12 @@ const Dashboard = () => {
           ) : (
             <div className="space-y-4">
               {papers.map((paper, index) => (
-                <div key={paper.id} className="p-3 rounded-lg hover:bg-muted/50 transition-colors border-l-4 border-primary/30">
+                <div key={paper.id} className="p-4 rounded-xl hover:bg-gradient-to-r hover:from-primary/5 hover:to-secondary/5 transition-all duration-300 border-l-4 border-gradient-to-b from-primary to-secondary hover:border-l-8">
                   <Link to={`/paper-generator/${paper.id}`}>
-                    <p className="font-medium hover:text-primary transition-colors">{paper.title}</p>
+                    <p className="font-semibold hover:text-transparent hover:bg-gradient-to-r hover:from-primary hover:to-secondary hover:bg-clip-text transition-all duration-300">{paper.title}</p>
                   </Link>
-                  <div className="flex justify-between items-center mt-2">
-                    <p className="text-sm text-muted-foreground">
+                  <div className="flex justify-between items-center mt-3">
+                    <p className="text-sm text-muted-foreground font-medium">
                       {paper.createdAt ? format(new Date(paper.createdAt), "MMM d, yyyy") : 'Unknown date'}
                     </p>
                     <span
@@ -393,15 +395,23 @@ const Dashboard = () => {
 
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-        <Card>
+        <Card className="card-hover-glow border-0 bg-gradient-to-br from-background to-background/50 backdrop-blur-sm">
           <CardHeader>
-            <CardTitle>Question Types Distribution</CardTitle>
+            <CardTitle className="text-xl flex items-center gap-2 text-foreground">
+              <div className="p-2 rounded-lg bg-gradient-to-r from-blue-500 to-cyan-500 text-white">
+                <Database className="h-5 w-5" />
+              </div>
+              Question Types Distribution
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-[300px]">
               {questionTypeChartData.length === 0 ? (
-                <div className="flex items-center justify-center h-full text-muted-foreground">
-                  No data available
+                <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
+                  <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
+                    <Database className="h-8 w-8" />
+                  </div>
+                  <p>No data available</p>
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
@@ -412,7 +422,8 @@ const Dashboard = () => {
                       nameKey="name"
                       cx="50%"
                       cy="50%"
-                      outerRadius={80}
+                      outerRadius={90}
+                      innerRadius={30}
                       fill="#8884d8"
                       label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
                     >
@@ -420,7 +431,14 @@ const Dashboard = () => {
                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                       ))}
                     </Pie>
-                    <Tooltip formatter={(value) => [`${value} Questions`, ""]} />
+                    <Tooltip 
+                      formatter={(value) => [`${value} Questions`, ""]} 
+                      contentStyle={{
+                        backgroundColor: 'hsl(var(--background))',
+                        border: '1px solid hsl(var(--border))',
+                        borderRadius: '8px'
+                      }}
+                    />
                     <Legend />
                   </PieChart>
                 </ResponsiveContainer>
@@ -429,15 +447,23 @@ const Dashboard = () => {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="card-hover-glow border-0 bg-gradient-to-br from-background to-background/50 backdrop-blur-sm">
           <CardHeader>
-            <CardTitle>Difficulty Level Distribution</CardTitle>
+            <CardTitle className="text-xl flex items-center gap-2 text-foreground">
+              <div className="p-2 rounded-lg bg-gradient-to-r from-emerald-500 to-green-500 text-white">
+                <BarChart3 className="h-5 w-5" />
+              </div>
+              Difficulty Level Distribution
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-[300px]">
               {questionDifficultyChartData.length === 0 ? (
-                <div className="flex items-center justify-center h-full text-muted-foreground">
-                  No data available
+                <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
+                  <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
+                    <BarChart3 className="h-8 w-8" />
+                  </div>
+                  <p>No data available</p>
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
@@ -448,7 +474,8 @@ const Dashboard = () => {
                       nameKey="name"
                       cx="50%"
                       cy="50%"
-                      outerRadius={80}
+                      outerRadius={90}
+                      innerRadius={30}
                       fill="#8884d8"
                       label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
                     >
@@ -456,7 +483,14 @@ const Dashboard = () => {
                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                       ))}
                     </Pie>
-                    <Tooltip formatter={(value) => [`${value} Questions`, ""]} />
+                    <Tooltip 
+                      formatter={(value) => [`${value} Questions`, ""]} 
+                      contentStyle={{
+                        backgroundColor: 'hsl(var(--background))',
+                        border: '1px solid hsl(var(--border))',
+                        borderRadius: '8px'
+                      }}
+                    />
                     <Legend />
                   </PieChart>
                 </ResponsiveContainer>
@@ -638,21 +672,59 @@ const Dashboard = () => {
 
   return (
     <DashboardLayout>
-      <div className="container mx-auto px-4 py-8">
-        <div className="mb-6 flex justify-between items-center">
-          <h1 className="text-3xl font-bold">Dashboard</h1>
-          <Button variant="default" asChild>
-            <Link to="/paper-generator/create">Create New Paper</Link>
-          </Button>
+      <div className="container mx-auto px-4 py-8 space-y-8">
+        {/* Welcome Header with Gradient */}
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-violet-500 via-purple-500 to-blue-500 p-8 text-white shadow-2xl shadow-purple-500/25">
+          <div className="absolute inset-0 bg-gradient-to-br from-black/10 to-transparent"></div>
+          <div className="relative flex justify-between items-center">
+            <div>
+              <h1 className="text-4xl font-bold mb-2">
+                Welcome back, {user?.name || 'User'}! 👋
+              </h1>
+              <p className="text-xl text-white/90 mb-4">
+                Here's what's happening with your question papers today.
+              </p>
+              <div className="flex items-center space-x-6 text-sm text-white/80">
+                <div className="flex items-center space-x-2">
+                  <div className="w-2 h-2 bg-green-400 rounded-full pulse-soft"></div>
+                  <span>System Online</span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Clock className="w-4 h-4" />
+                  <span>{format(new Date(), "MMM d, yyyy 'at' h:mm a")}</span>
+                </div>
+              </div>
+            </div>
+            <Button 
+              variant="secondary" 
+              size="lg"
+              asChild
+              className="bg-white/20 hover:bg-white/30 text-white border-white/30 backdrop-blur-sm"
+            >
+              <Link to="/paper-generator/create">
+                <FilePlus className="w-5 h-5 mr-2" />
+                Create New Paper
+              </Link>
+            </Button>
+          </div>
+          {/* Decorative Elements */}
+          <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-16 translate-x-16"></div>
+          <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full translate-y-12 -translate-x-12"></div>
         </div>
 
         {renderInstituteSelector()}
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8">
-          <TabsList className="grid w-full md:w-auto grid-cols-2 md:grid-cols-3 gap-2">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="analytics">Analytics</TabsTrigger>
-            <TabsTrigger value="activity">Activity</TabsTrigger>
+          <TabsList className="grid w-full md:w-auto grid-cols-2 md:grid-cols-3 gap-2 bg-gradient-to-r from-muted to-muted/50 p-1">
+            <TabsTrigger value="overview" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-white">
+              📊 Overview
+            </TabsTrigger>
+            <TabsTrigger value="analytics" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-white">
+              📈 Analytics
+            </TabsTrigger>
+            <TabsTrigger value="activity" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-white">
+              ⚡ Activity
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="space-y-6">

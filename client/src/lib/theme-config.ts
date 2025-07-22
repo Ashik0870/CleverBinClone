@@ -2,13 +2,15 @@
 // Change colors here and they will apply everywhere in the app
 
 export const themeConfig = {
-  // Brand Colors
+  // Beautiful Brand Colors - More vibrant and appealing
   brand: {
-    primary: "hsl(262, 83%, 58%)",      // Purple
-    secondary: "hsl(196, 93%, 49%)",    // Blue
-    accent: "hsl(142, 76%, 36%)",       // Green
-    warning: "hsl(45, 93%, 47%)",       // Yellow
-    danger: "hsl(0, 84%, 60%)",         // Red
+    primary: "hsl(268, 100%, 70%)",     // Bright Purple
+    secondary: "hsl(200, 100%, 60%)",   // Sky Blue
+    accent: "hsl(150, 80%, 50%)",       // Emerald Green
+    warning: "hsl(45, 100%, 55%)",      // Golden Yellow
+    danger: "hsl(355, 85%, 65%)",       // Coral Red
+    info: "hsl(210, 100%, 65%)",        // Bright Blue
+    success: "hsl(145, 85%, 55%)",      // Fresh Green
   },
   
   // Light Theme
@@ -60,16 +62,20 @@ export const themeConfig = {
   }
 };
 
-// Gradient configurations
+// Beautiful gradient configurations
 export const gradients = {
-  primary: "bg-gradient-to-r from-purple-500 to-blue-500",
-  secondary: "bg-gradient-to-r from-blue-500 to-green-500",
-  accent: "bg-gradient-to-r from-green-500 to-yellow-500",
-  warm: "bg-gradient-to-r from-orange-400 to-pink-400",
-  cool: "bg-gradient-to-r from-blue-400 to-purple-400",
-  success: "bg-gradient-to-r from-green-400 to-blue-500",
-  warning: "bg-gradient-to-r from-yellow-400 to-orange-500",
-  danger: "bg-gradient-to-r from-red-400 to-pink-500",
+  primary: "bg-gradient-to-br from-violet-500 via-purple-500 to-blue-500",
+  secondary: "bg-gradient-to-br from-blue-500 via-cyan-500 to-teal-500",
+  accent: "bg-gradient-to-br from-emerald-500 via-green-500 to-lime-500",
+  warm: "bg-gradient-to-br from-orange-400 via-pink-400 to-rose-500",
+  cool: "bg-gradient-to-br from-blue-400 via-indigo-500 to-purple-500",
+  success: "bg-gradient-to-br from-green-400 via-emerald-500 to-teal-500",
+  warning: "bg-gradient-to-br from-amber-400 via-yellow-500 to-orange-500",
+  danger: "bg-gradient-to-br from-red-400 via-pink-500 to-rose-500",
+  rainbow: "bg-gradient-to-br from-violet-500 via-blue-500 via-green-500 to-yellow-500",
+  sunset: "bg-gradient-to-br from-orange-400 via-red-500 to-pink-600",
+  ocean: "bg-gradient-to-br from-blue-400 via-cyan-500 to-teal-600",
+  forest: "bg-gradient-to-br from-green-400 via-emerald-500 to-lime-600",
 };
 
 // Status colors for different states
