@@ -2319,6 +2319,27 @@ function generateQuestionPaperHTML(paper, institute, paperQuestions, subjectName
       rightColumnQuestions.push(questionHTML);
     }
   });
+  
+  // Generate simple single-column layout for now (can be enhanced to two-column later)
+  const questionsHTML = paperQuestions.map((pq, index) => {
+    const question = pq.question;
+    const qNum = index + 1;
+    
+    let optionsHTML = '';
+    
+    // Handle MCQ questions
+    if (question.type.toUpperCase().includes('MCQ') || question.type.toUpperCase() === 'MULTIPLE_CHOICE') {
+      const choices = question.options?.choices || [];
+      optionsHTML = choices.map((choice, idx) => {
+        const optionNum = `(${idx + 1})`;
+        return `    ${optionNum} ${choice.text || ''}`;
+      }).join('\n    ');
+      
+      return `${qNum}. ${question.content}\n    ${optionsHTML}`;
+    } else {
+      return `${qNum}. ${question.content}`;
+    }
+  }).join('\n\n');
 
   return `<!DOCTYPE html>
 <html>
@@ -2389,27 +2410,8 @@ function generateQuestionPaperHTML(paper, institute, paperQuestions, subjectName
         
         .questions-container {
             margin-top: 20px;
-            display: table;
-            width: 100%;
-        }
-        
-        .question-column {
-            display: table-cell;
-            vertical-align: top;
-            width: 50%;
-            padding-right: 10px;
-        }
-        
-        .question-column.right {
-            padding-right: 0;
-            padding-left: 10px;
-        }
-        
-        .question {
-            margin-bottom: 15px;
-            font-size: 9pt;
-            line-height: 1.3;
             white-space: pre-line;
+            line-height: 1.4;
         }
         
         .footer {
