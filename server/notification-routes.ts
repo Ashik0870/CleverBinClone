@@ -8,6 +8,21 @@ import { eq, and, inArray } from 'drizzle-orm';
 
 const router = Router();
 
+// Test email connection (simple test)
+router.post('/notifications/test', requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN]), async (req: Request, res: Response) => {
+  try {
+    const result = await emailService.testConnection();
+    res.json(result);
+  } catch (error) {
+    console.error('Email test error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error testing email service',
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
 // Test email configuration
 router.get('/notifications/test-email', requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN]), async (req: Request, res: Response) => {
   try {
@@ -450,6 +465,68 @@ router.get('/notifications/history', requireAuth, requireRole([USER_ROLES.SUPER_
     res.status(500).json({
       success: false,
       message: 'Error fetching notification history'
+    });
+  }
+});
+
+// Send custom email
+router.post('/notifications/custom', requireAuth, requireRole([USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN]), async (req: Request, res: Response) => {
+  try {
+    const { recipients, subject, message, isHtml } = req.body;
+    
+    if (!recipients || !Array.isArray(recipients) || recipients.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Recipients array is required'
+      });
+    }
+
+    if (!subject || !message) {
+      return res.status(400).json({
+        success: false,
+        message: 'Subject and message are required'
+      });
+    }
+
+    // Send emails individually to ensure delivery
+    let successCount = 0;
+    let failureCount = 0;
+
+    for (const email of recipients) {
+      try {
+        const result = await emailService.sendEmail({
+          to: email,
+          from: `"Question Paper Generator" <noreply@qpg.com>`,
+          subject: subject,
+          text: isHtml ? undefined : message,
+          html: isHtml ? message : undefined,
+        });
+
+        if (result.success) {
+          successCount++;
+        } else {
+          failureCount++;
+        }
+      } catch (error) {
+        console.error(`Failed to send email to ${email}:`, error);
+        failureCount++;
+      }
+    }
+
+    res.json({
+      success: successCount > 0,
+      message: `Sent ${successCount} emails successfully${failureCount > 0 ? `, ${failureCount} failed` : ''}`,
+      details: {
+        sent: successCount,
+        failed: failureCount,
+        total: recipients.length
+      }
+    });
+  } catch (error) {
+    console.error('Custom email error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error sending custom emails'
     });
   }
 });

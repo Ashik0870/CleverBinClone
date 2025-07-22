@@ -1,56 +1,56 @@
 import { useMutation } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
 
-interface TestEmailConnectionResponse {
+interface EmailTestResult {
   success: boolean;
   message: string;
 }
 
-interface SendCustomEmailRequest {
+interface CustomEmailData {
   recipients: string[];
   subject: string;
   message: string;
-  isHtml?: boolean;
+  isHtml: boolean;
 }
 
-interface SendPaperNotificationRequest {
+interface PaperNotificationData {
   paperId: string;
   studentIds?: number[];
 }
 
-interface SendQuizReminderRequest {
+interface QuizReminderData {
   paperId: string;
   hoursLeft: number;
   studentIds?: number[];
 }
 
 export function useNotifications() {
-  const testEmailConnection = useMutation<TestEmailConnectionResponse, Error>({
-    mutationFn: async () => {
+  const testEmailConnection = useMutation({
+    mutationFn: async (): Promise<EmailTestResult> => {
       const response = await apiRequest('POST', '/api/notifications/test');
       return await response.json();
-    }
+    },
   });
 
-  const sendCustomEmail = useMutation<any, Error, SendCustomEmailRequest>({
-    mutationFn: async (emailData) => {
-      const response = await apiRequest('POST', '/api/notifications/custom', emailData);
+  const sendCustomEmail = useMutation({
+    mutationFn: async (data: CustomEmailData): Promise<EmailTestResult> => {
+      const response = await apiRequest('POST', '/api/notifications/custom', data);
       return await response.json();
-    }
+    },
   });
 
-  const sendPaperPublishedNotification = useMutation<any, Error, SendPaperNotificationRequest>({
-    mutationFn: async (notificationData) => {
-      const response = await apiRequest('POST', '/api/notifications/paper-published', notificationData);
+  const sendPaperPublishedNotification = useMutation({
+    mutationFn: async (data: PaperNotificationData): Promise<EmailTestResult> => {
+      const response = await apiRequest('POST', '/api/notifications/paper-published', data);
       return await response.json();
-    }
+    },
   });
 
-  const sendQuizReminder = useMutation<any, Error, SendQuizReminderRequest>({
-    mutationFn: async (reminderData) => {
-      const response = await apiRequest('POST', '/api/notifications/quiz-reminder', reminderData);
+  const sendQuizReminder = useMutation({
+    mutationFn: async (data: QuizReminderData): Promise<EmailTestResult> => {
+      const response = await apiRequest('POST', '/api/notifications/quiz-reminder', data);
       return await response.json();
-    }
+    },
   });
 
   return {
@@ -60,5 +60,3 @@ export function useNotifications() {
     sendQuizReminder,
   };
 }
-
-export { useNotifications as default };

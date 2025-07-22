@@ -148,7 +148,7 @@ export default function EmailNotifications() {
 
     try {
       const result = await sendPaperPublishedNotification.mutateAsync({
-        paperId: parseInt(paperNotification.paperId),
+        paperId: paperNotification.paperId,
         studentIds: paperNotification.studentIds.length > 0 ? paperNotification.studentIds : undefined,
       });
 
@@ -183,7 +183,7 @@ export default function EmailNotifications() {
 
     try {
       const result = await sendQuizReminder.mutateAsync({
-        paperId: parseInt(quizReminder.paperId),
+        paperId: quizReminder.paperId,
         hoursLeft: quizReminder.hoursLeft,
         studentIds: quizReminder.studentIds.length > 0 ? quizReminder.studentIds : undefined,
       });
