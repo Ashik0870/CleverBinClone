@@ -121,6 +121,7 @@ Changelog:
 - January 22, 2025. Implemented comprehensive theming system with centralized configuration, light/dark theme support, and attractive colorful UI design. Added ThemeProvider, theme toggle component, enhanced CSS variables, gradient utilities, and updated dashboard components with colorful gradients and improved visual hierarchy
 - January 22, 2025. Enhanced UI with beautiful, user-friendly design featuring vibrant colors, gradient cards with shadow effects, animated welcome header, improved chart styling, enhanced typography, and modern visual effects. Updated color palette to be more appealing with bright purples, sky blues, emerald greens, and golden yellows
 - January 22, 2025. Completely redesigned authentication experience with modern, beautiful login and register pages featuring gradient backgrounds, animated elements, glassmorphism effects, enhanced form inputs with icons, improved visual hierarchy, and professional aesthetic that users find appealing and engaging
+- January 22, 2025. Redesigned authentication pages with clean, minimalist approach after user feedback. Implemented simple, professional design with gray background, clean white cards, standard blue accents, and removed all flashy elements for universal appeal and better user acceptance
 
 ## User Preferences
 

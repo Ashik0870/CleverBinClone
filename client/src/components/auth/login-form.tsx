@@ -54,118 +54,95 @@ export function LoginForm() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">Sign In</h2>
-        <p className="text-gray-600">Access your dashboard and create question papers</p>
-      </div>
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <FormField
+          control={form.control}
+          name="username"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="text-sm font-medium text-gray-700">Username</FormLabel>
+              <FormControl>
+                <Input 
+                  placeholder="Enter your username" 
+                  className="h-10 border border-gray-300 rounded-md focus:border-blue-500 focus:ring-1 focus:ring-blue-500" 
+                  {...field} 
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
 
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          <FormField
-            control={form.control}
-            name="username"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-gray-700 font-semibold">Username</FormLabel>
-                <FormControl>
-                  <div className="relative">
-                    <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-                    <Input 
-                      placeholder="Enter your username" 
-                      className="pl-10 h-12 border-2 border-gray-200 rounded-xl focus:border-primary focus:ring-0 transition-colors bg-gray-50 focus:bg-white" 
-                      {...field} 
-                    />
-                  </div>
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+        <FormField
+          control={form.control}
+          name="password"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="text-sm font-medium text-gray-700">Password</FormLabel>
+              <FormControl>
+                <div className="relative">
+                  <Input
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Enter your password"
+                    className="h-10 border border-gray-300 rounded-md focus:border-blue-500 focus:ring-1 focus:ring-blue-500 pr-10"
+                    {...field}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-0 top-0 h-10 px-3 hover:bg-transparent"
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4 text-gray-400" />
+                    ) : (
+                      <Eye className="h-4 w-4 text-gray-400" />
+                    )}
+                  </Button>
+                </div>
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
 
-          <FormField
-            control={form.control}
-            name="password"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-gray-700 font-semibold">Password</FormLabel>
-                <FormControl>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-                    <Input
-                      type={showPassword ? "text" : "password"}
-                      placeholder="Enter your password"
-                      className="pl-10 pr-12 h-12 border-2 border-gray-200 rounded-xl focus:border-primary focus:ring-0 transition-colors bg-gray-50 focus:bg-white"
-                      {...field}
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="absolute right-1 top-1/2 transform -translate-y-1/2 h-10 w-10 hover:bg-gray-100 rounded-lg"
-                      onClick={() => setShowPassword(!showPassword)}
-                    >
-                      {showPassword ? (
-                        <EyeOff className="h-4 w-4 text-gray-500" />
-                      ) : (
-                        <Eye className="h-4 w-4 text-gray-500" />
-                      )}
-                    </Button>
-                  </div>
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <div className="flex items-center justify-end">
-            <Link href="/auth/request-reset">
-              <div className="text-sm font-medium text-primary hover:text-primary/80 cursor-pointer transition-colors">
-                Forgot your password?
-              </div>
-            </Link>
-          </div>
-
-          <Button 
-            type="submit" 
-            className="w-full h-12 bg-gradient-to-r from-violet-500 to-blue-500 hover:from-violet-600 hover:to-blue-600 text-white font-semibold rounded-xl transition-all transform hover:scale-[1.02] shadow-lg hover:shadow-xl disabled:opacity-50 disabled:hover:scale-100" 
-            disabled={isLoading}
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" /> 
-                Signing in...
-              </>
-            ) : (
-              <>
-                Sign in
-                <ArrowRight className="ml-2 h-5 w-5" />
-              </>
-            )}
-          </Button>
-
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t border-gray-200" />
+        <div className="flex items-center justify-between">
+          <div></div>
+          <Link href="/auth/request-reset">
+            <div className="text-sm text-blue-600 hover:text-blue-500 cursor-pointer">
+              Forgot password?
             </div>
-            <div className="relative flex justify-center text-sm">
-              <span className="bg-white px-2 text-gray-500">New to QPG?</span>
-            </div>
-          </div>
+          </Link>
+        </div>
 
-          <div className="text-center">
+        <Button 
+          type="submit" 
+          className="w-full h-10 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-md disabled:opacity-50" 
+          disabled={isLoading}
+        >
+          {isLoading ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> 
+              Signing in...
+            </>
+          ) : (
+            "Sign in"
+          )}
+        </Button>
+
+        <div className="text-center pt-4">
+          <span className="text-sm text-gray-600">
+            Don't have an account?{" "}
             <Link href="/auth/register">
-              <Button 
-                type="button" 
-                variant="outline" 
-                className="w-full h-12 border-2 border-primary text-primary hover:bg-primary hover:text-white font-semibold rounded-xl transition-all transform hover:scale-[1.02]"
-              >
-                Create Account
-              </Button>
+              <span className="text-blue-600 hover:text-blue-500 cursor-pointer">
+                Sign up
+              </span>
             </Link>
-          </div>
-        </form>
-      </Form>
-    </div>
+          </span>
+        </div>
+      </form>
+    </Form>
   );
 }
