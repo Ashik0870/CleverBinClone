@@ -8,7 +8,7 @@ import {
   institutes, paperQuestions, paperTemplates, questionPapers, questions, subjects, 
   topics, USER_ROLES, users, PAPER_STATUS
 } from "@shared/schema";
-import { and, desc, eq, inArray, count } from "drizzle-orm";
+import { and, desc, eq, inArray, count, sql } from "drizzle-orm";
 import { configureAuth, hashPassword, requireAuth, requireInstituteAccess, requireRole } from "./auth";
 import passport from "passport";
 import { z } from "zod";
