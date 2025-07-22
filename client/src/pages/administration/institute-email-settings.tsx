@@ -23,7 +23,7 @@ import {
   ArrowLeft
 } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
-import { DashboardLayout } from '@/components/layout/dashboard-layout';
+import { Sidebar } from '@/components/layout/sidebar';
 import { Link } from 'wouter';
 
 interface InstituteEmailSettings {
@@ -169,35 +169,43 @@ export default function InstituteEmailSettings({ instituteId }: InstituteEmailSe
 
   if (isLoading) {
     return (
-      <DashboardLayout>
-        <div className="container mx-auto p-6 space-y-6">
-        <div className="flex items-center space-x-2">
-          <Building2 className="h-6 w-6" />
-          <h1 className="text-2xl font-bold">Institute Email Settings</h1>
-        </div>
-        <div className="animate-pulse">
-          <Card>
-            <CardHeader>
-              <div className="h-4 bg-gray-200 rounded w-1/4"></div>
-              <div className="h-3 bg-gray-200 rounded w-1/2"></div>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div className="h-10 bg-gray-200 rounded"></div>
-                <div className="h-10 bg-gray-200 rounded"></div>
-                <div className="h-10 bg-gray-200 rounded"></div>
+      <div className="flex h-screen bg-gray-50">
+        <Sidebar />
+        <div className="flex-1 flex flex-col overflow-hidden">
+          <div className="flex-1 overflow-auto p-6">
+            <div className="max-w-6xl mx-auto space-y-6">
+              <div className="flex items-center space-x-2">
+                <Building2 className="h-6 w-6" />
+                <h1 className="text-2xl font-bold">Institute Email Settings</h1>
               </div>
-            </CardContent>
-          </Card>
+              <div className="animate-pulse">
+                <Card>
+                  <CardHeader>
+                    <div className="h-4 bg-gray-200 rounded w-1/4"></div>
+                    <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      <div className="h-10 bg-gray-200 rounded"></div>
+                      <div className="h-10 bg-gray-200 rounded"></div>
+                      <div className="h-10 bg-gray-200 rounded"></div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          </div>
         </div>
-        </div>
-      </DashboardLayout>
+      </div>
     );
   }
 
   return (
-    <DashboardLayout>
-      <div className="container mx-auto p-6 space-y-6">
+    <div className="flex h-screen bg-gray-50">
+      <Sidebar />
+      <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="flex-1 overflow-auto p-6">
+          <div className="max-w-6xl mx-auto space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-2">
           <Building2 className="h-6 w-6" />
@@ -469,7 +477,9 @@ export default function InstituteEmailSettings({ instituteId }: InstituteEmailSe
           </div>
         </CardContent>
       </Card>
+            </div>
+          </div>
+        </div>
       </div>
-    </DashboardLayout>
   );
 }

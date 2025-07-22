@@ -80,6 +80,8 @@ export const ADMIN_NAV_ITEMS = [
   { name: "User Management", path: "/administration/users", icon: "users", roles: [USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN] },
   { name: "Faculty Assignments", path: "/administration/faculty-assignments", icon: "graduation", roles: [USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN] },
   { name: "Email Notifications", path: "/administration/email-notifications", icon: "mail", roles: [USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN] },
+  { name: "Global Email Settings", path: "/administration/global-email-settings", icon: "settings", roles: [USER_ROLES.SUPER_ADMIN] },
+  { name: "Institute Email Settings", path: "/administration/institute-email-settings", icon: "mail", roles: [USER_ROLES.INSTITUTE_ADMIN] },
   { name: "Institute Management", path: "/administration/institutes", icon: "building", roles: [USER_ROLES.SUPER_ADMIN] },
   { name: "System Settings", path: "/administration/settings", icon: "settings", roles: [USER_ROLES.SUPER_ADMIN, USER_ROLES.INSTITUTE_ADMIN] }
 ];
