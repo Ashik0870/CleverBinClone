@@ -1,7 +1,6 @@
 import { Route, Switch } from "wouter";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { ThemeProvider } from "@/components/theme-provider";
 import NotFound from "@/pages/not-found";
 import Login from "./pages/auth/login";
 import Register from "./pages/auth/register";
@@ -91,16 +90,12 @@ function Router() {
 
 function App() {
   return (
-    <ThemeProvider defaultTheme="system" storageKey="qpg-theme">
-      <AuthProvider>
-        <TooltipProvider>
-          <div className="min-h-screen bg-background text-foreground transition-colors duration-300">
-            <Toaster />
-            <Router />
-          </div>
-        </TooltipProvider>
-      </AuthProvider>
-    </ThemeProvider>
+    <AuthProvider>
+      <TooltipProvider>
+        <Toaster />
+        <Router />
+      </TooltipProvider>
+    </AuthProvider>
   );
 }
 

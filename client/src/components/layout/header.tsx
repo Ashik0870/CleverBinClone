@@ -9,7 +9,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { useAuth } from "@/hooks/use-auth";
 
 interface HeaderProps {
@@ -32,7 +31,7 @@ export function Header({ onSidebarToggle }: HeaderProps) {
   };
 
   return (
-    <div className="relative z-10 flex-shrink-0 flex h-16 bg-background border-b border-border shadow-sm">
+    <div className="relative z-10 flex-shrink-0 flex h-16 bg-white shadow">
       <button
         type="button"
         className="px-4 border-r border-neutral-200 text-neutral-500 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary-500 md:hidden"
@@ -60,18 +59,15 @@ export function Header({ onSidebarToggle }: HeaderProps) {
             </div>
           </div>
         </div>
-        <div className="ml-4 flex items-center md:ml-6 space-x-2">
-          {/* Theme Toggle */}
-          <ThemeToggle />
-          
+        <div className="ml-4 flex items-center md:ml-6">
           {/* Notification dropdown */}
           <Button
             variant="ghost"
             size="icon"
-            className="rounded-full hover:bg-primary/10"
+            className="rounded-full"
             aria-label="Notifications"
           >
-            <BellIcon className="h-5 w-5" />
+            <BellIcon className="h-6 w-6" />
           </Button>
 
           {/* Profile dropdown */}
