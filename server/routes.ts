@@ -1834,11 +1834,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await page.pdf({
         path: outputPath,
         format: 'A4',
+        printBackground: true,
         margin: {
-          top: '20mm',
-          right: '20mm',
-          bottom: '20mm',
-          left: '20mm'
+          top: '0',
+          right: '0',
+          bottom: '0',
+          left: '0'
         }
       });
       await browser.close();
@@ -2286,37 +2287,34 @@ function getTopicsCoveredFromQuestions(paperQuestions) {
   return Array.from(topics);
 }
 
-// Generate Question Paper HTML - Exact Cleverb Edutech Format
 function generateQuestionPaperHTML(paper, institute, paperQuestions, subjectName, totalQuestions, instituteAddress, topicsText) {
-  // Split questions into two columns exactly like Cleverb format
-  const leftColumnQuestions = [];
-  const rightColumnQuestions = [];
-  
-  paperQuestions.forEach((pq, index) => {
+  const midPoint = Math.ceil(paperQuestions.length / 2);
+  const leftQuestions = paperQuestions.slice(0, midPoint);
+  const rightQuestions = paperQuestions.slice(midPoint);
+
+  function formatQuestion(pq, index) {
     const question = pq.question;
     const qNum = index + 1;
-    
-    let questionHTML = '';
-    
-    // Handle MCQ questions with exact Cleverb formatting
+    let html = `<div class="question"><div class="q-text">${qNum}. ${question.content}</div>`;
     if (question.type.toUpperCase().includes('MCQ') || question.type.toUpperCase() === 'MULTIPLE_CHOICE') {
       const choices = question.options?.choices || [];
-      const optionsHTML = choices.map((choice, idx) => {
-        return `    (${idx + 1}) ${choice.text || ''}`;
-      }).join('\n');
-      
-      questionHTML = `${qNum}. ${question.content}\n${optionsHTML}`;
-    } else {
-      questionHTML = `${qNum}. ${question.content}`;
+      const shortOptions = choices.every(c => (c.text || '').length < 25);
+      if (shortOptions && choices.length === 4) {
+        html += `<div class="options-grid">`;
+        html += choices.map((c, i) => `<span class="opt">(${i+1}) ${c.text || ''}</span>`).join('');
+        html += `</div>`;
+      } else {
+        html += `<div class="options-list">`;
+        html += choices.map((c, i) => `<div class="opt-row">(${i+1}) ${c.text || ''}</div>`).join('');
+        html += `</div>`;
+      }
     }
-    
-    // Distribute questions between columns (first half left, second half right)
-    if (index < Math.ceil(paperQuestions.length / 2)) {
-      leftColumnQuestions.push(questionHTML);
-    } else {
-      rightColumnQuestions.push(questionHTML);
-    }
-  });
+    html += `</div>`;
+    return html;
+  }
+
+  const leftHTML = leftQuestions.map((pq, i) => formatQuestion(pq, i)).join('');
+  const rightHTML = rightQuestions.map((pq, i) => formatQuestion(pq, i + midPoint)).join('');
 
   return `<!DOCTYPE html>
 <html>
@@ -2324,226 +2322,235 @@ function generateQuestionPaperHTML(paper, institute, paperQuestions, subjectName
     <meta charset="UTF-8">
     <title>${institute.name.toUpperCase()} - ${subjectName.toUpperCase()} TEST</title>
     <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-            font-family: 'Times New Roman', serif;
-            margin: 15mm;
-            padding: 0;
-            font-size: 10pt;
-            line-height: 1.2;
+            font-family: 'Times New Roman', 'DejaVu Serif', serif;
+            font-size: 9.5pt;
+            line-height: 1.35;
+            color: #000;
         }
-        
+        .page {
+            padding: 0;
+        }
         .header {
             text-align: center;
-            margin-bottom: 20px;
+            margin-bottom: 8px;
+            padding-bottom: 0;
         }
-        
         .institute-name {
+            font-size: 13pt;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+            margin-bottom: 1px;
+        }
+        .institute-address {
+            font-size: 8.5pt;
+            line-height: 1.25;
+            margin-bottom: 1px;
+        }
+        .test-title {
             font-size: 12pt;
             font-weight: bold;
-            margin-bottom: 2px;
-        }
-        
-        .institute-address {
-            font-size: 9pt;
-            margin-bottom: 2px;
-            line-height: 1.1;
-        }
-        
-        .test-title {
-            font-size: 11pt;
-            font-weight: bold;
-            margin-top: 8px;
             text-transform: uppercase;
+            margin-top: 10px;
+            letter-spacing: 0.3px;
         }
-        
         .topics-section {
             text-align: right;
-            margin: 15px 0 10px 0;
-            font-size: 9pt;
+            margin: 12px 0 6px 0;
+            font-size: 8.5pt;
         }
-        
-        .topics-title {
+        .topics-label {
             font-weight: bold;
-            margin-bottom: 2px;
+            margin-bottom: 1px;
         }
-        
-        .meta-info {
-            margin: 15px 0;
+        .meta-bar {
+            display: flex;
+            justify-content: space-between;
             font-size: 9pt;
             font-weight: bold;
+            margin: 8px 0 10px 0;
+            padding: 0;
         }
-        
-        .meta-left {
-            float: left;
-        }
-        
-        .meta-right {
-            float: right;
-        }
-        
-        .clear {
-            clear: both;
-        }
-        
-        .questions-container {
-            margin-top: 15px;
+        .two-col {
             display: table;
             width: 100%;
             table-layout: fixed;
+            border-spacing: 12px 0;
         }
-        
-        .question-column {
+        .col {
             display: table-cell;
             vertical-align: top;
             width: 50%;
-            padding-right: 8px;
-            font-size: 8pt;
-            line-height: 1.3;
+            font-size: 8.5pt;
+            line-height: 1.4;
         }
-        
-        .question-column.right {
-            padding-right: 0;
-            padding-left: 8px;
-        }
-        
         .question {
-            margin-bottom: 8px;
-            white-space: pre-line;
+            margin-bottom: 10px;
         }
-        
-        .footer {
-            position: fixed;
-            bottom: 10mm;
-            left: 15mm;
-            right: 15mm;
-            font-size: 8pt;
-            color: #000;
+        .q-text {
+            margin-bottom: 3px;
+            text-align: justify;
         }
-        
-        .footer-left {
-            float: left;
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1px 10px;
+            margin-left: 14px;
+            margin-top: 2px;
         }
-        
-        .footer-right {
-            float: right;
+        .options-list {
+            margin-left: 14px;
+            margin-top: 2px;
         }
-        
-        @media print {
-            body { margin: 15mm; }
-            .footer { position: fixed; bottom: 10mm; }
+        .opt-row {
+            margin-bottom: 1px;
         }
-    </style>
-</head>
-<body>
-    <div class="header">
-        <div class="institute-name">${institute.name.toUpperCase()}</div>
-        <div class="institute-address">${instituteAddress}</div>
-        <div class="test-title">${subjectName.toUpperCase()} TEST</div>
-    </div>
-    
-    <div class="topics-section">
-        <div class="topics-title">Topics covered</div>
-        <div>${subjectName}</div>
-        <div>${topicsText}</div>
-    </div>
-    
-    <div class="meta-info">
-        <div class="meta-left">Subject : ${subjectName}</div>
-        <div class="meta-right">No. of Questions : ${totalQuestions}</div>
-        <div class="clear"></div>
-    </div>
-    
-    <div class="questions-container">
-        <div class="question-column">
-            ${leftColumnQuestions.map(q => `<div class="question">${q}</div>`).join('')}
-        </div>
-        <div class="question-column right">
-            ${rightColumnQuestions.map(q => `<div class="question">${q}</div>`).join('')}
-        </div>
-    </div>
-    
-    <div class="footer">
-        <div style="float: left;">https://cleverb.in/branch/exam/generate-paper/${paper.id}</div>
-        <div style="float: right;">${subjectName.toUpperCase()} TEST</div>
-        <div style="clear: both;"></div>
-    </div>
-</body>
-</html>`;
-}
-
-// Generate Answer Key HTML matching Cleverb format
-function generateAnswerKeyHTML(paper, institute, paperQuestions, subjectName, totalQuestions, instituteAddress) {
-  const answersHTML = paperQuestions.map((pq, index) => {
-    const qNum = index + 1;
-    const question = pq.question;
-    let correctAnswer = 'N/A';
-    
-    if (question.type.toUpperCase().includes('MCQ') && question.options?.choices) {
-      const correctIndex = question.options.choices.findIndex(choice => choice.isCorrect);
-      if (correctIndex !== -1) {
-        correctAnswer = (correctIndex + 1).toString();
-      }
-    }
-    
-    return `${qNum}) ${correctAnswer}`;
-  }).join('        ');
-
-  return `<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="UTF-8">
-    <title>${institute.name.toUpperCase()} - ${subjectName.toUpperCase()} TEST - Answer Key</title>
-    <style>
-        body {
-            font-family: 'Times New Roman', serif;
-            margin: 15mm;
-            padding: 0;
-            font-size: 10pt;
-            line-height: 1.2;
-        }
-        .header {
-            text-align: center;
-            margin-bottom: 20px;
-        }
-        .institute-name {
-            font-size: 12pt;
-            font-weight: bold;
-            margin-bottom: 2px;
-        }
-        .institute-address {
-            font-size: 9pt;
-            margin-bottom: 2px;
-            line-height: 1.1;
-        }
-        .test-title {
-            font-size: 11pt;
-            font-weight: bold;
-            margin-top: 8px;
-            text-transform: uppercase;
-        }
-        .answer-key-title {
-            text-align: center;
-            font-weight: bold;
-            margin: 20px 0;
-            font-size: 11pt;
-        }
-        .answers-grid {
-            text-align: center;
-            margin: 20px 0;
-            font-weight: bold;
+        .opt {
+            display: inline-block;
         }
         .footer {
             position: fixed;
-            bottom: 10mm;
+            bottom: 0;
             left: 0;
             right: 0;
-            text-align: center;
-            font-size: 8pt;
-            color: #666;
+            font-size: 7.5pt;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 2mm;
         }
-        @media print {
-            body { margin: 15mm; }
-            .footer { position: fixed; bottom: 10mm; }
+        @page {
+            margin: 12mm 10mm 14mm 10mm;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div class="header">
+            <div class="institute-name">${institute.name.toUpperCase()}</div>
+            <div class="institute-address">${(instituteAddress || '').split(',').reduce((acc, part, i, arr) => {
+              if (i === 0) return part.trim();
+              if (i < arr.length - 2) return acc + ', ' + part.trim();
+              if (i === arr.length - 2) return acc + ', ' + part.trim() + '<br>';
+              return acc + ' ' + part.trim();
+            }, '')}</div>
+            <div class="test-title">${subjectName.toUpperCase()} TEST</div>
+        </div>
+
+        <div class="topics-section">
+            <div class="topics-label">Topics covered</div>
+            <div>${subjectName}</div>
+            <div>${topicsText}</div>
+        </div>
+
+        <div class="meta-bar">
+            <span>Subject : ${subjectName}</span>
+            <span>No. of Questions : ${totalQuestions}</span>
+        </div>
+
+        <div class="two-col">
+            <div class="col">${leftHTML}</div>
+            <div class="col">${rightHTML}</div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <span>https://cleverb.in/branch/exam/generate-paper/${paper.id}</span>
+        <span>${subjectName.toUpperCase()} TEST</span>
+    </div>
+</body>
+</html>`;
+}
+
+function generateAnswerKeyHTML(paper, institute, paperQuestions, subjectName, totalQuestions, instituteAddress) {
+  const answers = paperQuestions.map((pq, index) => {
+    const question = pq.question;
+    let correctAnswer = 'N/A';
+    if (question.type.toUpperCase().includes('MCQ') && question.options?.choices) {
+      const correctIndex = question.options.choices.findIndex(choice => choice.isCorrect);
+      if (correctIndex !== -1) correctAnswer = (correctIndex + 1).toString();
+    }
+    return { num: index + 1, ans: correctAnswer };
+  });
+
+  const rowSize = 10;
+  const rows: string[] = [];
+  for (let i = 0; i < answers.length; i += rowSize) {
+    const rowItems = answers.slice(i, i + rowSize);
+    const cells = rowItems.map(a => `<td>${a.num}) ${a.ans}</td>`).join('');
+    rows.push(`<tr>${cells}</tr>`);
+  }
+
+  return `<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>${institute.name.toUpperCase()} - Answer Key</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Times New Roman', 'DejaVu Serif', serif;
+            font-size: 10pt;
+            line-height: 1.3;
+            color: #000;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 8px;
+        }
+        .institute-name {
+            font-size: 13pt;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+            margin-bottom: 1px;
+        }
+        .institute-address {
+            font-size: 8.5pt;
+            line-height: 1.25;
+            margin-bottom: 1px;
+        }
+        .test-title {
+            font-size: 12pt;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-top: 10px;
+        }
+        .ak-title {
+            text-align: center;
+            font-weight: bold;
+            font-size: 11pt;
+            margin-top: 30px;
+            margin-bottom: 4px;
+        }
+        .ak-subject {
+            text-align: center;
+            font-size: 10pt;
+            margin-bottom: 20px;
+        }
+        .answers-table {
+            width: 90%;
+            margin: 0 auto;
+            border-collapse: collapse;
+            font-weight: bold;
+            font-size: 9.5pt;
+        }
+        .answers-table td {
+            padding: 6px 4px;
+            text-align: center;
+            white-space: nowrap;
+        }
+        .footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            font-size: 7.5pt;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 2mm;
+        }
+        @page {
+            margin: 12mm 10mm 14mm 10mm;
         }
     </style>
 </head>
@@ -2553,96 +2560,111 @@ function generateAnswerKeyHTML(paper, institute, paperQuestions, subjectName, to
         <div class="institute-address">${instituteAddress}</div>
         <div class="test-title">${subjectName.toUpperCase()} TEST</div>
     </div>
-    
-    <div class="answer-key-title">Answer Key</div>
-    <div class="answer-key-title">${subjectName}</div>
-    
-    <div class="answers-grid">
-        ${answersHTML}
-    </div>
-    
+
+    <div class="ak-title">Answer Key</div>
+    <div class="ak-subject">${subjectName}</div>
+
+    <table class="answers-table">
+        ${rows.join('\n        ')}
+    </table>
+
     <div class="footer">
-        <div style="float: left;">https://cleverb.in/branch/exam/generate-paper/${paper.id}</div>
-        <div style="float: right;">${subjectName.toUpperCase()} TEST</div>
-        <div style="clear: both;"></div>
+        <span>https://cleverb.in/branch/exam/generate-paper/${paper.id}</span>
+        <span>${subjectName.toUpperCase()} TEST</span>
     </div>
 </body>
 </html>`;
 }
 
-// Generate Solution HTML matching Cleverb format
 function generateSolutionHTML(paper, institute, paperQuestions, subjectName, totalQuestions, instituteAddress) {
-  const solutionsHTML = paperQuestions.map((pq, index) => {
-    const qNum = index + 1;
+  const midPoint = Math.ceil(paperQuestions.length / 2);
+  const leftSolutions = paperQuestions.slice(0, midPoint);
+  const rightSolutions = paperQuestions.slice(midPoint);
+
+  function formatSolution(pq, index) {
     const question = pq.question;
-    let solutionText = question.solution || 'Solution not provided';
-    let correctAnswer = 'N/A';
-    
+    const qNum = index + 1;
+    let correctAnswer = '';
     if (question.type.toUpperCase().includes('MCQ') && question.options?.choices) {
       const correctIndex = question.options.choices.findIndex(choice => choice.isCorrect);
-      if (correctIndex !== -1) {
-        correctAnswer = `(${correctIndex + 1})`;
-      }
+      if (correctIndex !== -1) correctAnswer = `(${correctIndex + 1})`;
     }
-    
-    return `${qNum}. ${correctAnswer} ${solutionText}`;
-  }).join('\n\n');
+    const solutionText = question.solution || 'Solution not provided';
+    return `<div class="solution"><strong>${qNum}. ${correctAnswer}</strong> ${solutionText}</div>`;
+  }
+
+  const leftHTML = leftSolutions.map((pq, i) => formatSolution(pq, i)).join('');
+  const rightHTML = rightSolutions.map((pq, i) => formatSolution(pq, i + midPoint)).join('');
 
   return `<!DOCTYPE html>
 <html>
 <head>
     <meta charset="UTF-8">
-    <title>${institute.name.toUpperCase()} - ${subjectName.toUpperCase()} TEST - Solutions</title>
+    <title>${institute.name.toUpperCase()} - Solutions</title>
     <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-            font-family: 'Times New Roman', serif;
-            margin: 15mm;
-            padding: 0;
+            font-family: 'Times New Roman', 'DejaVu Serif', serif;
             font-size: 9pt;
-            line-height: 1.3;
+            line-height: 1.35;
+            color: #000;
         }
         .header {
             text-align: center;
-            margin-bottom: 20px;
+            margin-bottom: 8px;
         }
         .institute-name {
-            font-size: 12pt;
+            font-size: 13pt;
             font-weight: bold;
-            margin-bottom: 2px;
+            letter-spacing: 0.5px;
+            margin-bottom: 1px;
         }
         .institute-address {
-            font-size: 9pt;
-            margin-bottom: 2px;
-            line-height: 1.1;
+            font-size: 8.5pt;
+            line-height: 1.25;
+            margin-bottom: 1px;
         }
         .test-title {
-            font-size: 11pt;
+            font-size: 12pt;
             font-weight: bold;
-            margin-top: 8px;
             text-transform: uppercase;
+            margin-top: 10px;
         }
         .solutions-title {
             text-align: center;
             font-weight: bold;
-            margin: 20px 0;
             font-size: 11pt;
+            margin: 14px 0 12px 0;
         }
-        .solutions-container {
-            margin-top: 20px;
-            white-space: pre-line;
+        .two-col {
+            display: table;
+            width: 100%;
+            table-layout: fixed;
+            border-spacing: 12px 0;
+        }
+        .col {
+            display: table-cell;
+            vertical-align: top;
+            width: 50%;
+            font-size: 8pt;
+            line-height: 1.4;
+        }
+        .solution {
+            margin-bottom: 10px;
+            text-align: justify;
         }
         .footer {
             position: fixed;
-            bottom: 10mm;
+            bottom: 0;
             left: 0;
             right: 0;
-            text-align: center;
-            font-size: 8pt;
-            color: #666;
+            font-size: 7.5pt;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 2mm;
         }
-        @media print {
-            body { margin: 15mm; }
-            .footer { position: fixed; bottom: 10mm; }
+        @page {
+            margin: 12mm 10mm 14mm 10mm;
         }
     </style>
 </head>
@@ -2652,17 +2674,17 @@ function generateSolutionHTML(paper, institute, paperQuestions, subjectName, tot
         <div class="institute-address">${instituteAddress}</div>
         <div class="test-title">${subjectName.toUpperCase()} TEST</div>
     </div>
-    
+
     <div class="solutions-title">Hint And Solutions</div>
-    
-    <div class="solutions-container">
-        ${solutionsHTML}
+
+    <div class="two-col">
+        <div class="col">${leftHTML}</div>
+        <div class="col">${rightHTML}</div>
     </div>
-    
+
     <div class="footer">
-        <div style="float: left;">https://cleverb.in/branch/exam/generate-paper/${paper.id}</div>
-        <div style="float: right;">${subjectName.toUpperCase()} TEST</div>
-        <div style="clear: both;"></div>
+        <span>https://cleverb.in/branch/exam/generate-paper/${paper.id}</span>
+        <span>${subjectName.toUpperCase()} TEST</span>
     </div>
 </body>
 </html>`;
