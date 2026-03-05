@@ -3,6 +3,10 @@ import { drizzle } from 'drizzle-orm/neon-serverless';
 import ws from "ws";
 import * as schema from "@shared/schema";
 
+if (!process.env.REPL_ID) {
+  try { await import('dotenv/config'); } catch {}
+}
+
 neonConfig.webSocketConstructor = ws;
 
 if (!process.env.DATABASE_URL) {

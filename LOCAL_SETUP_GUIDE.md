@@ -113,37 +113,7 @@ SESSION_SECRET=any-random-string-you-want-here-make-it-long
 NODE_ENV=development
 ```
 
-## Step 5: Fix the Database Driver for Local Use
-
-The project uses `@neondatabase/serverless` which is designed for cloud environments. For local PostgreSQL, you need to update `server/db.ts`.
-
-Replace the contents of `server/db.ts` with:
-
-```typescript
-import { Pool, neonConfig } from '@neondatabase/serverless';
-import { drizzle } from 'drizzle-orm/neon-serverless';
-import ws from "ws";
-import * as schema from "@shared/schema";
-import 'dotenv/config';
-
-neonConfig.webSocketConstructor = ws;
-
-if (!process.env.DATABASE_URL) {
-  throw new Error(
-    "DATABASE_URL must be set. Did you forget to provision a database?",
-  );
-}
-
-export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-export const db = drizzle({ client: pool, schema });
-```
-
-Then install dotenv:
-```bash
-npm install dotenv
-```
-
-## Step 6: Push Database Schema
+## Step 5: Push Database Schema
 
 This creates all the tables in your local database:
 
@@ -153,54 +123,18 @@ npm run db:push
 
 If it asks about data loss warnings (first time is fine), confirm with `y`.
 
-## Step 7: Fix Puppeteer for Local PDF Generation
+## Step 7: Install Puppeteer's Chromium (for PDF generation)
 
-The project has a hardcoded Chromium path for Replit. You need to update it for local use.
-
-In `server/routes.ts`, find this line (around line 1833):
-```typescript
-executablePath: '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium'
+```bash
+npx puppeteer browsers install chrome
 ```
 
-**Remove that line entirely** so it becomes:
-```typescript
-const browser = await puppeteer.launch({
-  args: ['--no-sandbox', '--disable-setuid-sandbox'],
-  headless: 'new'
-});
+If that doesn't work on your system, install Chrome/Chromium manually and set the path in `.env`:
+```env
+PUPPETEER_EXECUTABLE_PATH=/usr/bin/google-chrome-stable
 ```
 
-Puppeteer will automatically download and use its own Chromium.
-
-## Step 8: Fix Vite Config for Local Use
-
-In `vite.config.ts`, the Replit-specific plugins need to be handled. Replace the file with:
-
-```typescript
-import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react";
-import path from "path";
-
-export default defineConfig({
-  plugins: [
-    react(),
-  ],
-  resolve: {
-    alias: {
-      "@": path.resolve(import.meta.dirname, "client", "src"),
-      "@shared": path.resolve(import.meta.dirname, "shared"),
-      "@assets": path.resolve(import.meta.dirname, "attached_assets"),
-    },
-  },
-  root: path.resolve(import.meta.dirname, "client"),
-  build: {
-    outDir: path.resolve(import.meta.dirname, "dist/public"),
-    emptyOutDir: true,
-  },
-});
-```
-
-## Step 9: Create Your First Admin User
+## Step 8: Create Your First Admin User
 
 After the database is set up, you need to create an admin user. Run this script:
 
@@ -238,7 +172,7 @@ createAdmin().catch(console.error);
 "
 ```
 
-## Step 10: Start the Application
+## Step 9: Start the Application
 
 ```bash
 npm run dev
@@ -250,38 +184,22 @@ Login with:
 - **Username:** admin
 - **Password:** Admin@123
 
-## Step 11: Update .gitignore
-
-Add these to your `.gitignore`:
-```
-node_modules
-dist
-.DS_Store
-.env
-temp-pdfs
-*.pdf
-server/public
-vite.config.ts.*
-```
-
 ## Troubleshooting
 
 ### "DATABASE_URL must be set" error
-- Make sure your `.env` file exists in the root directory
-- Make sure you installed `dotenv` package
-- Make sure `server/db.ts` imports `dotenv/config`
+- Make sure your `.env` file exists in the root directory with the correct `DATABASE_URL`
 
 ### "Cannot find module @replit/..." error
-- Remove Replit-specific plugins from `vite.config.ts` (Step 8)
-- You can also uninstall them: `npm uninstall @replit/vite-plugin-cartographer @replit/vite-plugin-runtime-error-modal`
+- The code auto-skips Replit plugins outside Replit, but if you get errors:
+  `npm uninstall @replit/vite-plugin-cartographer @replit/vite-plugin-runtime-error-modal`
 
 ### PDF generation fails
-- Make sure you removed the `executablePath` line (Step 7)
 - Run `npx puppeteer browsers install chrome` to install Chromium
+- Or set `PUPPETEER_EXECUTABLE_PATH` in your `.env`
 
 ### Port 5000 already in use (Mac)
 - On macOS, AirPlay Receiver uses port 5000. Disable it in System Settings > General > AirDrop & Handoff
-- Or change the port in `server/index.ts` (line with `const port = 5000`)
+- Or set `PORT=3000` in your `.env`
 
 ### Database connection refused
 - Make sure PostgreSQL is running: `pg_isready`
@@ -327,3 +245,135 @@ qpg-system/
 ├── tailwind.config.ts
 └── drizzle.config.ts
 ```
+
+---
+
+## Deploying to Other Environments (Production)
+
+The codebase is now fully portable. Here's how to deploy to popular platforms:
+
+### What the Code Auto-Detects
+
+| Feature | On Replit | Locally / Other Hosts |
+|---|---|---|
+| `.env` file loading | Skipped (Replit manages env vars) | Auto-loaded via `dotenv` |
+| Vite plugins | Replit plugins loaded | Replit plugins skipped |
+| Chromium for PDFs | Uses Replit's pre-installed Chromium | Uses Puppeteer's bundled Chrome or `PUPPETEER_EXECUTABLE_PATH` |
+| Port | 5000 (default) | Reads `PORT` from env |
+
+### Environment Variables to Set (on any platform)
+
+These are the minimum required env vars for production:
+
+```
+DATABASE_URL=postgresql://user:pass@host:5432/dbname
+SESSION_SECRET=<long-random-string>
+APP_URL=https://your-domain.com
+NODE_ENV=production
+PORT=<platform-assigned-port-or-5000>
+```
+
+### Deploy to Railway
+
+1. Push code to GitHub
+2. Go to https://railway.app and create a new project from your GitHub repo
+3. Add a **PostgreSQL** plugin
+4. Railway auto-sets `DATABASE_URL` — add the other env vars in Settings > Variables:
+   - `SESSION_SECRET`, `APP_URL`, `NODE_ENV=production`
+5. Set build command: `npm run build`
+6. Set start command: `npm run start`
+7. Railway assigns a `PORT` automatically
+
+### Deploy to Render
+
+1. Push code to GitHub
+2. Go to https://render.com, create a **Web Service** from your repo
+3. Create a **PostgreSQL** database in Render
+4. Set environment variables:
+   - `DATABASE_URL` (from your Render PostgreSQL)
+   - `SESSION_SECRET`, `APP_URL`, `NODE_ENV=production`
+5. Build command: `npm run build`
+6. Start command: `npm run start`
+7. Render assigns `PORT` automatically
+
+### Deploy to DigitalOcean App Platform
+
+1. Push code to GitHub
+2. Create an App from your repo on DigitalOcean
+3. Add a **Dev Database** (PostgreSQL)
+4. Set environment variables in App Settings
+5. Build command: `npm run build`
+6. Run command: `npm run start`
+
+### Deploy to AWS / VPS (Ubuntu)
+
+```bash
+# On your server:
+sudo apt update
+sudo apt install -y nodejs npm postgresql chromium-browser
+
+# Clone and install
+git clone <repo-url> /opt/qpg
+cd /opt/qpg
+npm install
+
+# Create .env
+cp .env.example .env
+nano .env   # Fill in your production values
+
+# Set Chromium path for PDF generation
+echo 'PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser' >> .env
+
+# Push database schema
+npm run db:push
+
+# Build for production
+npm run build
+
+# Start with a process manager
+npm install -g pm2
+pm2 start dist/index.js --name qpg
+pm2 save
+pm2 startup
+```
+
+### Deploy with Docker
+
+Create a `Dockerfile` in the project root:
+
+```dockerfile
+FROM node:20-slim
+
+RUN apt-get update && apt-get install -y \
+    chromium \
+    fonts-liberation \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+EXPOSE 5000
+CMD ["npm", "run", "start"]
+```
+
+Build and run:
+```bash
+docker build -t qpg-system .
+docker run -d -p 5000:5000 --env-file .env qpg-system
+```
+
+### Production Checklist
+
+- [ ] Set `NODE_ENV=production`
+- [ ] Use a strong, random `SESSION_SECRET` (at least 64 characters)
+- [ ] Set `APP_URL` to your actual domain (for email links)
+- [ ] Use a managed PostgreSQL service (not local)
+- [ ] Set up SSL/HTTPS (most platforms handle this automatically)
+- [ ] Consider using Redis for session storage instead of memory store for multi-instance deployments
+- [ ] Set up database backups
+- [ ] Configure SMTP settings in the Admin panel for email notifications
