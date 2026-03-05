@@ -41,3 +41,8 @@ task = "packager.installForAll"
 task = "shell.exec"
 args = "npm run dev"
 waitForPort = 5000
+
+[userenv]
+
+[userenv.shared]
+APP_URL = "https://8061afc4-0d32-40e2-9803-2c4917f7e082-00-1otii6l10a8iu.janeway.replit.dev"
