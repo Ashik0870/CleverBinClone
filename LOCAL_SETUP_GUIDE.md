@@ -1,6 +1,46 @@
 # QPG System - Local Setup Guide (VS Code)
 
-## Prerequisites
+---
+
+## Option 1: Connect Replit to VS Code (Easiest)
+
+This lets you edit your Replit project directly from VS Code without downloading anything.
+
+### Step 1: Install the Replit Extension
+
+1. Open VS Code
+2. Go to Extensions (Ctrl+Shift+X or Cmd+Shift+X on Mac)
+3. Search for **"Replit"**
+4. Install the official **Replit** extension
+
+### Step 2: Connect to Your Repl
+
+1. After installing, click the **Replit icon** in the VS Code sidebar (left side)
+2. Click **"Log in to Replit"** — it will open your browser to authenticate
+3. Once logged in, you'll see your Repls listed
+4. Find and click on your **QPG project (workspace)**
+5. VS Code will connect to your Repl remotely — you can edit files, use the terminal, and run the app directly
+
+### Step 3: Use the Terminal
+
+1. Open the terminal in VS Code (Ctrl+` or Cmd+`)
+2. You're now in the Replit environment — all environment variables are already set
+3. Run `npm run dev` to start the app
+4. The app runs at: `https://8061afc4-0d32-40e2-9803-2c4917f7e082-00-1otii6l10a8iu.janeway.replit.dev`
+
+### Benefits of This Approach
+- No local setup needed — database, env vars, everything is already configured
+- Changes sync automatically with Replit
+- You get VS Code's full editing power (extensions, shortcuts, themes)
+- PDF generation works out of the box (Chromium is pre-installed on Replit)
+
+---
+
+## Option 2: Run the Project Fully Local (Standalone)
+
+Use this if you want to run everything on your own machine without Replit.
+
+### Prerequisites
 
 Install the following on your system before starting:
 
@@ -10,14 +50,19 @@ Install the following on your system before starting:
 4. **Google Chrome** - Required for PDF generation (Puppeteer)
 5. **VS Code** - Download from https://code.visualstudio.com/
 
-## Step 1: Clone the Project
+### Step 1: Get the Project Files
 
+**Option A — Clone via Git (if connected to GitHub):**
 ```bash
 git clone <your-repo-url> qpg-system
 cd qpg-system
 ```
 
-Or if you're downloading from Replit, use the "Download as zip" option, extract it, and open the folder in VS Code.
+**Option B — Download from Replit:**
+1. In your Replit project, click the three dots menu (top left)
+2. Click **"Download as zip"**
+3. Extract the zip file
+4. Open the extracted folder in VS Code
 
 ## Step 2: Install Dependencies
 
